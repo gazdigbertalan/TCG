@@ -1,5 +1,5 @@
 import { fetchJson } from '../http.js';
-import type { ListingQuery, ListingSource, MarketplaceId, RawListing } from '../types.js';
+import { MARKETPLACES, type ListingQuery, type ListingSource, type MarketplaceId, type RawListing } from '../types.js';
 import { mapItemSummary, type EbaySearchResponse } from './mapper.js';
 
 export interface EbayConfig {
@@ -13,7 +13,6 @@ export interface EbayConfig {
   categoryIds?: Partial<Record<MarketplaceId, string>>;
 }
 
-const MARKETPLACE_HEADER: Record<MarketplaceId, string> = { ebay_us: 'EBAY_US', ebay_gb: 'EBAY_GB', ebay_de: 'EBAY_DE' };
 const DEFAULT_CATEGORY = '183454';
 /** Trading-card condition ids: 2750 = Graded, 4000 = Ungraded */
 export const EBAY_CONDITION = { graded: '2750', ungraded: '4000' } as const;
@@ -79,7 +78,7 @@ export class EbayListingSource implements ListingSource {
     const body = await fetchJson<EbaySearchResponse>(this.buildSearchUrl(q), {
       headers: {
         authorization: `Bearer ${token}`,
-        'x-ebay-c-marketplace-id': MARKETPLACE_HEADER[q.marketplace],
+        'x-ebay-c-marketplace-id': MARKETPLACES[q.marketplace].ebayId,
         ...(ctx ? { 'x-ebay-c-enduserctx': ctx } : {}),
       },
       fetchImpl: this.fetchImpl,

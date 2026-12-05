@@ -130,4 +130,18 @@ describe('refreshCardListings + getCardListings', () => {
     expect(items.find((l) => l.gradeKey === 'unknown')!.deal).toBeNull();
     expect(items[0]!.gradeKey).toBe('PSA:9'); // best deal first
   });
+
+  it('shows an item found through several eBay sites once', async () => {
+    const multi: ListingSource = {
+      id: 'svc-test',
+      async search(q) {
+        return [raw('multi', 'Testazard 4/102 Base Set PSA 7', '2750', { marketplaceId: q.marketplace, price: 70 })];
+      },
+    };
+    await refreshCardListings(db, { ...cfg, source: multi, marketplaces: ['ebay_us', 'ebay_de'] }, cardId, { force: true });
+    const rows = await db.execute<{ n: number }>(sql`select count(*)::int as n from listing where external_id = 'svc-test-multi'`);
+    expect(rows.rows[0]!.n).toBe(2);
+    const items = await getCardListings(db, cardId, { graders: ['PSA'], minGrade: 7, maxGrade: 7 });
+    expect(items.map((l) => l.externalId)).toEqual(['svc-test-multi']);
+  });
 });

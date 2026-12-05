@@ -10,6 +10,7 @@ import { PressableScale } from './ui/PressableScale';
 
 const MARKET: Record<string, { label: string; flag: string }> = {
   ebay_us: { label: 'eBay US', flag: '🇺🇸' }, ebay_gb: { label: 'eBay UK', flag: '🇬🇧' }, ebay_de: { label: 'eBay DE', flag: '🇩🇪' },
+  ebay_fr: { label: 'eBay FR', flag: '🇫🇷' }, ebay_it: { label: 'eBay IT', flag: '🇮🇹' }, ebay_es: { label: 'eBay ES', flag: '🇪🇸' }, ebay_nl: { label: 'eBay NL', flag: '🇳🇱' },
 };
 const REF_SOURCE: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer', pricecharting: 'PriceCharting', listings: 'median ask' };
 

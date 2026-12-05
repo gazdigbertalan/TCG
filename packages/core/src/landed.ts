@@ -12,7 +12,7 @@ export const VAT_RATES: Record<string, number> = {
   IT: 22, LV: 21, LT: 21, LU: 17, MT: 18, NL: 21, PL: 23, PT: 23, RO: 21, SK: 23, SI: 22, ES: 21, SE: 25,
 };
 
-const MARKET_COUNTRY: Record<string, string> = { ebay_us: 'US', ebay_gb: 'GB', ebay_de: 'DE' };
+const MARKET_COUNTRY: Record<string, string> = { ebay_us: 'US', ebay_gb: 'GB', ebay_de: 'DE', ebay_fr: 'FR', ebay_it: 'IT', ebay_es: 'ES', ebay_nl: 'NL' };
 
 export const isEu = (country: string | null | undefined) => !!country && (EU_COUNTRIES as readonly string[]).includes(country);
 

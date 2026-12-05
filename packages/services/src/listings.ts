@@ -236,6 +236,8 @@ export interface DealView {
 export interface ListingView {
   id: string;
   marketplace: string;
+  /** marketplace item id; eBay ids are global across eBay sites */
+  externalId: string;
   title: string;
   url: string;
   imageUrl: string | null;
@@ -296,6 +298,7 @@ export async function getListings(db: Db, cardIds: string[], f: ListingFilters =
   const views: ListingView[] = r.rows.map((l) => ({
     id: l.id as string,
     marketplace: l.marketplace_id as string,
+    externalId: l.external_id as string,
     title: l.title as string,
     url: l.url as string,
     imageUrl: (l.image_url as string) ?? null,
@@ -342,21 +345,24 @@ export async function getListings(db: Db, cardIds: string[], f: ListingFilters =
       };
     }
   }
-  if (to && f.rates) {
-    const rates = f.rates;
-    if (f.deliveryCountry) {
-      for (const v of views) {
-        v.landed = landedCost({ ...v, marketplace: v.marketplace, deliveryCountry: f.deliveryCountry }, to, rates, f.landed);
-      }
-    }
-    await attachDeals(db, views, cardIds, to, rates);
-  }
-
   // Cheapest first in one currency; unknown shipping sorts by item price; unconvertible last
   const key = (v: ListingView) => v.converted ? (v.converted.total ?? v.converted.price) : (to ? Infinity : (v.total ?? v.price));
   views.sort((a, b) => key(a) - key(b));
-  if (f.sort === 'deal') views.sort((a, b) => (a.deal?.diffPct ?? Infinity) - (b.deal?.diffPct ?? Infinity));
-  return views.slice(0, f.limit ?? 100);
+  // eBay item ids are global: the same item found via several eBay sites is kept once (its cheapest view)
+  const seen = new Set<string>();
+  const unique = views.filter((v) => (seen.has(v.externalId) ? false : (seen.add(v.externalId), true)));
+
+  if (to && f.rates) {
+    const rates = f.rates;
+    if (f.deliveryCountry) {
+      for (const v of unique) {
+        v.landed = landedCost({ ...v, marketplace: v.marketplace, deliveryCountry: f.deliveryCountry }, to, rates, f.landed);
+      }
+    }
+    await attachDeals(db, unique, cardIds, to, rates);
+  }
+  if (f.sort === 'deal') unique.sort((a, b) => (a.deal?.diffPct ?? Infinity) - (b.deal?.diffPct ?? Infinity));
+  return unique.slice(0, f.limit ?? 100);
 }
 
 /** Minimum grade confidence to compare a slab with its grade's market price. */

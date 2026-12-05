@@ -1,5 +1,5 @@
 import { DEFAULT_LANDED, type LandedConfig } from '@tcg/core';
-import { DemoListingSource, EbayListingSource, type ListingSource, type MarketplaceId } from '@tcg/connectors';
+import { MARKETPLACE_IDS, DemoListingSource, EbayListingSource, type ListingSource, type MarketplaceId } from '@tcg/connectors';
 
 export interface ListingsConfig {
   source: ListingSource;
@@ -11,7 +11,7 @@ export interface ListingsConfig {
   landed: LandedConfig;
 }
 
-const ALL: MarketplaceId[] = ['ebay_us', 'ebay_gb', 'ebay_de'];
+const ALL: MarketplaceId[] = [...MARKETPLACE_IDS];
 
 /** eBay when keys are configured, otherwise the offline DEMO source. */
 export function listingsConfigFromEnv(env: NodeJS.ProcessEnv = process.env): ListingsConfig {

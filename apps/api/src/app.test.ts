@@ -99,7 +99,7 @@ describe('listing routes', () => {
 
   it('lists the marketplaces', async () => {
     const res = await app.inject({ url: '/v1/marketplaces' });
-    expect(res.json().items.map((m: { id: string }) => m.id)).toEqual(['ebay_de', 'ebay_gb', 'ebay_us']);
+    expect(res.json().items.map((m: { id: string }) => m.id)).toEqual(['ebay_de', 'ebay_es', 'ebay_fr', 'ebay_gb', 'ebay_it', 'ebay_nl', 'ebay_us']);
   });
 });
 

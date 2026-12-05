@@ -1,3 +1,4 @@
+import { MARKETPLACE_IDS } from '@tcg/services';
 import { DISPLAY_CURRENCIES, EU_COUNTRIES, GRADERS, parseCardQuery } from '@tcg/core';
 import { sql, type Db } from '@tcg/db';
 import type { FxRates } from '@tcg/core';
@@ -18,7 +19,7 @@ const Filters = z.object({
   graders: csv(GRADERS),
   minGrade: z.coerce.number().min(1).max(10).optional(),
   maxGrade: z.coerce.number().min(1).max(10).optional(),
-  markets: csv(['ebay_us', 'ebay_gb', 'ebay_de'] as const),
+  markets: csv(MARKETPLACE_IDS),
   /** 'auto' = refresh from the marketplace if the cache is stale; 'never' = cached only */
   refresh: z.enum(['auto', 'never', 'force']).default('auto'),
   limit: z.coerce.number().int().min(1).max(200).default(100),

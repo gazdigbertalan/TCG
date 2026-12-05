@@ -9,7 +9,19 @@ export interface CatalogSource {
   getCard(cardSourceId: string): Promise<CatalogCardDetail | null>;
 }
 
-export type MarketplaceId = 'ebay_us' | 'ebay_gb' | 'ebay_de';
+/** Marketplaces we search. EU sites matter most: no import VAT or customs for EU buyers. */
+export const MARKETPLACES = {
+  ebay_us: { ebayId: 'EBAY_US', name: 'eBay US', currency: 'USD', country: 'US' },
+  ebay_gb: { ebayId: 'EBAY_GB', name: 'eBay UK', currency: 'GBP', country: 'GB' },
+  ebay_de: { ebayId: 'EBAY_DE', name: 'eBay DE', currency: 'EUR', country: 'DE' },
+  ebay_fr: { ebayId: 'EBAY_FR', name: 'eBay FR', currency: 'EUR', country: 'FR' },
+  ebay_it: { ebayId: 'EBAY_IT', name: 'eBay IT', currency: 'EUR', country: 'IT' },
+  ebay_es: { ebayId: 'EBAY_ES', name: 'eBay ES', currency: 'EUR', country: 'ES' },
+  ebay_nl: { ebayId: 'EBAY_NL', name: 'eBay NL', currency: 'EUR', country: 'NL' },
+} as const;
+
+export type MarketplaceId = keyof typeof MARKETPLACES;
+export const MARKETPLACE_IDS = Object.keys(MARKETPLACES) as [MarketplaceId, ...MarketplaceId[]];
 
 export interface ListingQuery {
   marketplace: MarketplaceId;
