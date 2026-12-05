@@ -1,7 +1,11 @@
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useCard } from '../../lib/api';
+import { DemoBanner } from '../../components/DemoBanner';
+import { DEFAULT_FILTER, ListingFilters } from '../../components/ListingFilters';
+import { ListingRow } from '../../components/ListingRow';
+import { useCard, useCardListings } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { useColors } from '../../lib/theme';
 import type { ReferencePrice } from '../../lib/types';
@@ -14,6 +18,8 @@ export default function CardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = useColors();
   const { data: card, isLoading, error } = useCard(id);
+  const [filter, setFilter] = useState(DEFAULT_FILTER);
+  const listings = useCardListings(id, filter);
 
   if (isLoading) return <ActivityIndicator style={{ marginTop: 40 }} />;
   if (error || !card) return <Text style={[styles.center, { color: c.muted }]}>Card not found.</Text>;
@@ -38,6 +44,21 @@ export default function CardScreen() {
         </Text>
       </View>
 
+      <Text style={[styles.section, { color: c.text }]}>Live listings</Text>
+      <ListingFilters value={filter} onChange={setFilter} />
+      {listings.data?.demo && <DemoBanner />}
+      {listings.isLoading && <ActivityIndicator style={{ marginVertical: 12 }} />}
+      {listings.error && <Text style={{ color: c.accent }}>Could not load listings.</Text>}
+      {listings.data && listings.data.items.length === 0 && (
+        <Text style={{ color: c.muted }}>No matching listings on eBay right now.</Text>
+      )}
+      {listings.data?.items.map((l) => <ListingRow key={l.id} listing={l} />)}
+      {listings.data && listings.data.items.length > 0 && (
+        <Text style={[styles.asOf, { color: c.muted }]}>
+          Cheapest first, incl. shipping to {listings.data.deliveryCountry}. Prices converted at ECB rates of {listings.data.fxDate ?? 'n/a'}.
+        </Text>
+      )}
+
       <Text style={[styles.section, { color: c.text }]}>Market reference (ungraded)</Text>
       {groups.size === 0 && <Text style={{ color: c.muted }}>No price data yet — it refreshes daily.</Text>}
       {[...groups.entries()].map(([k, rows]) => {
@@ -58,7 +79,7 @@ export default function CardScreen() {
       })}
 
       <Text style={[styles.disclaimer, { color: c.muted }]}>
-        Graded (PSA/BGS/CGC) prices and live eBay listings are coming next. Estimates only — not financial advice.
+        Graded reference prices and under/overpriced labels are coming next. Estimates only — not financial advice.
       </Text>
     </ScrollView>
   );

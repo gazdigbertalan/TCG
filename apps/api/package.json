@@ -15,6 +15,7 @@
     "fastify": "^5.12.8",
     "@fastify/cors": "^11.4.3",
     "zod": "^4.6.7",
-    "dotenv": "^17"
+    "dotenv": "^17",
+    "@tcg/services": "workspace:*"
   }
 }

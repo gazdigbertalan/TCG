@@ -1,16 +1,23 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Chips } from '../../components/Chips';
 import { useAppAuth } from '../../lib/auth';
+import { CURRENCIES, usePrefs, type Currency } from '../../lib/prefs';
 import { API_URL } from '../../lib/config';
 import { useColors } from '../../lib/theme';
 
 export default function ProfileScreen() {
   const c = useColors();
   const { enabled, signOut } = useAppAuth();
+  const { currency, setCurrency } = usePrefs();
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
       <View style={[styles.box, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={[styles.label, { color: c.muted }]}>Plan</Text>
         <Text style={[styles.value, { color: c.text }]}>Free</Text>
+      </View>
+      <View style={[styles.box, { backgroundColor: c.card, borderColor: c.border }]}>
+        <Text style={[styles.label, { color: c.muted }]}>Show prices in</Text>
+        <Chips<Currency> value={currency} onChange={setCurrency} options={CURRENCIES.map((v) => ({ label: v, value: v }))} />
       </View>
       {!enabled && (
         <Text style={[styles.note, { color: c.muted }]}>Dev mode: no Clerk key configured, sign-in is skipped.{'\n'}API: {API_URL}</Text>

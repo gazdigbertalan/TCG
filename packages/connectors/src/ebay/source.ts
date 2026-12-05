@@ -1,0 +1,89 @@
+import { fetchJson } from '../http.js';
+import type { ListingQuery, ListingSource, MarketplaceId, RawListing } from '../types.js';
+import { mapItemSummary, type EbaySearchResponse } from './mapper.js';
+
+export interface EbayConfig {
+  clientId: string;
+  clientSecret: string;
+  /** eBay Partner Network campaign id: listing URLs become affiliate links */
+  affiliateCampaignId?: string;
+  /** 'production' (api.ebay.com) or 'sandbox' (api.sandbox.ebay.com) */
+  env?: 'production' | 'sandbox';
+  /** Category per marketplace; 183454 = "CCG Individual Cards" */
+  categoryIds?: Partial<Record<MarketplaceId, string>>;
+}
+
+const MARKETPLACE_HEADER: Record<MarketplaceId, string> = { ebay_us: 'EBAY_US', ebay_gb: 'EBAY_GB', ebay_de: 'EBAY_DE' };
+const DEFAULT_CATEGORY = '183454';
+/** Trading-card condition ids: 2750 = Graded, 4000 = Ungraded */
+export const EBAY_CONDITION = { graded: '2750', ungraded: '4000' } as const;
+
+/**
+ * eBay Browse API (item_summary/search) with an application token
+ * (OAuth client-credentials grant, cached until shortly before expiry).
+ */
+export class EbayListingSource implements ListingSource {
+  readonly id = 'ebay';
+  private base: string;
+  private token: { value: string; expiresAt: number } | null = null;
+  private tokenPromise: Promise<string> | null = null;
+
+  constructor(private cfg: EbayConfig, private fetchImpl: typeof fetch = fetch) {
+    this.base = cfg.env === 'sandbox' ? 'https://api.sandbox.ebay.com' : 'https://api.ebay.com';
+  }
+
+  private async getToken(): Promise<string> {
+    if (this.token && this.token.expiresAt > Date.now() + 60_000) return this.token.value;
+    this.tokenPromise ??= (async () => {
+      try {
+        const res = await this.fetchImpl(`${this.base}/identity/v1/oauth2/token`, {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/x-www-form-urlencoded',
+            authorization: `Basic ${Buffer.from(`${this.cfg.clientId}:${this.cfg.clientSecret}`).toString('base64')}`,
+          },
+          body: new URLSearchParams({ grant_type: 'client_credentials', scope: 'https://api.ebay.com/oauth/api_scope' }),
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (!res.ok) throw new Error(`eBay token request failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+        const body = (await res.json()) as { access_token: string; expires_in: number };
+        this.token = { value: body.access_token, expiresAt: Date.now() + body.expires_in * 1000 };
+        return body.access_token;
+      } finally {
+        this.tokenPromise = null;
+      }
+    })();
+    return this.tokenPromise;
+  }
+
+  buildSearchUrl(q: ListingQuery): string {
+    const params = new URLSearchParams({
+      q: q.q,
+      category_ids: this.cfg.categoryIds?.[q.marketplace] ?? DEFAULT_CATEGORY,
+      limit: String(Math.min(q.limit ?? 100, 200)),
+    });
+    const filters = ['buyingOptions:{FIXED_PRICE|AUCTION|BEST_OFFER}'];
+    if (q.graded === true) filters.push(`conditionIds:{${EBAY_CONDITION.graded}}`);
+    if (q.graded === false) filters.push(`conditionIds:{${EBAY_CONDITION.ungraded}}`);
+    if (q.deliveryCountry) filters.push(`deliveryCountry:${q.deliveryCountry}`);
+    params.set('filter', filters.join(','));
+    return `${this.base}/buy/browse/v1/item_summary/search?${params}`;
+  }
+
+  async search(q: ListingQuery): Promise<RawListing[]> {
+    const token = await this.getToken();
+    const ctx = [
+      q.deliveryCountry ? `contextualLocation=${encodeURIComponent(`country=${q.deliveryCountry}`)}` : null,
+      this.cfg.affiliateCampaignId ? `affiliateCampaignId=${this.cfg.affiliateCampaignId}` : null,
+    ].filter(Boolean).join(',');
+    const body = await fetchJson<EbaySearchResponse>(this.buildSearchUrl(q), {
+      headers: {
+        authorization: `Bearer ${token}`,
+        'x-ebay-c-marketplace-id': MARKETPLACE_HEADER[q.marketplace],
+        ...(ctx ? { 'x-ebay-c-enduserctx': ctx } : {}),
+      },
+      fetchImpl: this.fetchImpl,
+    });
+    return (body?.itemSummaries ?? []).map((it) => mapItemSummary(q.marketplace, it)).filter((x): x is RawListing => x !== null);
+  }
+}

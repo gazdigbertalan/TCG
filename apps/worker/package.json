@@ -8,7 +8,8 @@
     "start": "tsx src/main.ts",
     "sync:catalog": "tsx src/cli/sync-catalog.ts",
     "test": "vitest run",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "sync:fx": "tsx src/cli/sync-fx.ts"
   },
   "dependencies": {
     "@tcg/core": "workspace:*",
@@ -17,6 +18,7 @@
     "bullmq": "^6.7.12",
     "ioredis": "^5",
     "dotenv": "^17",
-    "pino": "^10.4.0"
+    "pino": "^10.4.0",
+    "@tcg/services": "workspace:*"
   }
 }

@@ -99,6 +99,14 @@ export const listing = pgTable('listing', {
   /** 'raw' | 'PSA:10' | 'BGS:9.5' — denormalised for fast filtering & joins with reference_price */
   gradeKey: text('grade_key').notNull().default('raw'),
   gradeConfidence: doublePrecision('grade_confidence'),
+  /** 'en' | 'ja' | 'de' | ... detected from the title */
+  language: char('language', { length: 2 }).notNull().default('en'),
+  /** Why the listing is not a single priceable card: 'lot' | 'sealed' | 'fake' | ... ; null = single card */
+  exclusion: text('exclusion'),
+  /** Generated demo data (no eBay keys configured) */
+  demo: boolean('demo').notNull().default(false),
+  /** Auction end time */
+  endsAt: timestamp('ends_at', { withTimezone: true }),
   price: numeric('price', { precision: 12, scale: 2 }).notNull(),
   shipping: numeric('shipping', { precision: 12, scale: 2 }),
   currency: char('currency', { length: 3 }).notNull(),
@@ -112,6 +120,17 @@ export const listing = pgTable('listing', {
   index('listing_card_grade_idx').on(t.cardId, t.gradeKey),
   index('listing_active_idx').on(t.endedAt),
 ]);
+
+/** One row per (search query, marketplace): when it was last fetched. Drives caching and dedup. */
+export const listingFetch = pgTable('listing_fetch', {
+  queryHash: text('query_hash').notNull(),
+  marketplaceId: text('marketplace_id').notNull().references(() => marketplace.id),
+  query: text('query').notNull(),
+  source: text('source').notNull(),
+  fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull().defaultNow(),
+  resultCount: integer('result_count').notNull().default(0),
+  error: text('error'),
+}, (t) => [primaryKey({ columns: [t.queryHash, t.marketplaceId] })]);
 
 export const listingPriceSnapshot = pgTable('listing_price_snapshot', {
   listingId: uuid('listing_id').notNull().references(() => listing.id, { onDelete: 'cascade' }),

@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAppAuth } from './auth';
 import { API_URL } from './config';
-import type { CardDetail, CardSummary } from './types';
+import { usePrefs } from './prefs';
+import type { CardDetail, CardSummary, ListingFilter, ListingsResponse } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -43,5 +44,40 @@ export function useCard(id: string) {
     queryKey: ['cards', id],
     queryFn: () => api<CardDetail>(`/v1/cards/${id}`),
     staleTime: 10 * 60_000,
+  });
+}
+
+function filterParams(f: ListingFilter, currency: string) {
+  const p = new URLSearchParams({ currency, grading: f.grading });
+  if (f.grader) p.set('graders', f.grader);
+  if (f.minGrade != null) p.set('minGrade', String(f.minGrade));
+  return p;
+}
+
+export function useCardListings(cardId: string, f: ListingFilter) {
+  const api = useApi();
+  const { currency } = usePrefs();
+  return useQuery({
+    queryKey: ['listings', 'card', cardId, f, currency],
+    queryFn: () => api<ListingsResponse>(`/v1/cards/${cardId}/listings?${filterParams(f, currency)}`),
+    staleTime: 2 * 60_000,
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useListingSearch(q: string, f: ListingFilter) {
+  const api = useApi();
+  const { currency } = usePrefs();
+  const query = q.trim();
+  return useQuery({
+    queryKey: ['listings', 'search', query, f, currency],
+    queryFn: () => {
+      const p = filterParams(f, currency);
+      p.set('q', query);
+      return api<ListingsResponse>(`/v1/listings/search?${p}`);
+    },
+    enabled: query.length >= 2,
+    staleTime: 2 * 60_000,
+    placeholderData: (prev) => prev,
   });
 }

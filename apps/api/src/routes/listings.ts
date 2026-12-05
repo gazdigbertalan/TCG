@@ -1,0 +1,82 @@
+import { DISPLAY_CURRENCIES, GRADERS, parseCardQuery } from '@tcg/core';
+import { sql, type Db } from '@tcg/db';
+import type { FxRates } from '@tcg/core';
+import {
+  getCardListings, getLatestRates, getListings, loadCandidates, refreshCardListings, refreshQuery,
+  type ListingFilters, type ListingsConfig,
+} from '@tcg/services';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+
+const csv = <const T extends readonly [string, ...string[]]>(values: T) =>
+  z.string().optional()
+    .transform((s) => (s ? s.split(',').map((x) => x.trim()).filter(Boolean) : undefined))
+    .pipe(z.array(z.enum(values)).optional());
+
+const Filters = z.object({
+  grading: z.enum(['all', 'raw', 'graded']).default('all'),
+  graders: csv(GRADERS),
+  minGrade: z.coerce.number().min(1).max(10).optional(),
+  maxGrade: z.coerce.number().min(1).max(10).optional(),
+  markets: csv(['ebay_us', 'ebay_gb', 'ebay_de'] as const),
+  /** 'auto' = refresh from the marketplace if the cache is stale; 'never' = cached only */
+  refresh: z.enum(['auto', 'never', 'force']).default('auto'),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+  currency: z.enum(DISPLAY_CURRENCIES).default('EUR'),
+});
+
+const toFilters = (f: z.infer<typeof Filters>, rates: FxRates): ListingFilters => ({
+  displayCurrency: f.currency, rates,
+  // a grade filter implies graded listings
+  grading: f.minGrade != null || f.maxGrade != null || f.graders?.length ? 'graded' : f.grading,
+  graders: f.graders, minGrade: f.minGrade, maxGrade: f.maxGrade, marketplaces: f.markets, limit: f.limit,
+});
+
+export async function listingRoutes(app: FastifyInstance, db: Db, cfg: ListingsConfig) {
+  const meta = (refreshed: unknown) => ({ source: cfg.source.id, demo: cfg.source.id === 'ebay-demo', deliveryCountry: cfg.deliveryCountry, refreshed });
+
+  /** Live listings for one catalog card, e.g. /v1/cards/:id/listings?graders=PSA&minGrade=8 */
+  app.get('/cards/:id/listings', async (req, reply) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const f = Filters.parse(req.query);
+    let refreshed = null;
+    if (f.refresh !== 'never') {
+      refreshed = await refreshCardListings(db, cfg, id, { force: f.refresh === 'force' });
+      if (!refreshed) return reply.status(404).send({ error: 'not_found' });
+    }
+    const fx = await getLatestRates(db);
+    const items = await getCardListings(db, id, toFilters(f, fx.rates));
+    return { ...meta(refreshed), currency: f.currency, fxDate: fx.date, items };
+  });
+
+  /**
+   * Free-text search across the marketplace, e.g. /v1/listings/search?q=Pikachu&graders=PSA&minGrade=5
+   * Results are matched to catalog cards; listings we cannot tie to a card are left out.
+   */
+  app.get('/listings/search', async (req) => {
+    const f = Filters.parse(req.query);
+    const { q } = z.object({ q: z.string().trim().min(2).max(100) }).parse(req.query);
+    const parsed = parseCardQuery(q);
+    const candidates = parsed.name ? await loadCandidates(db, parsed.name, 150) : [];
+    let refreshed = null;
+    if (f.refresh !== 'never' && candidates.length) {
+      // add the grader to the marketplace keywords so eBay returns slabs first ("Pikachu PSA")
+      const kw = f.graders?.length === 1 ? `${q} ${f.graders[0]}` : q;
+      refreshed = await refreshQuery(db, cfg, kw, candidates, { force: f.refresh === 'force' });
+    }
+    let ids = candidates.map((c) => c.id);
+    if (parsed.number) {
+      const narrowed = candidates.filter((c) => c.numberNormalized === parsed.number).map((c) => c.id);
+      if (narrowed.length) ids = narrowed;
+    }
+    const fx = await getLatestRates(db);
+    const items = await getListings(db, ids, toFilters(f, fx.rates));
+    return { ...meta(refreshed), currency: f.currency, fxDate: fx.date, query: parsed, items };
+  });
+
+  /** Marketplaces we search, for the app's filter chips */
+  app.get('/marketplaces', async () => {
+    const r = await db.execute(sql`select id, name, base_currency as currency, country from marketplace order by id`);
+    return { items: r.rows.filter((m) => cfg.marketplaces.includes(m.id as never)) };
+  });
+}

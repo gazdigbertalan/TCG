@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { card, cardSet, createDb, game, referencePrice, sql } from '@tcg/db';
 import { buildApp } from './app.js';
+import { listingsConfigFromEnv } from '@tcg/services';
 
 config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
 const { db, pool } = createDb();
@@ -14,7 +15,7 @@ let app: Awaited<ReturnType<typeof buildApp>>;
 const T = 'test:'; // catalog_key prefix so we never touch real data
 
 beforeAll(async () => {
-  app = await buildApp(db, { logger: false });
+  app = await buildApp(db, { logger: false, listings: { ...listingsConfigFromEnv({}), maxAgeMinutes: 15 } });
   await db.insert(game).values({ id: 'pokemon', name: 'Pokémon TCG' }).onConflictDoNothing();
   await db.execute(sql`delete from card_set where catalog_key like ${T + '%'}`);
   const [base] = await db.insert(cardSet).values({ gameId: 'pokemon', catalogKey: `${T}base1`, code: 'tbase1', name: 'Test Base', officialCount: 102, releaseDate: '1999-01-09' }).returning();
@@ -77,6 +78,28 @@ describe('GET /v1/cards/:id', () => {
     expect(res.json().referencePrices).toHaveLength(1);
     const missing = await app.inject({ url: '/v1/cards/00000000-0000-4000-8000-000000000000' });
     expect(missing.statusCode).toBe(404);
+  });
+});
+
+describe('listing routes', () => {
+  it('validates filters and 404s unknown cards', async () => {
+    const bad = await app.inject({ url: '/v1/cards/00000000-0000-4000-8000-000000000000/listings?graders=XYZ' });
+    expect(bad.statusCode).toBe(400);
+    const missing = await app.inject({ url: '/v1/cards/00000000-0000-4000-8000-000000000000/listings' });
+    expect(missing.statusCode).toBe(404);
+  });
+
+  it('returns demo listings for a seeded card without eBay keys', async () => {
+    const [first] = (await search('qwertizard 4/102')) as unknown as { id: string }[];
+    const res = await app.inject({ url: `/v1/cards/${first!.id}/listings?currency=HUF` });
+    expect(res.statusCode).toBe(200);
+    // the demo fixtures only contain real card names, so a fake card has no listings — but the shape is right
+    expect(res.json()).toMatchObject({ source: 'ebay-demo', demo: true, currency: 'HUF', items: [] });
+  });
+
+  it('lists the marketplaces', async () => {
+    const res = await app.inject({ url: '/v1/marketplaces' });
+    expect(res.json().items.map((m: { id: string }) => m.id)).toEqual(['ebay_de', 'ebay_gb', 'ebay_us']);
   });
 });
 

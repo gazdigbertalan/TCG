@@ -4,8 +4,11 @@ import Fastify from 'fastify';
 import { ZodError } from 'zod';
 import { cardRoutes } from './routes/cards.js';
 import { waitlistRoutes } from './routes/waitlist.js';
+import { listingRoutes } from './routes/listings.js';
+import { listingsConfigFromEnv, type ListingsConfig } from '@tcg/services';
 
-export async function buildApp(db: Db, opts: { logger?: boolean } = {}) {
+export async function buildApp(db: Db, opts: { logger?: boolean; listings?: ListingsConfig } = {}) {
+  const listingsCfg = opts.listings ?? listingsConfigFromEnv();
   const app = Fastify({ logger: opts.logger ?? true });
   await app.register(cors, { origin: true });
 
@@ -19,6 +22,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean } = {}) {
   await app.register(async (v1) => {
     await cardRoutes(v1, db);
     await waitlistRoutes(v1, db);
+    await listingRoutes(v1, db, listingsCfg);
   }, { prefix: '/v1' });
   return app;
 }

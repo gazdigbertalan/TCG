@@ -1,0 +1,330 @@
+import { createHash } from 'node:crypto';
+import {
+  classifyListing, convert, isUnknownGrade, roundMoney, type FxRates, matchListing, normalizeName, parseGrading,
+  type GradingAspects, type MatchCandidate,
+} from '@tcg/core';
+import type { ListingSource, MarketplaceId, RawListing } from '@tcg/connectors';
+import { listing, listingFetch, listingPriceSnapshot, sql, type Db } from '@tcg/db';
+import type { ListingsConfig } from './config.js';
+
+/** Minimum matcher confidence to attach a listing to a catalog card. */
+export const MATCH_THRESHOLD = 0.7;
+
+export interface CardRow {
+  id: string;
+  name: string;
+  nameNormalized: string;
+  number: string;
+  numberNormalized: string;
+  setName: string;
+  setOfficialCount: number | null;
+  ptcgoCode: string | null;
+}
+
+export async function loadCard(db: Db, cardId: string): Promise<CardRow | null> {
+  const r = await db.execute<Record<string, unknown>>(sql`
+    select c.id, c.name, c.name_normalized, c.number, c.number_normalized, s.name as set_name, s.official_count, s.ptcgo_code
+    from card c join card_set s on s.id = c.set_id where c.id = ${cardId}`);
+  const row = r.rows[0];
+  return row ? {
+    id: row.id as string, name: row.name as string, nameNormalized: row.name_normalized as string,
+    number: row.number as string, numberNormalized: row.number_normalized as string,
+    setName: row.set_name as string, setOfficialCount: (row.official_count as number) ?? null, ptcgoCode: (row.ptcgo_code as string) ?? null,
+  } : null;
+}
+
+/**
+ * Marketplace keywords for a card. Sellers write "4/102", "025/165" or "TG23/TG30",
+ * so name + printed number + set size is the most precise single query.
+ */
+export function cardQuery(c: Pick<CardRow, 'name' | 'number' | 'setOfficialCount'>): string {
+  const name = c.name.replace(/[δ★☆]/g, ' ').replace(/\s+/g, ' ').trim();
+  const numeric = /^\d+$/.test(c.number);
+  if (numeric && c.setOfficialCount) return `${name} ${c.number}/${String(c.setOfficialCount).padStart(c.number.length, '0')}`;
+  return `${name} ${c.number}`;
+}
+
+/** Catalog cards that could be meant by a listing for `name` (same base name: "Charizard" → Charizard, Dark Charizard, Charizard ex …). */
+export async function loadCandidates(db: Db, name: string, limit = 80): Promise<MatchCandidate[]> {
+  const n = normalizeName(name).replace(/[%_]/g, '');
+  const r = await db.execute<Record<string, unknown>>(sql`
+    select c.id, c.name, c.number_normalized, s.name as set_name, s.official_count, s.ptcgo_code
+    from card c join card_set s on s.id = c.set_id
+    where c.name_normalized like ${'%' + n + '%'} and c.language = 'en'
+    order by (c.name_normalized = ${n}) desc, s.release_date desc nulls last
+    limit ${limit}`);
+  return r.rows.map((row) => ({
+    id: row.id as string, name: row.name as string, numberNormalized: row.number_normalized as string,
+    setName: row.set_name as string, setOfficialCount: (row.official_count as number) ?? null, ptcgoCode: (row.ptcgo_code as string) ?? null,
+  }));
+}
+
+export interface ProcessedListing {
+  raw: RawListing;
+  cardId: string | null;
+  matchConfidence: number;
+  grader: string | null;
+  grade: number | null;
+  gradeKey: string;
+  gradeConfidence: number;
+  certNo: string | null;
+  language: string;
+  exclusion: string | null;
+}
+
+/** Pure step: grading + single-card filter + language + catalog match. */
+export function processListing(raw: RawListing, candidates: MatchCandidate[], aspects: GradingAspects = {}): ProcessedListing {
+  const cls = classifyListing(raw.title);
+  const g = parseGrading(raw.title, { conditionId: raw.conditionId, ...aspects });
+  const m = matchListing(raw.title, candidates);
+  const usable = cls.isSingle && cls.language === 'en' && m.confidence >= MATCH_THRESHOLD;
+  return {
+    raw,
+    cardId: usable ? m.candidate!.id : null,
+    matchConfidence: m.confidence,
+    grader: g.grader,
+    grade: g.grade,
+    gradeKey: isUnknownGrade(g) ? 'unknown' : g.gradeKey,
+    gradeConfidence: g.confidence,
+    certNo: g.certNo,
+    language: cls.language,
+    exclusion: cls.exclusion,
+  };
+}
+
+export async function saveListings(db: Db, items: ProcessedListing[]) {
+  for (const p of items) {
+    const r = p.raw;
+    const values = {
+      marketplaceId: r.marketplaceId,
+      externalId: r.externalId,
+      cardId: p.cardId,
+      matchConfidence: p.matchConfidence,
+      title: r.title,
+      url: r.url,
+      imageUrl: r.imageUrl,
+      seller: r.seller,
+      sellerFeedbackPct: r.sellerFeedbackPct,
+      itemCountry: r.itemCountry,
+      conditionRaw: r.condition,
+      grader: p.grader,
+      grade: p.grade != null ? String(p.grade) : null,
+      certNo: p.certNo,
+      gradeKey: p.gradeKey,
+      gradeConfidence: p.gradeConfidence,
+      language: p.language,
+      exclusion: p.exclusion,
+      demo: !!r.demo,
+      price: r.price.toFixed(2),
+      shipping: r.shipping != null ? r.shipping.toFixed(2) : null,
+      currency: r.currency,
+      listingType: r.listingType,
+      endsAt: r.endsAt ? new Date(r.endsAt) : null,
+      rawPayload: r.raw as object,
+    };
+    const [row] = await db.insert(listing).values(values).onConflictDoUpdate({
+      target: [listing.marketplaceId, listing.externalId],
+      set: {
+        ...values,
+        // keep an existing confident match if this pass was less sure (e.g. other search query)
+        cardId: sql`case when excluded.card_id is null and ${listing.matchConfidence} >= ${MATCH_THRESHOLD} then ${listing.cardId} else excluded.card_id end`,
+        matchConfidence: sql`case when excluded.card_id is null and ${listing.matchConfidence} >= ${MATCH_THRESHOLD} then ${listing.matchConfidence} else excluded.match_confidence end`,
+        lastSeenAt: sql`now()`,
+        endedAt: null,
+      },
+    }).returning({ id: listing.id });
+
+    // price history: first sighting and every price/shipping change
+    await db.execute(sql`
+      insert into ${listingPriceSnapshot} (listing_id, observed_at, price, shipping, currency)
+      select ${row!.id}, now(), ${values.price}, ${values.shipping}, ${values.currency}
+      where not exists (
+        select 1 from (
+          select price, shipping from ${listingPriceSnapshot} where listing_id = ${row!.id} order by observed_at desc limit 1
+        ) last where last.price = ${values.price}::numeric and last.shipping is not distinct from ${values.shipping}::numeric
+      )`);
+  }
+}
+
+const inflight = new Map<string, Promise<void>>();
+const hash = (s: string) => createHash('sha1').update(s).digest('hex').slice(0, 20);
+
+export interface RefreshResult { marketplace: MarketplaceId; fetched: number; matched: number; cached: boolean; error?: string }
+
+/**
+ * Fetch `q` from every marketplace whose cached result is stale, process and store the listings.
+ * Concurrent calls for the same query share one marketplace request.
+ */
+export async function refreshQuery(
+  db: Db, cfg: ListingsConfig, q: string, candidates: MatchCandidate[], opts: { force?: boolean } = {},
+): Promise<RefreshResult[]> {
+  const source: ListingSource = cfg.source;
+  const queryHash = hash(`${source.id}|${q.toLowerCase()}|${cfg.deliveryCountry}`);
+  const fresh = await db.execute<{ marketplace_id: string }>(sql`
+    select marketplace_id from ${listingFetch}
+    where query_hash = ${queryHash} and error is null
+      and fetched_at > now() - make_interval(mins => ${cfg.maxAgeMinutes})`);
+  const freshSet = new Set(fresh.rows.map((r) => r.marketplace_id));
+
+  return Promise.all(cfg.marketplaces.map(async (marketplace): Promise<RefreshResult> => {
+    if (!opts.force && freshSet.has(marketplace)) return { marketplace, fetched: 0, matched: 0, cached: true };
+    const key = `${queryHash}|${marketplace}`;
+    let result: RefreshResult = { marketplace, fetched: 0, matched: 0, cached: false };
+    const run = async () => {
+      let error: string | null = null;
+      let count = 0;
+      try {
+        const raws = await source.search({ marketplace, q, limit: 200, deliveryCountry: cfg.deliveryCountry });
+        const processed = raws.map((r) => processListing(r, candidates));
+        await saveListings(db, processed);
+        count = raws.length;
+        result = { marketplace, fetched: raws.length, matched: processed.filter((p) => p.cardId).length, cached: false };
+      } catch (e) {
+        error = e instanceof Error ? e.message : String(e);
+        result = { marketplace, fetched: 0, matched: 0, cached: false, error };
+      }
+      await db.insert(listingFetch).values({ queryHash, marketplaceId: marketplace, query: q, source: source.id, resultCount: count, error })
+        .onConflictDoUpdate({ target: [listingFetch.queryHash, listingFetch.marketplaceId], set: { fetchedAt: sql`now()`, resultCount: count, error, source: source.id } });
+    };
+    const existing = inflight.get(key);
+    if (existing) { await existing; return { marketplace, fetched: 0, matched: 0, cached: true }; }
+    const p = run().finally(() => inflight.delete(key));
+    inflight.set(key, p);
+    await p;
+    return result;
+  }));
+}
+
+export async function refreshCardListings(db: Db, cfg: ListingsConfig, cardId: string, opts: { force?: boolean } = {}) {
+  const card = await loadCard(db, cardId);
+  if (!card) return null;
+  const candidates = await loadCandidates(db, card.name);
+  if (!candidates.some((c) => c.id === card.id)) {
+    candidates.unshift({ id: card.id, name: card.name, numberNormalized: card.numberNormalized, setName: card.setName, setOfficialCount: card.setOfficialCount, ptcgoCode: card.ptcgoCode });
+  }
+  return refreshQuery(db, cfg, cardQuery(card), candidates, opts);
+}
+
+// ───────────────────────── reading ─────────────────────────
+
+export interface ListingFilters {
+  /** 'all' (default) | 'raw' | 'graded' */
+  grading?: 'all' | 'raw' | 'graded';
+  graders?: string[];
+  minGrade?: number;
+  maxGrade?: number;
+  marketplaces?: string[];
+  limit?: number;
+  /** Convert prices to this currency (needs FX rates) and sort by the converted total */
+  displayCurrency?: string;
+  rates?: FxRates;
+}
+
+export interface ListingView {
+  id: string;
+  marketplace: string;
+  title: string;
+  url: string;
+  imageUrl: string | null;
+  price: number;
+  shipping: number | null;
+  currency: string;
+  total: number | null;
+  listingType: string;
+  grader: string | null;
+  grade: number | null;
+  gradeKey: string;
+  gradeConfidence: number | null;
+  certNo: string | null;
+  seller: string | null;
+  sellerFeedbackPct: number | null;
+  itemCountry: string | null;
+  endsAt: string | null;
+  demo: boolean;
+  lastSeenAt: string;
+  card: { id: string; name: string; number: string; setName: string; setOfficialCount: number | null; imageUrl: string | null };
+  /** Prices converted to the requested display currency (null if no rate) */
+  converted: { currency: string; price: number; shipping: number | null; total: number | null } | null;
+}
+
+/** Active listings of one card (seen in the last 24 h, auctions not ended), cheapest first. */
+export function getCardListings(db: Db, cardId: string, f: ListingFilters = {}): Promise<ListingView[]> {
+  return getListings(db, [cardId], f);
+}
+
+/** Active listings of any of the given cards, cheapest first, with the matched card attached. */
+export async function getListings(db: Db, cardIds: string[], f: ListingFilters = {}): Promise<ListingView[]> {
+  if (!cardIds.length) return [];
+  const conds = [
+    sql`l.card_id in (${sql.join(cardIds.map((id) => sql`${id}`), sql`, `)})`,
+    sql`l.exclusion is null`,
+    sql`l.ended_at is null`,
+    sql`l.last_seen_at > now() - interval '24 hours'`,
+    sql`(l.ends_at is null or l.ends_at > now())`,
+  ];
+  if (f.grading === 'raw') conds.push(sql`l.grade_key = 'raw'`);
+  if (f.grading === 'graded') conds.push(sql`l.grade_key not in ('raw', 'unknown')`);
+  if (f.graders?.length) conds.push(sql`l.grader in (${sql.join(f.graders.map((g) => sql`${g}`), sql`, `)})`);
+  if (f.minGrade != null) conds.push(sql`l.grade >= ${f.minGrade}`);
+  if (f.maxGrade != null) conds.push(sql`l.grade <= ${f.maxGrade}`);
+  if (f.marketplaces?.length) conds.push(sql`l.marketplace_id in (${sql.join(f.marketplaces.map((m) => sql`${m}`), sql`, `)})`);
+
+  const r = await db.execute<Record<string, unknown>>(sql`
+    select l.*, (l.price + l.shipping) as total,
+           c.name as card_name, c.number as card_number, c.image_url as card_image, s.name as set_name, s.official_count
+    from ${listing} l join card c on c.id = l.card_id join card_set s on s.id = c.set_id
+    where ${sql.join(conds, sql` and `)}
+    order by coalesce(l.price + l.shipping, l.price) asc
+    limit 1000`);
+  const views: ListingView[] = r.rows.map((l) => ({
+    id: l.id as string,
+    marketplace: l.marketplace_id as string,
+    title: l.title as string,
+    url: l.url as string,
+    imageUrl: (l.image_url as string) ?? null,
+    price: Number(l.price),
+    shipping: l.shipping != null ? Number(l.shipping) : null,
+    currency: (l.currency as string).trim(),
+    total: l.total != null ? Number(l.total) : null,
+    listingType: l.listing_type as string,
+    grader: (l.grader as string) ?? null,
+    grade: l.grade != null ? Number(l.grade) : null,
+    gradeKey: l.grade_key as string,
+    gradeConfidence: (l.grade_confidence as number) ?? null,
+    certNo: (l.cert_no as string) ?? null,
+    seller: (l.seller as string) ?? null,
+    sellerFeedbackPct: (l.seller_feedback_pct as number) ?? null,
+    itemCountry: l.item_country ? (l.item_country as string).trim() : null,
+    endsAt: l.ends_at ? new Date(l.ends_at as string).toISOString() : null,
+    demo: !!l.demo,
+    lastSeenAt: new Date(l.last_seen_at as string).toISOString(),
+    card: {
+      id: l.card_id as string,
+      name: l.card_name as string,
+      number: l.card_number as string,
+      setName: l.set_name as string,
+      setOfficialCount: (l.official_count as number) ?? null,
+      imageUrl: (l.card_image as string) ?? null,
+    },
+    converted: null,
+  }));
+
+  const to = f.displayCurrency;
+  if (to && f.rates) {
+    for (const v of views) {
+      const price = convert(v.price, v.currency, to, f.rates);
+      const shipping = v.shipping != null ? convert(v.shipping, v.currency, to, f.rates) : null;
+      if (price == null) continue;
+      v.converted = {
+        currency: to,
+        price: roundMoney(price, to),
+        shipping: shipping != null ? roundMoney(shipping, to) : null,
+        total: shipping != null ? roundMoney(price + shipping, to) : null,
+      };
+    }
+  }
+  // Cheapest first in one currency; unknown shipping sorts by item price; unconvertible last
+  const key = (v: ListingView) => v.converted ? (v.converted.total ?? v.converted.price) : (to ? Infinity : (v.total ?? v.price));
+  views.sort((a, b) => key(a) - key(b));
+  return views.slice(0, f.limit ?? 100);
+}

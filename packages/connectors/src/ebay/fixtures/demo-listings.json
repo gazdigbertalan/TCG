@@ -1,0 +1,2100 @@
+{
+ "_note": "DEMO DATA in eBay Browse API item_summary/search shape. Not real listings.",
+ "queries": {
+  "charizard-base1-4": [
+   "charizard"
+  ],
+  "pikachu-sv03.5-25": [
+   "pikachu"
+  ],
+  "umbreon-swsh7-215": [
+   "umbreon"
+  ]
+ },
+ "responses": {
+  "charizard-base1-4": {
+   "ebay_us": {
+    "total": 13,
+    "itemSummaries": [
+     {
+      "itemId": "v1|demo-char-us0000|0",
+      "title": "1999 Pokemon Base Set Charizard 4/102 Holo Rare PSA 9 MINT",
+      "price": {
+       "value": "2399.58",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=1999+Pokemon+Base+Set+Charizard+4%2F102+Holo+Rare+PSA+9+MINT",
+      "seller": {
+       "username": "demo_seller_38",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 1699
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "33.25",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-us0001|0",
+      "title": "Charizard 4/102 Base Set Unlimited Holo PSA 8 NM-MT",
+      "price": {
+       "value": "1260.72",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+Unlimited+Holo+PSA+8+NM-MT",
+      "seller": {
+       "username": "demo_seller_64",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 508
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "22.09",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-us0002|0",
+      "title": "Charizard Base Set 4/102 PSA 7 NM Holo Rare",
+      "price": {
+       "value": "741.92",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+Base+Set+4%2F102+PSA+7+NM+Holo+Rare",
+      "seller": {
+       "username": "demo_seller_81",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 8948
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "AUCTION"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "31.00",
+         "currency": "USD"
+        }
+       }
+      ],
+      "currentBidPrice": {
+       "value": "741.92",
+       "currency": "USD"
+      },
+      "itemEndDate": "2026-12-12T18:00:00.000Z"
+     },
+     {
+      "itemId": "v1|demo-char-us0003|0",
+      "title": "Pokemon Charizard 4/102 Base Set BGS 8.5 NM-MT+",
+      "price": {
+       "value": "1288.49",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pokemon+Charizard+4%2F102+Base+Set+BGS+8.5+NM-MT%2B",
+      "seller": {
+       "username": "demo_seller_10",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 6944
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "40.01",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-us0004|0",
+      "title": "Charizard 4/102 Base Set Holo CGC 8 NM/Mint",
+      "price": {
+       "value": "803.42",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+Holo+CGC+8+NM%2FMint",
+      "seller": {
+       "username": "demo_seller_53",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 1539
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "47.27",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-us0005|0",
+      "title": "Charizard Base Set 4/102 PSA 5 EX",
+      "price": {
+       "value": "386.70",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+Base+Set+4%2F102+PSA+5+EX",
+      "seller": {
+       "username": "demo_seller_43",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 7547
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "21.19",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-us0006|0",
+      "title": "Charizard 4/102 Base Set PSA 6 EX-MT Holo",
+      "price": {
+       "value": "607.18",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+PSA+6+EX-MT+Holo",
+      "seller": {
+       "username": "demo_seller_58",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 4823
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "CALCULATED"
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-us0007|0",
+      "title": "Charizard 4/102 Base Set Holo Rare Near Mint - PSA 9 READY",
+      "price": {
+       "value": "538.76",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+Holo+Rare+Near+Mint+-+PSA+9+READY",
+      "seller": {
+       "username": "demo_seller_83",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 1159
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "24.41",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-us0008|0",
+      "title": "Charizard 4/102 Base Set Unlimited Holo LP",
+      "price": {
+       "value": "313.55",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+Unlimited+Holo+LP",
+      "seller": {
+       "username": "demo_seller_20",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 1674
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "13.47",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-us0009|0",
+      "title": "Charizard 4/102 Base Set Holo Played",
+      "price": {
+       "value": "209.95",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+Holo+Played",
+      "seller": {
+       "username": "demo_seller_30",
+       "feedbackPercentage": "100.0",
+       "feedbackScore": 5840
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "AUCTION"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "16.01",
+         "currency": "USD"
+        }
+       }
+      ],
+      "currentBidPrice": {
+       "value": "209.95",
+       "currency": "USD"
+      },
+      "itemEndDate": "2026-12-12T18:00:00.000Z"
+     },
+     {
+      "itemId": "v1|demo-char-us0010|0",
+      "title": "Charizard 4/130 Base Set 2 Holo PSA 9",
+      "price": {
+       "value": "690.29",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F130+Base+Set+2+Holo+PSA+9",
+      "seller": {
+       "username": "demo_seller_92",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 2823
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "42.48",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-us0011|0",
+      "title": "Pokemon Base Set Charizard PROXY custom card 4/102",
+      "price": {
+       "value": "8.58",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pokemon+Base+Set+Charizard+PROXY+custom+card+4%2F102",
+      "seller": {
+       "username": "demo_seller_44",
+       "feedbackPercentage": "97.2",
+       "feedbackScore": 3618
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "4.66",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-us0012|0",
+      "title": "Charizard 4/102 Japanese Base Set PSA 8",
+      "price": {
+       "value": "748.94",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Japanese+Base+Set+PSA+8",
+      "seller": {
+       "username": "demo_seller_39",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 5188
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "48.28",
+         "currency": "USD"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "ebay_gb": {
+    "total": 10,
+    "itemSummaries": [
+     {
+      "itemId": "v1|demo-char-gb0000|0",
+      "title": "1999 Pokemon Base Set Charizard 4/102 Holo Rare PSA 9 MINT",
+      "price": {
+       "value": "1914.63",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=1999+Pokemon+Base+Set+Charizard+4%2F102+Holo+Rare+PSA+9+MINT",
+      "seller": {
+       "username": "demo_seller_82",
+       "feedbackPercentage": "100.0",
+       "feedbackScore": 3503
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "41.39",
+         "currency": "GBP"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-gb0002|0",
+      "title": "Charizard Base Set 4/102 PSA 7 NM Holo Rare",
+      "price": {
+       "value": "678.56",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+Base+Set+4%2F102+PSA+7+NM+Holo+Rare",
+      "seller": {
+       "username": "demo_seller_43",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 4060
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "AUCTION"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "22.05",
+         "currency": "GBP"
+        }
+       }
+      ],
+      "currentBidPrice": {
+       "value": "678.56",
+       "currency": "GBP"
+      },
+      "itemEndDate": "2026-12-12T18:00:00.000Z"
+     },
+     {
+      "itemId": "v1|demo-char-gb0004|0",
+      "title": "Charizard 4/102 Base Set Holo CGC 8 NM/Mint",
+      "price": {
+       "value": "723.11",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+Holo+CGC+8+NM%2FMint",
+      "seller": {
+       "username": "demo_seller_84",
+       "feedbackPercentage": "99.8",
+       "feedbackScore": 5950
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "26.32",
+         "currency": "GBP"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-gb0005|0",
+      "title": "Charizard Base Set 4/102 PSA 5 EX",
+      "price": {
+       "value": "349.33",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+Base+Set+4%2F102+PSA+5+EX",
+      "seller": {
+       "username": "demo_seller_21",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 1816
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "19.10",
+         "currency": "GBP"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-gb0006|0",
+      "title": "Charizard 4/102 Base Set PSA 6 EX-MT Holo",
+      "price": {
+       "value": "402.65",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+PSA+6+EX-MT+Holo",
+      "seller": {
+       "username": "demo_seller_97",
+       "feedbackPercentage": "99.8",
+       "feedbackScore": 1060
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "CALCULATED"
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-gb0007|0",
+      "title": "Charizard 4/102 Base Set Holo Rare Near Mint - PSA 9 READY",
+      "price": {
+       "value": "423.57",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+Holo+Rare+Near+Mint+-+PSA+9+READY",
+      "seller": {
+       "username": "demo_seller_42",
+       "feedbackPercentage": "97.2",
+       "feedbackScore": 208
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "14.80",
+         "currency": "GBP"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-gb0009|0",
+      "title": "Charizard 4/102 Base Set Holo Played",
+      "price": {
+       "value": "181.60",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+Holo+Played",
+      "seller": {
+       "username": "demo_seller_92",
+       "feedbackPercentage": "100.0",
+       "feedbackScore": 1847
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "AUCTION"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "12.01",
+         "currency": "GBP"
+        }
+       }
+      ],
+      "currentBidPrice": {
+       "value": "181.60",
+       "currency": "GBP"
+      },
+      "itemEndDate": "2026-12-12T18:00:00.000Z"
+     },
+     {
+      "itemId": "v1|demo-char-gb0010|0",
+      "title": "Charizard 4/130 Base Set 2 Holo PSA 9",
+      "price": {
+       "value": "531.71",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F130+Base+Set+2+Holo+PSA+9",
+      "seller": {
+       "username": "demo_seller_43",
+       "feedbackPercentage": "97.2",
+       "feedbackScore": 2947
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "15.86",
+         "currency": "GBP"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-gb0011|0",
+      "title": "Pokemon Base Set Charizard PROXY custom card 4/102",
+      "price": {
+       "value": "6.57",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pokemon+Base+Set+Charizard+PROXY+custom+card+4%2F102",
+      "seller": {
+       "username": "demo_seller_91",
+       "feedbackPercentage": "97.2",
+       "feedbackScore": 3278
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "4.15",
+         "currency": "GBP"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-gb0012|0",
+      "title": "Charizard 4/102 Japanese Base Set PSA 8",
+      "price": {
+       "value": "582.03",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Japanese+Base+Set+PSA+8",
+      "seller": {
+       "username": "demo_seller_77",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 5330
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "32.53",
+         "currency": "GBP"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "ebay_de": {
+    "total": 7,
+    "itemSummaries": [
+     {
+      "itemId": "v1|demo-char-de0000|0",
+      "title": "1999 Pokemon Base Set Charizard 4/102 Holo Rare PSA 9 MINT",
+      "price": {
+       "value": "2254.20",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=1999+Pokemon+Base+Set+Charizard+4%2F102+Holo+Rare+PSA+9+MINT",
+      "seller": {
+       "username": "demo_seller_49",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 969
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "33.02",
+         "currency": "EUR"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-de0001|0",
+      "title": "Charizard 4/102 Base Set Unlimited Holo PSA 8 NM-MT",
+      "price": {
+       "value": "1084.26",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+Unlimited+Holo+PSA+8+NM-MT",
+      "seller": {
+       "username": "demo_seller_72",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 8747
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "20.14",
+         "currency": "EUR"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-de0003|0",
+      "title": "Pokemon Charizard 4/102 Base Set BGS 8.5 NM-MT+",
+      "price": {
+       "value": "1192.21",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pokemon+Charizard+4%2F102+Base+Set+BGS+8.5+NM-MT%2B",
+      "seller": {
+       "username": "demo_seller_43",
+       "feedbackPercentage": "97.2",
+       "feedbackScore": 6952
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "45.81",
+         "currency": "EUR"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-de0009|0",
+      "title": "Charizard 4/102 Base Set Holo Played",
+      "price": {
+       "value": "202.43",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Base+Set+Holo+Played",
+      "seller": {
+       "username": "demo_seller_76",
+       "feedbackPercentage": "99.8",
+       "feedbackScore": 2002
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "AUCTION"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "10.66",
+         "currency": "EUR"
+        }
+       }
+      ],
+      "currentBidPrice": {
+       "value": "202.43",
+       "currency": "EUR"
+      },
+      "itemEndDate": "2026-12-12T18:00:00.000Z"
+     },
+     {
+      "itemId": "v1|demo-char-de0010|0",
+      "title": "Charizard 4/130 Base Set 2 Holo PSA 9",
+      "price": {
+       "value": "605.49",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F130+Base+Set+2+Holo+PSA+9",
+      "seller": {
+       "username": "demo_seller_80",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 3628
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "18.86",
+         "currency": "EUR"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-de0011|0",
+      "title": "Pokemon Base Set Charizard PROXY custom card 4/102",
+      "price": {
+       "value": "8.74",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pokemon+Base+Set+Charizard+PROXY+custom+card+4%2F102",
+      "seller": {
+       "username": "demo_seller_18",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 5433
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "2.95",
+         "currency": "EUR"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-char-de0012|0",
+      "title": "Charizard 4/102 Japanese Base Set PSA 8",
+      "price": {
+       "value": "604.56",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Charizard+4%2F102+Japanese+Base+Set+PSA+8",
+      "seller": {
+       "username": "demo_seller_37",
+       "feedbackPercentage": "97.2",
+       "feedbackScore": 2187
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "41.46",
+         "currency": "EUR"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "pikachu-sv03.5-25": {
+   "ebay_us": {
+    "total": 7,
+    "itemSummaries": [
+     {
+      "itemId": "v1|demo-pika-us0000|0",
+      "title": "Pokemon 151 Pikachu 025/165 PSA 10 GEM MINT",
+      "price": {
+       "value": "45.95",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pokemon+151+Pikachu+025%2F165+PSA+10+GEM+MINT",
+      "seller": {
+       "username": "demo_seller_41",
+       "feedbackPercentage": "99.8",
+       "feedbackScore": 6689
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "8.46",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-us0001|0",
+      "title": "Pikachu 025/165 Scarlet Violet 151 PSA 9 MINT",
+      "price": {
+       "value": "17.51",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pikachu+025%2F165+Scarlet+Violet+151+PSA+9+MINT",
+      "seller": {
+       "username": "demo_seller_64",
+       "feedbackPercentage": "99.8",
+       "feedbackScore": 7671
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "7.59",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-us0003|0",
+      "title": "Pikachu 025/165 Pokemon 151 CGC 10 PRISTINE",
+      "price": {
+       "value": "78.28",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pikachu+025%2F165+Pokemon+151+CGC+10+PRISTINE",
+      "seller": {
+       "username": "demo_seller_17",
+       "feedbackPercentage": "99.8",
+       "feedbackScore": 5579
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "10.65",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-us0004|0",
+      "title": "Pikachu 025/165 151 Common NM Pack Fresh",
+      "price": {
+       "value": "0.55",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pikachu+025%2F165+151+Common+NM+Pack+Fresh",
+      "seller": {
+       "username": "demo_seller_78",
+       "feedbackPercentage": "99.8",
+       "feedbackScore": 2316
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "1.84",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-us0005|0",
+      "title": "Pikachu 025/165 151 Reverse Holo Near Mint",
+      "price": {
+       "value": "1.35",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pikachu+025%2F165+151+Reverse+Holo+Near+Mint",
+      "seller": {
+       "username": "demo_seller_19",
+       "feedbackPercentage": "99.8",
+       "feedbackScore": 1624
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "1.95",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-us0006|0",
+      "title": "Pikachu 025/165 Japanese 151 PSA 10",
+      "price": {
+       "value": "42.55",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pikachu+025%2F165+Japanese+151+PSA+10",
+      "seller": {
+       "username": "demo_seller_21",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 2744
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "14.02",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-us0007|0",
+      "title": "Pokemon 151 You Pick Your Card Pikachu Charmander Bulbasaur",
+      "price": {
+       "value": "1.01",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pokemon+151+You+Pick+Your+Card+Pikachu+Charmander+Bulbasaur",
+      "seller": {
+       "username": "demo_seller_17",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 6229
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "2.04",
+         "currency": "USD"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "ebay_gb": {
+    "total": 4,
+    "itemSummaries": [
+     {
+      "itemId": "v1|demo-pika-gb0000|0",
+      "title": "Pokemon 151 Pikachu 025/165 PSA 10 GEM MINT",
+      "price": {
+       "value": "32.71",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pokemon+151+Pikachu+025%2F165+PSA+10+GEM+MINT",
+      "seller": {
+       "username": "demo_seller_68",
+       "feedbackPercentage": "100.0",
+       "feedbackScore": 6950
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "8.34",
+         "currency": "GBP"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-gb0005|0",
+      "title": "Pikachu 025/165 151 Reverse Holo Near Mint",
+      "price": {
+       "value": "1.04",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pikachu+025%2F165+151+Reverse+Holo+Near+Mint",
+      "seller": {
+       "username": "demo_seller_17",
+       "feedbackPercentage": "97.2",
+       "feedbackScore": 8903
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "1.49",
+         "currency": "GBP"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-gb0006|0",
+      "title": "Pikachu 025/165 Japanese 151 PSA 10",
+      "price": {
+       "value": "29.09",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pikachu+025%2F165+Japanese+151+PSA+10",
+      "seller": {
+       "username": "demo_seller_71",
+       "feedbackPercentage": "97.2",
+       "feedbackScore": 8721
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "5.86",
+         "currency": "GBP"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-gb0007|0",
+      "title": "Pokemon 151 You Pick Your Card Pikachu Charmander Bulbasaur",
+      "price": {
+       "value": "0.88",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pokemon+151+You+Pick+Your+Card+Pikachu+Charmander+Bulbasaur",
+      "seller": {
+       "username": "demo_seller_33",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 1133
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "0.87",
+         "currency": "GBP"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "ebay_de": {
+    "total": 4,
+    "itemSummaries": [
+     {
+      "itemId": "v1|demo-pika-de0001|0",
+      "title": "Pikachu 025/165 Scarlet Violet 151 PSA 9 MINT",
+      "price": {
+       "value": "16.19",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pikachu+025%2F165+Scarlet+Violet+151+PSA+9+MINT",
+      "seller": {
+       "username": "demo_seller_41",
+       "feedbackPercentage": "97.2",
+       "feedbackScore": 671
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "9.51",
+         "currency": "EUR"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-de0003|0",
+      "title": "Pikachu 025/165 Pokemon 151 CGC 10 PRISTINE",
+      "price": {
+       "value": "70.96",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pikachu+025%2F165+Pokemon+151+CGC+10+PRISTINE",
+      "seller": {
+       "username": "demo_seller_43",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 5167
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "8.98",
+         "currency": "EUR"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-de0004|0",
+      "title": "Pikachu 025/165 151 Common NM Pack Fresh",
+      "price": {
+       "value": "0.54",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pikachu+025%2F165+151+Common+NM+Pack+Fresh",
+      "seller": {
+       "username": "demo_seller_48",
+       "feedbackPercentage": "99.8",
+       "feedbackScore": 5200
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "2.49",
+         "currency": "EUR"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-pika-de0007|0",
+      "title": "Pokemon 151 You Pick Your Card Pikachu Charmander Bulbasaur",
+      "price": {
+       "value": "0.95",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Pokemon+151+You+Pick+Your+Card+Pikachu+Charmander+Bulbasaur",
+      "seller": {
+       "username": "demo_seller_22",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 8828
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "1.54",
+         "currency": "EUR"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  "umbreon-swsh7-215": {
+   "ebay_us": {
+    "total": 7,
+    "itemSummaries": [
+     {
+      "itemId": "v1|demo-umbr-us0000|0",
+      "title": "Umbreon VMAX 215/203 Evolving Skies Alt Art PSA 10 GEM MINT Moonbreon",
+      "price": {
+       "value": "1581.27",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+215%2F203+Evolving+Skies+Alt+Art+PSA+10+GEM+MINT+Moonbreon",
+      "seller": {
+       "username": "demo_seller_18",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 6074
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "42.40",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-umbr-us0001|0",
+      "title": "Umbreon VMAX 215/203 Alt Art PSA 9 MINT Evolving Skies",
+      "price": {
+       "value": "687.52",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+215%2F203+Alt+Art+PSA+9+MINT+Evolving+Skies",
+      "seller": {
+       "username": "demo_seller_48",
+       "feedbackPercentage": "97.2",
+       "feedbackScore": 8686
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "24.78",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-umbr-us0002|0",
+      "title": "Moonbreon Umbreon VMAX 215/203 BGS 9.5 Gem Mint",
+      "price": {
+       "value": "1058.17",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Moonbreon+Umbreon+VMAX+215%2F203+BGS+9.5+Gem+Mint",
+      "seller": {
+       "username": "demo_seller_94",
+       "feedbackPercentage": "98.9",
+       "feedbackScore": 2220
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "33.98",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-umbr-us0003|0",
+      "title": "Umbreon VMAX 215/203 CGC 9.5 Mint+ Evolving Skies",
+      "price": {
+       "value": "788.93",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+215%2F203+CGC+9.5+Mint%2B+Evolving+Skies",
+      "seller": {
+       "username": "demo_seller_29",
+       "feedbackPercentage": "100.0",
+       "feedbackScore": 4636
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "AUCTION"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "34.04",
+         "currency": "USD"
+        }
+       }
+      ],
+      "currentBidPrice": {
+       "value": "788.93",
+       "currency": "USD"
+      },
+      "itemEndDate": "2026-12-12T18:00:00.000Z"
+     },
+     {
+      "itemId": "v1|demo-umbr-us0004|0",
+      "title": "Umbreon VMAX 215/203 Evolving Skies Alt Art NM - Potential PSA 10",
+      "price": {
+       "value": "645.30",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+215%2F203+Evolving+Skies+Alt+Art+NM+-+Potential+PSA+10",
+      "seller": {
+       "username": "demo_seller_91",
+       "feedbackPercentage": "100.0",
+       "feedbackScore": 8300
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "9.95",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-umbr-us0005|0",
+      "title": "Umbreon VMAX 215/203 Alt Art Near Mint Raw",
+      "price": {
+       "value": "632.03",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+215%2F203+Alt+Art+Near+Mint+Raw",
+      "seller": {
+       "username": "demo_seller_21",
+       "feedbackPercentage": "99.8",
+       "feedbackScore": 4553
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "16.12",
+         "currency": "USD"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-umbr-us0006|0",
+      "title": "Umbreon VMAX 214/203 Evolving Skies Rainbow PSA 10",
+      "price": {
+       "value": "399.09",
+       "currency": "USD"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+214%2F203+Evolving+Skies+Rainbow+PSA+10",
+      "seller": {
+       "username": "demo_seller_43",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 7259
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "US"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "13.88",
+         "currency": "USD"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "ebay_gb": {
+    "total": 4,
+    "itemSummaries": [
+     {
+      "itemId": "v1|demo-umbr-gb0001|0",
+      "title": "Umbreon VMAX 215/203 Alt Art PSA 9 MINT Evolving Skies",
+      "price": {
+       "value": "491.75",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+215%2F203+Alt+Art+PSA+9+MINT+Evolving+Skies",
+      "seller": {
+       "username": "demo_seller_98",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 8958
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "12.92",
+         "currency": "GBP"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-umbr-gb0002|0",
+      "title": "Moonbreon Umbreon VMAX 215/203 BGS 9.5 Gem Mint",
+      "price": {
+       "value": "759.67",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Moonbreon+Umbreon+VMAX+215%2F203+BGS+9.5+Gem+Mint",
+      "seller": {
+       "username": "demo_seller_65",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 705
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "32.84",
+         "currency": "GBP"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-umbr-gb0003|0",
+      "title": "Umbreon VMAX 215/203 CGC 9.5 Mint+ Evolving Skies",
+      "price": {
+       "value": "624.41",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+215%2F203+CGC+9.5+Mint%2B+Evolving+Skies",
+      "seller": {
+       "username": "demo_seller_15",
+       "feedbackPercentage": "100.0",
+       "feedbackScore": 3461
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "AUCTION"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "27.81",
+         "currency": "GBP"
+        }
+       }
+      ],
+      "currentBidPrice": {
+       "value": "624.41",
+       "currency": "GBP"
+      },
+      "itemEndDate": "2026-12-12T18:00:00.000Z"
+     },
+     {
+      "itemId": "v1|demo-umbr-gb0006|0",
+      "title": "Umbreon VMAX 214/203 Evolving Skies Rainbow PSA 10",
+      "price": {
+       "value": "331.41",
+       "currency": "GBP"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+214%2F203+Evolving+Skies+Rainbow+PSA+10",
+      "seller": {
+       "username": "demo_seller_89",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 3898
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "GB"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "19.43",
+         "currency": "GBP"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "ebay_de": {
+    "total": 3,
+    "itemSummaries": [
+     {
+      "itemId": "v1|demo-umbr-de0004|0",
+      "title": "Umbreon VMAX 215/203 Evolving Skies Alt Art NM - Potential PSA 10",
+      "price": {
+       "value": "596.02",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+215%2F203+Evolving+Skies+Alt+Art+NM+-+Potential+PSA+10",
+      "seller": {
+       "username": "demo_seller_62",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 4391
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "10.29",
+         "currency": "EUR"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-umbr-de0005|0",
+      "title": "Umbreon VMAX 215/203 Alt Art Near Mint Raw",
+      "price": {
+       "value": "557.71",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+215%2F203+Alt+Art+Near+Mint+Raw",
+      "seller": {
+       "username": "demo_seller_14",
+       "feedbackPercentage": "99.8",
+       "feedbackScore": 3664
+      },
+      "condition": "Ungraded",
+      "conditionId": "4000",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "10.74",
+         "currency": "EUR"
+        }
+       }
+      ]
+     },
+     {
+      "itemId": "v1|demo-umbr-de0006|0",
+      "title": "Umbreon VMAX 214/203 Evolving Skies Rainbow PSA 10",
+      "price": {
+       "value": "415.70",
+       "currency": "EUR"
+      },
+      "image": {
+       "imageUrl": ""
+      },
+      "itemWebUrl": "https://www.ebay.com/sch/i.html?_nkw=Umbreon+VMAX+214%2F203+Evolving+Skies+Rainbow+PSA+10",
+      "seller": {
+       "username": "demo_seller_39",
+       "feedbackPercentage": "99.5",
+       "feedbackScore": 407
+      },
+      "condition": "Graded",
+      "conditionId": "2750",
+      "buyingOptions": [
+       "FIXED_PRICE"
+      ],
+      "itemLocation": {
+       "country": "DE"
+      },
+      "shippingOptions": [
+       {
+        "shippingCostType": "FIXED",
+        "shippingCost": {
+         "value": "15.67",
+         "currency": "EUR"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { AuthProvider, useAppAuth } from '../lib/auth';
+import { PrefsProvider } from '../lib/prefs';
 import { useColors } from '../lib/theme';
 
 function RootNavigator() {
@@ -27,8 +28,10 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClient}>
-        <StatusBar style="auto" />
-        <RootNavigator />
+        <PrefsProvider>
+          <StatusBar style="auto" />
+          <RootNavigator />
+        </PrefsProvider>
       </QueryClientProvider>
     </AuthProvider>
   );

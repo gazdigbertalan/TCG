@@ -2,6 +2,7 @@ export interface FetchJsonOptions {
   retries?: number;
   timeoutMs?: number;
   headers?: Record<string, string>;
+  fetchImpl?: typeof fetch;
 }
 
 export class HttpError extends Error {
@@ -14,11 +15,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** GET JSON with timeout and exponential-backoff retries on 429/5xx/network errors. 404 → null. */
 export async function fetchJson<T>(url: string, opts: FetchJsonOptions = {}): Promise<T | null> {
-  const { retries = 4, timeoutMs = 20_000, headers } = opts;
+  const { retries = 4, timeoutMs = 20_000, headers, fetchImpl = fetch } = opts;
   let lastErr: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      const res = await fetch(url, {
+      const res = await fetchImpl(url, {
         headers: { accept: 'application/json', 'user-agent': 'tcg-radar/0.1', ...headers },
         signal: AbortSignal.timeout(timeoutMs),
       });

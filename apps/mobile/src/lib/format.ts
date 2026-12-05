@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 
-export function formatMoney(value: number, currency: string, locale = 'en-GB') {
+export function formatMoney(value: number, currency: string, locale?: string) {
   const digits = currency === 'HUF' ? 0 : 2;
+  // "408 241 Ft" reads naturally for forints; other currencies keep the symbol style
+  locale ??= currency === 'HUF' ? 'hu-HU' : 'en-GB';
   return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 }
 

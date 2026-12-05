@@ -6,6 +6,7 @@
     "db:generate": "pnpm --filter @tcg/db generate",
     "db:migrate": "pnpm --filter @tcg/db migrate",
     "sync:catalog": "pnpm --filter @tcg/worker sync:catalog",
+    "sync:fx": "pnpm --filter @tcg/worker sync:fx",
     "dev:api": "pnpm --filter @tcg/api dev",
     "dev:worker": "pnpm --filter @tcg/worker dev",
     "dev:mobile": "pnpm --filter @tcg/mobile start",
