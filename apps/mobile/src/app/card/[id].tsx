@@ -10,7 +10,7 @@ import { ListingRow } from '../../components/ListingRow';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Row, Section } from '../../components/ui/Section';
 import { ListingSkeleton, Skeleton } from '../../components/ui/Skeleton';
-import { useCard, useCardListings } from '../../lib/api';
+import { useCard, useCardListings, useForceRefreshCard } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { radius, shadow, space, type as t, useColors } from '../../lib/theme';
 import type { CardDetail, ReferencePrice } from '../../lib/types';
@@ -37,6 +37,9 @@ export default function CardScreen() {
   const [filter, setFilter] = useState(DEFAULT_FILTER);
   const [showRefs, setShowRefs] = useState(false);
   const listings = useCardListings(id, filter);
+  const forceRefresh = useForceRefreshCard(id, filter);
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = () => { setRefreshing(true); forceRefresh().catch(() => {}).finally(() => setRefreshing(false)); };
 
   const header = <Stack.Screen options={{ title: '', headerTransparent: true, headerShadowVisible: false, headerTintColor: c.onChrome, headerStyle: { backgroundColor: 'transparent' } }} />;
 
@@ -80,7 +83,7 @@ export default function CardScreen() {
     <ScrollView
       style={{ backgroundColor: c.bg }}
       contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
-      refreshControl={<RefreshControl refreshing={listings.isRefetching} onRefresh={() => { void listings.refetch(); }} tintColor={c.muted} progressViewOffset={insets.top + 44} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.muted} progressViewOffset={insets.top + 44} />}
     >
       {header}
 

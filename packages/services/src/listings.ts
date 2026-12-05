@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   classifyListing, convert, isUnknownGrade, roundMoney, type FxRates, matchListing, normalizeName, parseGrading,
-  type GradingAspects, type MatchCandidate, landedCost, type LandedConfig, type LandedCost, rateDeal, type DealLabel,
+  type GradingAspects, type MatchCandidate, landedCost, type LandedConfig, type LandedCost, rateDeal, rawCondition, type DealLabel,
 } from '@tcg/core';
 import { askMedians, loadReferences, pickReference, type MarketReference } from './reference.js';
 import type { ListingSource, MarketplaceId, RawListing } from '@tcg/connectors';
@@ -157,7 +157,7 @@ export interface RefreshResult { marketplace: MarketplaceId; fetched: number; ma
  * Concurrent calls for the same query share one marketplace request.
  */
 export async function refreshQuery(
-  db: Db, cfg: ListingsConfig, q: string, candidates: MatchCandidate[], opts: { force?: boolean } = {},
+  db: Db, cfg: ListingsConfig, q: string, candidates: MatchCandidate[], opts: { force?: boolean; rawPriceHintEur?: number } = {},
 ): Promise<RefreshResult[]> {
   const source: ListingSource = cfg.source;
   const queryHash = hash(`${source.id}|${q.toLowerCase()}|${cfg.deliveryCountry}`);
@@ -175,7 +175,7 @@ export async function refreshQuery(
       let error: string | null = null;
       let count = 0;
       try {
-        const raws = await source.search({ marketplace, q, limit: 200, deliveryCountry: cfg.deliveryCountry });
+        const raws = await source.search({ marketplace, q, limit: 200, deliveryCountry: cfg.deliveryCountry, rawPriceHintEur: opts.rawPriceHintEur });
         const processed = raws.map((r) => processListing(r, candidates));
         await saveListings(db, processed);
         count = raws.length;
@@ -203,7 +203,13 @@ export async function refreshCardListings(db: Db, cfg: ListingsConfig, cardId: s
   if (!candidates.some((c) => c.id === card.id)) {
     candidates.unshift({ id: card.id, name: card.name, numberNormalized: card.numberNormalized, setName: card.setName, setOfficialCount: card.setOfficialCount, ptcgoCode: card.ptcgoCode });
   }
-  return refreshQuery(db, cfg, cardQuery(card), candidates, opts);
+  // demo mode prices generated listings around the card's real market price
+  let rawPriceHintEur: number | undefined;
+  if (cfg.source.id === 'ebay-demo') {
+    const ref = pickReference((await loadReferences(db, [card.id])).get(card.id) ?? [], 'raw');
+    if (ref?.currency === 'EUR') rawPriceHintEur = ref.value;
+  }
+  return refreshQuery(db, cfg, cardQuery(card), candidates, { ...opts, rawPriceHintEur });
 }
 
 // ───────────────────────── reading ─────────────────────────
@@ -370,13 +376,15 @@ const DEAL_MIN_GRADE_CONFIDENCE = 0.8;
 
 async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: string, rates: FxRates) {
   const refs = await loadReferences(db, [...new Set(views.map((v) => v.card.id))].filter((id) => cardIds.includes(id)));
-  const asks = askMedians(views.map((v) => ({
+  const asks = askMedians(views.filter((v) => !(v.gradeKey === 'raw' && rawCondition(v.title) === 'worn')).map((v) => ({
     cardId: v.card.id, gradeKey: v.gradeKey,
     eur: v.shipping != null ? convert(v.price + v.shipping, v.currency, 'EUR', rates) : null,
   })));
   for (const v of views) {
     if (v.gradeKey === 'unknown') continue;
     if (v.gradeKey !== 'raw' && (v.gradeConfidence ?? 0) < DEAL_MIN_GRADE_CONFIDENCE) continue;
+    // references describe Near Mint copies: a worn raw card is cheap for a reason
+    if (v.gradeKey === 'raw' && rawCondition(v.title) === 'worn') continue;
     const ref = pickReference(refs.get(v.card.id) ?? [], v.gradeKey) ?? asks.get(`${v.card.id}|${v.gradeKey}`) ?? null;
     if (!ref) continue;
     const itemEur = convert(v.total ?? v.price, v.currency, 'EUR', rates);

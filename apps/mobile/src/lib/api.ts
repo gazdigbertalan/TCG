@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppAuth } from './auth';
 import { API_URL } from './config';
 import { usePrefs } from './prefs';
@@ -63,6 +63,19 @@ export function useCardListings(cardId: string, f: ListingFilter) {
     staleTime: 2 * 60_000,
     placeholderData: (prev) => prev,
   });
+}
+
+/** Pull-to-refresh: re-fetch the card's listings from the marketplace, skipping the server cache. */
+export function useForceRefreshCard(cardId: string, f: ListingFilter) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const { currency } = usePrefs();
+  return async () => {
+    const p = filterParams(f, currency);
+    p.set('refresh', 'force');
+    const data = await api<ListingsResponse>(`/v1/cards/${cardId}/listings?${p}`);
+    qc.setQueryData(['listings', 'card', cardId, f, currency], data);
+  };
 }
 
 export function useListingSearch(q: string, f: ListingFilter) {

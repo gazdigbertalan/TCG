@@ -91,10 +91,13 @@ describe('listing routes', () => {
 
   it('returns demo listings for a seeded card without eBay keys', async () => {
     const [first] = (await search('qwertizard 4/102')) as unknown as { id: string }[];
-    const res = await app.inject({ url: `/v1/cards/${first!.id}/listings?currency=HUF` });
+    const res = await app.inject({ url: `/v1/cards/${first!.id}/listings?currency=HUF&refresh=force` });
     expect(res.statusCode).toBe(200);
-    // the demo fixtures only contain real card names, so a fake card has no listings — but the shape is right
-    expect(res.json()).toMatchObject({ source: 'ebay-demo', demo: true, currency: 'HUF', items: [] });
+    // the demo source generates listings for any numbered card
+    const body = res.json();
+    expect(body).toMatchObject({ source: 'ebay-demo', demo: true, currency: 'HUF' });
+    expect(body.items.length).toBeGreaterThan(0);
+    expect(body.items.every((l: { demo: boolean; card: { id: string } }) => l.demo && l.card.id === first!.id)).toBe(true);
   });
 
   it('lists the marketplaces', async () => {

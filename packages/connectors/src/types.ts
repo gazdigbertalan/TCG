@@ -32,6 +32,8 @@ export interface ListingQuery {
   limit?: number;
   /** ISO country the buyer is in: shipping costs are quoted to it (e.g. 'HU') */
   deliveryCountry?: string;
+  /** Known raw market price of the card in EUR. Only the demo source uses it, to price generated listings. */
+  rawPriceHintEur?: number;
 }
 
 /** A listing as the marketplace reports it, before grading/matching. */

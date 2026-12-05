@@ -65,3 +65,15 @@ describe('rateDeal', () => {
     expect(median([])).toBeNull();
   });
 });
+
+import { rawCondition } from './deal.js';
+describe('rawCondition', () => {
+  it('spots worn copies', () => {
+    expect(rawCondition('Charizard 4/102 Base Set Holo Played')).toBe('worn');
+    expect(rawCondition('Gengar 94/165 Lightly Played LP')).toBe('worn');
+    expect(rawCondition('Pikachu 58/102 HP creased')).toBe('worn');
+    expect(rawCondition('Charizard 4/102 Near Mint NM')).toBe('nm');
+    expect(rawCondition('Pikachu 025/165 NM/M Pack Fresh')).toBe('nm');
+    expect(rawCondition('Umbreon VMAX 215/203 Alt Art')).toBeNull();
+  });
+});

@@ -24,3 +24,18 @@ export function median(values: number[]): number | null {
   const m = s.length >> 1;
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
+
+/**
+ * Condition of an ungraded card as the title states it. Market references (Cardmarket trend)
+ * describe Near Mint copies, so worn copies must not be rated against them.
+ */
+export type RawCondition = 'nm' | 'worn' | null;
+
+const WORN = /\b(LP|MP|HP|DMG|lightly played|moderately played|heavily played|played|damaged|creased?|bent|poor|excellent|good condition|EX\b(?!-?\s?MT)|VG)\b/i;
+const NM = /\b(NM|near mint|mint|pack fresh|M\/NM|NM\/M)\b/i;
+
+export function rawCondition(title: string): RawCondition {
+  if (WORN.test(title)) return 'worn';
+  if (NM.test(title)) return 'nm';
+  return null;
+}

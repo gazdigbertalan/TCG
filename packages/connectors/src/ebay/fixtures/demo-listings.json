@@ -2,13 +2,16 @@
  "_note": "DEMO DATA in eBay Browse API item_summary/search shape. Not real listings.",
  "queries": {
   "charizard-base1-4": [
-   "charizard"
+   "charizard",
+   "4/102"
   ],
   "pikachu-sv03.5-25": [
-   "pikachu"
+   "pikachu",
+   "025/165"
   ],
   "umbreon-swsh7-215": [
-   "umbreon"
+   "umbreon",
+   "215/203"
   ]
  },
  "responses": {
