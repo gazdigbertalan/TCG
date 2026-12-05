@@ -1,0 +1,69 @@
+# TCG Radar roadmap
+
+Business model: subscription (Free / Pro / Dealer) + eBay Partner Network affiliate links. No ads.
+Launch: Android first, Hungarian collector community, English UI.
+
+## Done
+
+- Weeks 1–2: catalog (TCGdex), eBay Browse pipeline (grade detection, matching, decoy filter), FX, Clerk auth, Expo app
+- Week 3: landed cost to the EU (EU / IOSS / import), deal label vs. market reference, 7 eBay marketplaces,
+  gunmetal native UI, demo listings for every card
+- Week 4: watchlist, alerts, Expo push, hot deals sent to Pro/Dealer users even for cards they don't watch
+
+## Next: polish (parked)
+
+- [ ] Auctions: "Current bid · Xd left" badge instead of a deal label, never at the top of "Best deal", "Buy It Now only" filter
+- [ ] "Below asks" label when the reference is the median of asking prices (not sold prices); keep "Under market" for real market data
+- [ ] Placeholder card image (gunmetal card back), disk image cache, low/high image fallback
+
+## Sealed products
+
+Booster packs, booster bundles, Elite Trainer Boxes, booster boxes.
+
+- [ ] `product` table + catalog generator from the TCGdex set list (English Scarlet & Violet / Mega sets, 4 product types per set; no vintage)
+- [ ] Title recognition: product type + set; language filter (English only at first — JP/CN prices differ a lot)
+- [ ] Decoy filter: resealed, weighed, searched, empty, opened, loose, art set, code card, proxy, box/case/sleeve only
+- [ ] Reference = median of asking prices (identical items, no condition/grade) → "Below asks" label
+- [ ] Hot deals only for factory-sealed boxed products (never single packs: weighed-pack risk), seller feedback ≥ 98%
+- [ ] Demo listings for products
+- [ ] App: Cards / Sealed switch in search, product screen, products on the watchlist
+- [ ] Validate recognition accuracy once the live eBay key is in
+
+## "Is this a good price?" — share to TCG Radar
+
+Facebook groups/Marketplace have no API (Groups API removed in April 2024) and scraping is against Meta's terms
+and GDPR-risky, so we never collect them. Instead the user shares a post to the app themselves:
+
+- [ ] Android share target (text + link) via the Expo share intent
+- [ ] Parse card / grade / price / currency from free text (reuse the eBay title parser; HUF prices like "25e", "25.000 Ft")
+- [ ] Verdict screen: price vs. market reference and vs. the cheapest EU eBay listings (landed), "Watch this card" button
+- [ ] Free for everyone (acquisition feature); nothing from the shared text is stored beyond the parsed result
+- [ ] Later: one-tap "share this deal" from the app to groups (affiliate link) for admins/members
+
+## Live eBay
+
+- [ ] Production keyset (registration in progress), check API licence terms for commercial price comparison
+- [ ] Validate on ~50 cards: match, grade and exclusion accuracy; category IDs per marketplace
+- [ ] Structured Grade/Cert fetch (getItem) for deal candidates only
+
+## Infrastructure
+
+- [ ] Cloud: managed Postgres (Neon) + Redis (Upstash) + API/worker host (Railway/Render)
+- [ ] Firebase/FCM for Android push, new APK
+
+## Week 5
+
+- [ ] Price history chart and trend
+- [ ] Price-drop alerts
+
+## Launch
+
+- [ ] 2–3 collector advisors before the beta (free lifetime Pro for weekly feedback)
+- [ ] Closed beta with 20–50 collectors
+- [ ] Payments (sole proprietorship, accountant), Google Play listing
+
+### Kill criteria
+
+1. Live eBay measurement (1–2 weeks): fewer than 1 real hot deal per day on average → rethink Pro before spending more.
+2. Closed beta (1 month): fewer than half of testers open the app weekly → change the features.
+3. 3 months after paid launch: fewer than 5–10 subscribers → stop or pivot.
