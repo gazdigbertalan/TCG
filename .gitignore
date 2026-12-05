@@ -1,0 +1,13 @@
+node_modules
+.env
+.env.local
+dist
+.next
+.expo
+*.log
+.turbo
+ios
+android
+out
+next-env.d.ts
+*.tsbuildinfo

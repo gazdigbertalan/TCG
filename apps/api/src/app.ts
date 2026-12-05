@@ -1,0 +1,24 @@
+import cors from '@fastify/cors';
+import type { Db } from '@tcg/db';
+import Fastify from 'fastify';
+import { ZodError } from 'zod';
+import { cardRoutes } from './routes/cards.js';
+import { waitlistRoutes } from './routes/waitlist.js';
+
+export async function buildApp(db: Db, opts: { logger?: boolean } = {}) {
+  const app = Fastify({ logger: opts.logger ?? true });
+  await app.register(cors, { origin: true });
+
+  app.setErrorHandler((err, _req, reply) => {
+    if (err instanceof ZodError) return reply.status(400).send({ error: 'invalid_request', issues: err.issues });
+    app.log.error(err);
+    return reply.status(500).send({ error: 'internal_error' });
+  });
+
+  app.get('/health', async () => ({ ok: true }));
+  await app.register(async (v1) => {
+    await cardRoutes(v1, db);
+    await waitlistRoutes(v1, db);
+  }, { prefix: '/v1' });
+  return app;
+}

@@ -1,0 +1,28 @@
+{
+  "name": "tcg-radar",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "db:generate": "pnpm --filter @tcg/db generate",
+    "db:migrate": "pnpm --filter @tcg/db migrate",
+    "sync:catalog": "pnpm --filter @tcg/worker sync:catalog",
+    "dev:api": "pnpm --filter @tcg/api dev",
+    "dev:worker": "pnpm --filter @tcg/worker dev",
+    "dev:mobile": "pnpm --filter @tcg/mobile start",
+    "dev:web": "pnpm --filter @tcg/web dev",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/node": "^22",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "msgpackr-extract"
+    ]
+  }
+}

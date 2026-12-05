@@ -1,0 +1,22 @@
+{
+  "name": "@tcg/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "sync:catalog": "tsx src/cli/sync-catalog.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@tcg/core": "workspace:*",
+    "@tcg/db": "workspace:*",
+    "@tcg/connectors": "workspace:*",
+    "bullmq": "^6.7.12",
+    "ioredis": "^5",
+    "dotenv": "^17",
+    "pino": "^10.4.0"
+  }
+}
