@@ -1,6 +1,6 @@
 /** Integration tests (real Postgres) for listing refresh + query, with a fake marketplace. */
 import type { ListingQuery, ListingSource, RawListing } from '@tcg/connectors';
-import { card, cardSet, createDb, game, sql } from '@tcg/db';
+import { card, cardSet, createDb, game, referencePrice, sql } from '@tcg/db';
 import { config } from 'dotenv';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -31,7 +31,7 @@ const fake: ListingSource = {
     ];
   },
 };
-const cfg = { source: fake, marketplaces: ['ebay_us' as const], deliveryCountry: 'HU', maxAgeMinutes: 15 };
+const cfg = { source: fake, marketplaces: ['ebay_us' as const], deliveryCountry: 'HU', maxAgeMinutes: 15, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
 let cardId = '';
 let card2Id = '';
 
@@ -108,5 +108,26 @@ describe('refreshCardListings + getCardListings', () => {
     expect(snaps.rows[0]!.n).toBe(2);
     const a = (await getCardListings(db, cardId, { graders: ['PSA'] }))[0]!;
     expect(a.price).toBe(90);
+  });
+
+  it('adds landed cost and deal rating against the reference for the same grade', async () => {
+    await db.insert(referencePrice).values([
+      { cardId, variant: 'holo', gradeKey: 'raw', source: 'cardmarket', priceType: 'trend', value: '50', currency: 'EUR', asOfDate: '2026-12-01' },
+      { cardId, variant: 'normal', gradeKey: 'G:9', source: 'pricecharting', priceType: 'sold_median', value: '120', currency: 'EUR', asOfDate: '2026-12-01' },
+    ]);
+    const rates = { EUR: 1, USD: 1.25, HUF: 400 };
+    const items = await getCardListings(db, cardId, { displayCurrency: 'EUR', rates, deliveryCountry: 'HU', sort: 'deal' });
+    const psa9 = items.find((l) => l.gradeKey === 'PSA:9')!;
+    // 90 + 10 USD = 80 EUR vs any-grader grade 9 at 120 EUR
+    expect(psa9.deal).toMatchObject({ label: 'underpriced', diffPct: -33, reference: { source: 'pricecharting', gradeKey: 'G:9', displayValue: 120 } });
+    // US seller, item under €150 → eBay adds 27% VAT at checkout
+    expect(psa9.landed).toMatchObject({ regime: 'ioss', vatRate: 27, vat: 21.6, total: 101.6 });
+    const raw = items.find((l) => l.gradeKey === 'raw')!;
+    // 50 + 10 USD = 48 EUR vs Cardmarket trend 50 EUR
+    expect(raw.deal).toMatchObject({ label: 'fair', diffPct: -4, reference: { source: 'cardmarket' } });
+    // no reference for BGS 8.5, too few asks for a median; unknown grade is never rated
+    expect(items.find((l) => l.gradeKey === 'BGS:8.5')!.deal).toBeNull();
+    expect(items.find((l) => l.gradeKey === 'unknown')!.deal).toBeNull();
+    expect(items[0]!.gradeKey).toBe('PSA:9'); // best deal first
   });
 });

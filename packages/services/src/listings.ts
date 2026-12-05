@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
 import {
   classifyListing, convert, isUnknownGrade, roundMoney, type FxRates, matchListing, normalizeName, parseGrading,
-  type GradingAspects, type MatchCandidate,
+  type GradingAspects, type MatchCandidate, landedCost, type LandedConfig, type LandedCost, rateDeal, type DealLabel,
 } from '@tcg/core';
+import { askMedians, loadReferences, pickReference, type MarketReference } from './reference.js';
 import type { ListingSource, MarketplaceId, RawListing } from '@tcg/connectors';
 import { listing, listingFetch, listingPriceSnapshot, sql, type Db } from '@tcg/db';
 import type { ListingsConfig } from './config.js';
@@ -218,6 +219,18 @@ export interface ListingFilters {
   /** Convert prices to this currency (needs FX rates) and sort by the converted total */
   displayCurrency?: string;
   rates?: FxRates;
+  /** Buyer's country for the landed-cost estimate (ISO-2), e.g. 'HU' */
+  deliveryCountry?: string;
+  landed?: LandedConfig;
+  /** 'price' (default): cheapest converted total first; 'deal': furthest under market first */
+  sort?: 'price' | 'deal';
+}
+
+export interface DealView {
+  label: DealLabel;
+  /** -23 = 23 % under the reference */
+  diffPct: number;
+  reference: MarketReference & { displayValue: number; displayCurrency: string };
 }
 
 export interface ListingView {
@@ -245,6 +258,10 @@ export interface ListingView {
   card: { id: string; name: string; number: string; setName: string; setOfficialCount: number | null; imageUrl: string | null };
   /** Prices converted to the requested display currency (null if no rate) */
   converted: { currency: string; price: number; shipping: number | null; total: number | null } | null;
+  /** Estimated cost delivered to the buyer incl. import VAT, in the display currency */
+  landed: LandedCost | null;
+  /** Price vs market reference for the same grade (item + shipping, before import charges) */
+  deal: DealView | null;
 }
 
 /** Active listings of one card (seen in the last 24 h, auctions not ended), cheapest first. */
@@ -307,6 +324,8 @@ export async function getListings(db: Db, cardIds: string[], f: ListingFilters =
       imageUrl: (l.card_image as string) ?? null,
     },
     converted: null,
+    landed: null,
+    deal: null,
   }));
 
   const to = f.displayCurrency;
@@ -323,8 +342,43 @@ export async function getListings(db: Db, cardIds: string[], f: ListingFilters =
       };
     }
   }
+  if (to && f.rates) {
+    const rates = f.rates;
+    if (f.deliveryCountry) {
+      for (const v of views) {
+        v.landed = landedCost({ ...v, marketplace: v.marketplace, deliveryCountry: f.deliveryCountry }, to, rates, f.landed);
+      }
+    }
+    await attachDeals(db, views, cardIds, to, rates);
+  }
+
   // Cheapest first in one currency; unknown shipping sorts by item price; unconvertible last
   const key = (v: ListingView) => v.converted ? (v.converted.total ?? v.converted.price) : (to ? Infinity : (v.total ?? v.price));
   views.sort((a, b) => key(a) - key(b));
+  if (f.sort === 'deal') views.sort((a, b) => (a.deal?.diffPct ?? Infinity) - (b.deal?.diffPct ?? Infinity));
   return views.slice(0, f.limit ?? 100);
+}
+
+/** Minimum grade confidence to compare a slab with its grade's market price. */
+const DEAL_MIN_GRADE_CONFIDENCE = 0.8;
+
+async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: string, rates: FxRates) {
+  const refs = await loadReferences(db, [...new Set(views.map((v) => v.card.id))].filter((id) => cardIds.includes(id)));
+  const asks = askMedians(views.map((v) => ({
+    cardId: v.card.id, gradeKey: v.gradeKey,
+    eur: v.shipping != null ? convert(v.price + v.shipping, v.currency, 'EUR', rates) : null,
+  })));
+  for (const v of views) {
+    if (v.gradeKey === 'unknown') continue;
+    if (v.gradeKey !== 'raw' && (v.gradeConfidence ?? 0) < DEAL_MIN_GRADE_CONFIDENCE) continue;
+    const ref = pickReference(refs.get(v.card.id) ?? [], v.gradeKey) ?? asks.get(`${v.card.id}|${v.gradeKey}`) ?? null;
+    if (!ref) continue;
+    const itemEur = convert(v.total ?? v.price, v.currency, 'EUR', rates);
+    const refEur = convert(ref.value, ref.currency, 'EUR', rates);
+    const refDisplay = convert(ref.value, ref.currency, to, rates);
+    if (itemEur == null || refEur == null || refDisplay == null) continue;
+    const r = rateDeal(itemEur, refEur);
+    if (!r) continue;
+    v.deal = { ...r, reference: { ...ref, displayValue: roundMoney(refDisplay, to), displayCurrency: to } };
+  }
 }

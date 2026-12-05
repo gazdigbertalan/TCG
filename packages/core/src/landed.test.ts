@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { median, rateDeal } from './deal.js';
+import { landedCost } from './landed.js';
+
+// 1 EUR = 1.10 USD = 0.85 GBP = 400 HUF
+const rates = { EUR: 1, USD: 1.1, GBP: 0.85, HUF: 400 };
+
+describe('landedCost', () => {
+  it('EU seller: no import charges', () => {
+    const l = landedCost({ price: 100, shipping: 5, currency: 'EUR', itemCountry: 'DE', deliveryCountry: 'HU' }, 'EUR', rates)!;
+    expect(l.regime).toBe('eu');
+    expect(l.vat).toBe(0);
+    expect(l.total).toBe(105);
+  });
+
+  it('US seller under €150: eBay collects 27% VAT on item + shipping', () => {
+    const l = landedCost({ price: 110, shipping: 22, currency: 'USD', itemCountry: 'US', deliveryCountry: 'HU' }, 'EUR', rates)!;
+    expect(l.regime).toBe('ioss');
+    // 100 + 20 EUR, VAT 32.40
+    expect(l.vat).toBe(32.4);
+    expect(l.fees).toBe(0);
+    expect(l.total).toBe(152.4);
+  });
+
+  it('UK seller over €150: VAT + clearance fee, shown in HUF', () => {
+    const l = landedCost({ price: 170, shipping: 8.5, currency: 'GBP', itemCountry: 'GB', deliveryCountry: 'HU' }, 'HUF', rates)!;
+    expect(l.regime).toBe('import');
+    // 200 + 10 EUR → VAT 56.70, fee 10 → 276.70 EUR
+    expect(l.total).toBe(110680);
+    expect(l.vat).toBe(22680);
+    expect(l.fees).toBe(4000);
+  });
+
+  it('uses the VAT rate of the delivery country', () => {
+    const l = landedCost({ price: 110, shipping: 0, currency: 'USD', itemCountry: 'US', deliveryCountry: 'DE' }, 'EUR', rates)!;
+    expect(l.vatRate).toBe(19);
+    expect(l.total).toBe(119);
+  });
+
+  it('falls back to the marketplace country and flags unknown shipping', () => {
+    const l = landedCost({ price: 55, shipping: null, currency: 'USD', itemCountry: null, marketplace: 'ebay_us', deliveryCountry: 'HU' }, 'EUR', rates)!;
+    expect(l.fromCountry).toBe('US');
+    expect(l.shippingKnown).toBe(false);
+    expect(l.total).toBe(63.5);
+  });
+
+  it('no estimate outside the EU or without a rate', () => {
+    expect(landedCost({ price: 10, shipping: 1, currency: 'USD', itemCountry: 'US', deliveryCountry: 'CH' }, 'EUR', rates)!.regime).toBe('unknown');
+    expect(landedCost({ price: 10, shipping: 1, currency: 'JPY', itemCountry: 'JP', deliveryCountry: 'HU' }, 'EUR', rates)).toBeNull();
+  });
+});
+
+describe('rateDeal', () => {
+  it('labels by difference to market', () => {
+    expect(rateDeal(77, 100)).toEqual({ diffPct: -23, label: 'underpriced' });
+    expect(rateDeal(85, 100)!.label).toBe('underpriced');
+    expect(rateDeal(110, 100)).toEqual({ diffPct: 10, label: 'fair' });
+    expect(rateDeal(130, 100)!.label).toBe('overpriced');
+    expect(rateDeal(10, 0)).toBeNull();
+  });
+
+  it('median', () => {
+    expect(median([3, 1, 2])).toBe(2);
+    expect(median([4, 1, 2, 3])).toBe(2.5);
+    expect(median([])).toBeNull();
+  });
+});

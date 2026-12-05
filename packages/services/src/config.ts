@@ -1,3 +1,4 @@
+import { DEFAULT_LANDED, type LandedConfig } from '@tcg/core';
 import { DemoListingSource, EbayListingSource, type ListingSource, type MarketplaceId } from '@tcg/connectors';
 
 export interface ListingsConfig {
@@ -6,6 +7,8 @@ export interface ListingsConfig {
   deliveryCountry: string;
   /** Re-fetch a query from the marketplace only when the cached result is older than this */
   maxAgeMinutes: number;
+  /** Import duty / clearance-fee assumptions for the landed-cost estimate */
+  landed: LandedConfig;
 }
 
 const ALL: MarketplaceId[] = ['ebay_us', 'ebay_gb', 'ebay_de'];
@@ -27,5 +30,10 @@ export function listingsConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Lis
     marketplaces: marketplaces.length ? marketplaces : ALL,
     deliveryCountry: env.DELIVERY_COUNTRY ?? 'HU',
     maxAgeMinutes: Number(env.LISTINGS_MAX_AGE_MIN ?? 15),
+    landed: {
+      dutyPct: Number(env.IMPORT_DUTY_PCT ?? DEFAULT_LANDED.dutyPct),
+      clearanceFeeEur: Number(env.IMPORT_CLEARANCE_FEE_EUR ?? DEFAULT_LANDED.clearanceFeeEur),
+      iossLimitEur: DEFAULT_LANDED.iossLimitEur,
+    },
   };
 }

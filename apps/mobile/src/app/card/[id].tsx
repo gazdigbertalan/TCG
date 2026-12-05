@@ -11,7 +11,8 @@ import { useColors } from '../../lib/theme';
 import type { ReferencePrice } from '../../lib/types';
 
 const SOURCE_LABEL: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer', pricecharting: 'PriceCharting' };
-const TYPE_LABEL: Record<string, string> = { trend: 'Trend', avg30: '30-day avg', avg7: '7-day avg', market: 'Market', low: 'Lowest' };
+const TYPE_LABEL: Record<string, string> = { trend: 'Trend', avg30: '30-day avg', avg7: '7-day avg', market: 'Market', low: 'Lowest', sold_median: 'Sold median' };
+const gradeLabel = (k: string) => (k.startsWith('G:') ? `Grade ${k.slice(2)} (any grader)` : k.replace(':', ' '));
 const TYPE_ORDER = ['trend', 'market', 'avg30', 'avg7', 'low'];
 
 export default function CardScreen() {
@@ -30,6 +31,8 @@ export default function CardScreen() {
     const k = `${p.variant}|${p.source}`;
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
+  const graded = card.referencePrices.filter((p) => p.gradeKey !== 'raw')
+    .sort((a, b) => Number(b.gradeKey.split(':')[1] ?? 0) - Number(a.gradeKey.split(':')[1] ?? 0));
   const number = card.set.officialCount ? `${card.number}/${card.set.officialCount}` : card.number;
 
   return (
@@ -55,7 +58,10 @@ export default function CardScreen() {
       {listings.data?.items.map((l) => <ListingRow key={l.id} listing={l} />)}
       {listings.data && listings.data.items.length > 0 && (
         <Text style={[styles.asOf, { color: c.muted }]}>
-          Cheapest first, incl. shipping to {listings.data.deliveryCountry}. Prices converted at ECB rates of {listings.data.fxDate ?? 'n/a'}.
+          Prices incl. shipping to {listings.data.deliveryCountry}, converted at ECB rates of {listings.data.fxDate ?? 'n/a'}.
+          “Delivered” adds the import VAT and customs fee you pay for items from outside the EU (estimate).
+          Deal labels compare item + shipping with the market price of the same grade: Cardmarket trend for raw cards,
+          sold prices for slabs where we have them, otherwise the median of current asks.
         </Text>
       )}
 
@@ -78,8 +84,22 @@ export default function CardScreen() {
         );
       })}
 
+      {graded.length > 0 && (
+        <>
+          <Text style={[styles.section, { color: c.text }]}>Market reference (graded)</Text>
+          <View style={[styles.box, { backgroundColor: c.card, borderColor: c.border }]}>
+            {graded.map((p) => (
+              <View key={`${p.gradeKey}|${p.source}|${p.priceType}`} style={styles.priceRow}>
+                <Text style={{ color: c.muted }}>{gradeLabel(p.gradeKey)} · {SOURCE_LABEL[p.source] ?? p.source}</Text>
+                <Text style={[styles.priceValue, { color: c.text }]}>{formatMoney(p.value, p.currency)}</Text>
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+
       <Text style={[styles.disclaimer, { color: c.muted }]}>
-        Graded reference prices and under/overpriced labels are coming next. Estimates only — not financial advice.
+        Estimates only — not financial advice. Import charges depend on the carrier; check the total at checkout.
       </Text>
     </ScrollView>
   );

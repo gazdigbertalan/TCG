@@ -1,4 +1,4 @@
-import { DISPLAY_CURRENCIES, GRADERS, parseCardQuery } from '@tcg/core';
+import { DISPLAY_CURRENCIES, EU_COUNTRIES, GRADERS, parseCardQuery } from '@tcg/core';
 import { sql, type Db } from '@tcg/db';
 import type { FxRates } from '@tcg/core';
 import {
@@ -23,10 +23,14 @@ const Filters = z.object({
   refresh: z.enum(['auto', 'never', 'force']).default('auto'),
   limit: z.coerce.number().int().min(1).max(200).default(100),
   currency: z.enum(DISPLAY_CURRENCIES).default('EUR'),
+  /** Buyer's country for landed cost; defaults to the server's DELIVERY_COUNTRY */
+  country: z.enum(EU_COUNTRIES).optional(),
+  sort: z.enum(['price', 'deal']).default('price'),
 });
 
-const toFilters = (f: z.infer<typeof Filters>, rates: FxRates): ListingFilters => ({
+const toFilters = (f: z.infer<typeof Filters>, rates: FxRates, cfg: ListingsConfig): ListingFilters => ({
   displayCurrency: f.currency, rates,
+  deliveryCountry: f.country ?? cfg.deliveryCountry, landed: cfg.landed, sort: f.sort,
   // a grade filter implies graded listings
   grading: f.minGrade != null || f.maxGrade != null || f.graders?.length ? 'graded' : f.grading,
   graders: f.graders, minGrade: f.minGrade, maxGrade: f.maxGrade, marketplaces: f.markets, limit: f.limit,
@@ -45,8 +49,8 @@ export async function listingRoutes(app: FastifyInstance, db: Db, cfg: ListingsC
       if (!refreshed) return reply.status(404).send({ error: 'not_found' });
     }
     const fx = await getLatestRates(db);
-    const items = await getCardListings(db, id, toFilters(f, fx.rates));
-    return { ...meta(refreshed), currency: f.currency, fxDate: fx.date, items };
+    const items = await getCardListings(db, id, toFilters(f, fx.rates, cfg));
+    return { ...meta(refreshed), deliveryCountry: f.country ?? cfg.deliveryCountry, currency: f.currency, fxDate: fx.date, items };
   });
 
   /**
@@ -70,8 +74,8 @@ export async function listingRoutes(app: FastifyInstance, db: Db, cfg: ListingsC
       if (narrowed.length) ids = narrowed;
     }
     const fx = await getLatestRates(db);
-    const items = await getListings(db, ids, toFilters(f, fx.rates));
-    return { ...meta(refreshed), currency: f.currency, fxDate: fx.date, query: parsed, items };
+    const items = await getListings(db, ids, toFilters(f, fx.rates, cfg));
+    return { ...meta(refreshed), deliveryCountry: f.country ?? cfg.deliveryCountry, currency: f.currency, fxDate: fx.date, query: parsed, items };
   });
 
   /** Marketplaces we search, for the app's filter chips */

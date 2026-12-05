@@ -49,6 +49,36 @@ export interface Listing {
   demo: boolean;
   card: { id: string; name: string; number: string; setName: string; setOfficialCount: number | null; imageUrl: string | null };
   converted: { currency: string; price: number; shipping: number | null; total: number | null } | null;
+  landed: LandedCost | null;
+  deal: Deal | null;
+}
+
+export interface LandedCost {
+  /** eu: no import charges · ioss: VAT added by eBay at checkout · import: VAT + clearance fee on delivery */
+  regime: 'eu' | 'ioss' | 'import' | 'unknown';
+  fromCountry: string | null;
+  vatRate: number;
+  vat: number;
+  duty: number;
+  fees: number;
+  total: number;
+  currency: string;
+  shippingKnown: boolean;
+}
+
+export interface Deal {
+  label: 'underpriced' | 'fair' | 'overpriced';
+  diffPct: number;
+  reference: {
+    value: number;
+    currency: string;
+    source: string;
+    priceType: string;
+    gradeKey: string;
+    sampleSize: number | null;
+    displayValue: number;
+    displayCurrency: string;
+  };
 }
 
 export interface ListingsResponse {
@@ -64,4 +94,5 @@ export interface ListingFilter {
   grading: 'all' | 'raw' | 'graded';
   grader: string | null;
   minGrade: number | null;
+  sort: 'price' | 'deal';
 }

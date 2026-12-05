@@ -4,14 +4,14 @@ import { Chips } from './Chips';
 
 type Kind = 'all' | 'raw' | 'PSA' | 'BGS' | 'CGC' | 'SGC';
 
-export const DEFAULT_FILTER: ListingFilter = { grading: 'all', grader: null, minGrade: null };
+export const DEFAULT_FILTER: ListingFilter = { grading: 'all', grader: null, minGrade: null, sort: 'price' };
 
 export function ListingFilters({ value, onChange }: { value: ListingFilter; onChange: (f: ListingFilter) => void }) {
   const kind: Kind = value.grading === 'raw' ? 'raw' : (value.grader as Kind | null) ?? 'all';
   const setKind = (k: Kind) => {
-    if (k === 'all') onChange({ grading: 'all', grader: null, minGrade: null });
-    else if (k === 'raw') onChange({ grading: 'raw', grader: null, minGrade: null });
-    else onChange({ grading: 'graded', grader: k, minGrade: value.minGrade });
+    if (k === 'all') onChange({ ...value, grading: 'all', grader: null, minGrade: null });
+    else if (k === 'raw') onChange({ ...value, grading: 'raw', grader: null, minGrade: null });
+    else onChange({ ...value, grading: 'graded', grader: k });
   };
   return (
     <View style={{ gap: 8 }}>
@@ -33,6 +33,11 @@ export function ListingFilters({ value, onChange }: { value: ListingFilter; onCh
           ]}
         />
       )}
+      <Chips<'price' | 'deal'>
+        value={value.sort}
+        onChange={(sort) => onChange({ ...value, sort })}
+        options={[{ label: 'Cheapest first', value: 'price' }, { label: 'Best deal first', value: 'deal' }]}
+      />
     </View>
   );
 }

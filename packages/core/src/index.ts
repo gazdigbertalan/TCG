@@ -6,3 +6,5 @@ export * from './grading.js';
 export * from './listing-filter.js';
 export * from './matcher.js';
 export * from './fx.js';
+export * from './landed.js';
+export * from './deal.js';

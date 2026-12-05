@@ -48,7 +48,7 @@ export function useCard(id: string) {
 }
 
 function filterParams(f: ListingFilter, currency: string) {
-  const p = new URLSearchParams({ currency, grading: f.grading });
+  const p = new URLSearchParams({ currency, grading: f.grading, sort: f.sort });
   if (f.grader) p.set('graders', f.grader);
   if (f.minGrade != null) p.set('minGrade', String(f.minGrade));
   return p;
