@@ -34,6 +34,9 @@ Scan a card → current price, live sellers, estimated sale price, price trend; 
 - [ ] Plans: Free up to ~50 cards; Pro unlimited + value alerts ("your Charizard is up 20%")
 - [ ] New dev build/APK (camera + OCR are native modules)
 - [ ] Later: image-based recognition (match the photo against TCGdex images) for glare, old cards, promos, Japanese cards
+- [ ] "Worth grading?" calculator: raw value vs. PSA 9 / 10 value minus the full EU cost of grading
+      (fee, shipping out and back, customs + VAT on return) → "+45 000 Ft at PSA 10, −3 000 Ft at PSA 9"
+- [ ] Set completion + missing-cards list: "34/191 of Surging Sparks", cheapest landed price for each missing card (affiliate)
 
 ## Sealed products
 
@@ -59,6 +62,11 @@ and GDPR-risky, so we never collect them. Instead the user shares a post to the 
 - [ ] Free for everyone (acquisition feature); nothing from the shared text is stored beyond the parsed result
 - [ ] Later: one-tap "share this deal" from the app to groups (affiliate link) for admins/members
 
+## Deal quality
+
+- [ ] Seller bundles: "this seller has 3 cards from your watchlist — one shipping fee (and one €10 clearance fee), save X"
+- [ ] Risk flags on listings: new seller account, few ratings, price too good, graded slab shipped from CN, stock photo
+
 ## Live eBay
 
 - [ ] Production keyset (registration in progress), check API licence terms for commercial price comparison
@@ -77,9 +85,14 @@ and GDPR-risky, so we never collect them. Instead the user shares a post to the 
 
 ## Launch
 
+- [ ] Weekly "Top 5 deals in the EU" digest (push/e-mail) + a shareable image/post for the Hungarian groups (before the beta)
+- [ ] Referral: the invited user gets a 7-day Pro trial; the inviter is rewarded only when the invitee pays their first
+      subscription (self-invites gain nothing). One trial per device, Google Play trial rules, max 12 months of rewards per year
 - [ ] 2–3 collector advisors before the beta (free lifetime Pro for weekly feedback)
 - [ ] Closed beta with 20–50 collectors
 - [ ] Payments (sole proprietorship, accountant), Google Play listing
+
+Not doing: in-app trading/selling between users (moderation, fraud liability).
 
 ### Kill criteria
 
