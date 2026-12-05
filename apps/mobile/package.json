@@ -12,6 +12,7 @@
     "expo-auth-session": "~58.0.20",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
+    "expo-dev-client": "~58.0.22",
     "expo-device": "~58.0.5",
     "expo-image": "~58.0.19",
     "expo-linking": "~58.0.17",
