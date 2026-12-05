@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ import { ListingRow } from '../../components/ListingRow';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Row, Section } from '../../components/ui/Section';
 import { ListingSkeleton, Skeleton } from '../../components/ui/Skeleton';
-import { useCard, useCardListings, useForceRefreshCard } from '../../lib/api';
+import { useCard, useCardListings, useForceRefreshCard, useWatches } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { radius, shadow, space, type as t, useColors } from '../../lib/theme';
 import type { CardDetail, ReferencePrice } from '../../lib/types';
@@ -37,11 +37,27 @@ export default function CardScreen() {
   const [filter, setFilter] = useState(DEFAULT_FILTER);
   const [showRefs, setShowRefs] = useState(false);
   const listings = useCardListings(id, filter);
+  const router = useRouter();
+  const watched = (useWatches(id).data?.items.length ?? 0) > 0;
   const forceRefresh = useForceRefreshCard(id, filter);
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = () => { setRefreshing(true); forceRefresh().catch(() => {}).finally(() => setRefreshing(false)); };
 
-  const header = <Stack.Screen options={{ title: '', headerTransparent: true, headerShadowVisible: false, headerTintColor: c.onChrome, headerStyle: { backgroundColor: 'transparent' } }} />;
+  const header = (
+    <Stack.Screen options={{
+      title: '', headerTransparent: true, headerShadowVisible: false, headerTintColor: c.onChrome, headerStyle: { backgroundColor: 'transparent' },
+      headerRight: () => (
+        <Pressable
+          onPress={() => router.push({ pathname: '/watch/[cardId]', params: { cardId: id } })}
+          hitSlop={10}
+          accessibilityLabel={watched ? 'Edit watch' : 'Watch this card'}
+          style={[styles.heart, { backgroundColor: watched ? c.brass : c.chromeFill, borderColor: watched ? c.brass : c.chromeBorder }]}
+        >
+          <Ionicons name={watched ? 'heart' : 'heart-outline'} size={20} color={watched ? c.onBrass : c.onChrome} />
+        </Pressable>
+      ),
+    }} />
+  );
 
   if (isLoading) {
     return (
@@ -179,6 +195,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  heart: { width: 38, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   hero: { alignItems: 'center', paddingBottom: space.xl, overflow: 'hidden', borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, marginBottom: space.lg },
   heroCard: { width: '60%', maxWidth: 300, aspectRatio: 0.716, borderRadius: radius.md },
   heroImage: { width: '100%', height: '100%', borderRadius: radius.md },

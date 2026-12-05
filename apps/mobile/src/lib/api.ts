@@ -1,8 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppAuth } from './auth';
 import { API_URL } from './config';
 import { usePrefs } from './prefs';
-import type { CardDetail, CardSummary, ListingFilter, ListingsResponse } from './types';
+import type { AlertsResponse, CardDetail, CardSummary, HotDealsResponse, ListingFilter, ListingsResponse, Me, WatchesResponse, WatchInput } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -92,5 +92,70 @@ export function useListingSearch(q: string, f: ListingFilter) {
     enabled: query.length >= 2,
     staleTime: 2 * 60_000,
     placeholderData: (prev) => prev,
+  });
+}
+
+// ───────────── account, watchlist, alerts ─────────────
+
+export function useMe() {
+  const api = useApi();
+  return useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/v1/me'), staleTime: 60_000 });
+}
+
+export function useWatches(cardId?: string) {
+  const api = useApi();
+  const { currency } = usePrefs();
+  return useQuery({
+    queryKey: ['watches', cardId ?? 'all', currency],
+    queryFn: () => api<WatchesResponse>(`/v1/watches${cardId ? `?cardId=${cardId}` : ''}`),
+    staleTime: 30_000,
+  });
+}
+
+export function useSaveWatch() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, cardId, input }: { id?: string; cardId: string; input: WatchInput }) => id
+      ? api(`/v1/watches/${id}`, { method: 'PATCH', body: JSON.stringify(input) })
+      : api(`/v1/watches`, { method: 'POST', body: JSON.stringify({ cardId, ...input }) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['watches'] }),
+  });
+}
+
+export function useDeleteWatch() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/v1/watches/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['watches'] }),
+  });
+}
+
+export function useAlerts(kind?: 'watch' | 'hot_deal') {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['alerts', kind ?? 'all'],
+    queryFn: () => api<AlertsResponse>(`/v1/alerts${kind ? `?kind=${kind}` : ''}`),
+    refetchInterval: 60_000,
+  });
+}
+
+export function useMarkRead() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids?: string[]) => api('/v1/alerts/read', { method: 'POST', body: JSON.stringify(ids ? { ids } : {}) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['alerts'] }),
+  });
+}
+
+export function useHotDeals() {
+  const api = useApi();
+  const { currency } = usePrefs();
+  return useQuery({
+    queryKey: ['hot-deals', currency],
+    queryFn: () => api<HotDealsResponse>('/v1/hot-deals'),
+    refetchInterval: 60_000,
   });
 }

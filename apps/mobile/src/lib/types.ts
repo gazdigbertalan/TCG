@@ -96,3 +96,55 @@ export interface ListingFilter {
   minGrade: number | null;
   sort: 'price' | 'deal';
 }
+
+export interface WatchQuery { grading: 'all' | 'raw' | 'graded'; grader: string | null; minGrade: number | null }
+
+export interface Watch {
+  id: string;
+  cardId: string;
+  query: WatchQuery;
+  targetPrice: number | null;
+  targetCurrency: string | null;
+  notifyUnderpriced: boolean;
+  createdAt: string;
+  card: { name: string; number: string; imageUrl: string | null; setName: string; setOfficialCount: number | null };
+  listingCount: number;
+  lowest: { total: number; currency: string; grade: string } | null;
+  bestDeal: { diffPct: number; label: Deal['label']; grade: string } | null;
+}
+
+export interface WatchesResponse { limit: number | null; items: Watch[] }
+
+export interface WatchInput {
+  grading?: 'all' | 'raw' | 'graded';
+  grader?: string | null;
+  minGrade?: number | null;
+  targetPrice?: number | null;
+  targetCurrency?: string | null;
+  notifyUnderpriced?: boolean;
+}
+
+export interface AlertItem {
+  id: string;
+  kind: 'watch' | 'hot_deal';
+  title: string;
+  body: string;
+  data: {
+    url?: string; imageUrl?: string | null; card?: string; setName?: string; grade?: string; marketplace?: string;
+    diffPct?: number | null; demo?: boolean;
+  };
+  cardId: string | null;
+  read: boolean;
+  createdAt: string;
+}
+
+export interface AlertsResponse { unread: number; items: AlertItem[] }
+
+export interface HotDealsResponse {
+  locked: boolean;
+  count: number;
+  bestDiffPct?: number | null;
+  items: (Listing & { foundAt: string })[];
+}
+
+export interface Me { user: { email: string | null; plan: 'free' | 'pro' | 'dealer'; displayCurrency: string; country: string } }
