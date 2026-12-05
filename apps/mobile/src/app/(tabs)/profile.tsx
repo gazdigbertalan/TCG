@@ -1,47 +1,87 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
+import Constants from 'expo-constants';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chips } from '../../components/Chips';
+import { LargeHeader } from '../../components/ui/LargeHeader';
+import { Row, Section } from '../../components/ui/Section';
 import { useApi } from '../../lib/api';
 import { useAppAuth } from '../../lib/auth';
-import { CURRENCIES, usePrefs, type Currency } from '../../lib/prefs';
 import { API_URL } from '../../lib/config';
-import { useColors } from '../../lib/theme';
+import { CURRENCIES, usePrefs, type Currency } from '../../lib/prefs';
+import { radius, space, type as t, useColors } from '../../lib/theme';
+
+interface Me { user: { email: string | null; plan: string; country?: string } }
 
 export default function ProfileScreen() {
   const c = useColors();
   const { enabled, signOut } = useAppAuth();
   const { currency, setCurrency } = usePrefs();
   const api = useApi();
-  const me = useQuery({ queryKey: ['me'], queryFn: () => api<{ user: { email: string | null; plan: string } }>('/v1/me') });
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/v1/me') });
+  const email = me.data?.user.email ?? (enabled ? '' : 'Developer mode');
+  const plan = me.data?.user.plan ?? 'free';
+
   return (
-    <View style={[styles.root, { backgroundColor: c.bg }]}>
-      <View style={[styles.box, { backgroundColor: c.card, borderColor: c.border }]}>
-        {me.data?.user.email && <Text style={[styles.label, { color: c.muted }]}>{me.data.user.email}</Text>}
-        <Text style={[styles.label, { color: c.muted }]}>Plan</Text>
-        <Text style={[styles.value, { color: c.text, textTransform: 'capitalize' }]}>{me.data?.user.plan ?? 'free'}</Text>
-      </View>
-      <View style={[styles.box, { backgroundColor: c.card, borderColor: c.border }]}>
-        <Text style={[styles.label, { color: c.muted }]}>Show prices in</Text>
-        <Chips<Currency> value={currency} onChange={setCurrency} options={CURRENCIES.map((v) => ({ label: v, value: v }))} />
-      </View>
-      {!enabled && (
-        <Text style={[styles.note, { color: c.muted }]}>Dev mode: no Clerk key configured, sign-in is skipped.{'\n'}API: {API_URL}</Text>
-      )}
-      {enabled && (
-        <Pressable onPress={signOut} style={[styles.button, { borderColor: c.border }]}>
-          <Text style={{ color: c.accent, fontWeight: '600' }}>Sign out</Text>
-        </Pressable>
-      )}
-      <Text style={[styles.note, { color: c.muted }]}>Prices are estimates, not financial advice.</Text>
+    <View style={[styles.flex, { backgroundColor: c.bg }]}>
+      <LargeHeader title="Profile" />
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={[styles.account, { backgroundColor: c.card }]}>
+          <View style={[styles.avatar, { backgroundColor: c.accent }]}>
+            <Text style={styles.avatarText}>{(email || '?').slice(0, 1).toUpperCase()}</Text>
+          </View>
+          <View style={styles.flex}>
+            <Text style={[t.headline, { color: c.text }]} numberOfLines={1}>{email || '…'}</Text>
+            <Text style={[t.callout, { color: c.muted, textTransform: 'capitalize' }]}>{plan} plan</Text>
+          </View>
+        </View>
+
+        {plan === 'free' && (
+          <View style={[styles.pro, { backgroundColor: c.text }]}>
+            <View style={styles.proHead}>
+              <Ionicons name="flash" size={18} color={c.accent} />
+              <Text style={[t.headline, { color: c.bg }]}>TCG Radar Pro</Text>
+            </View>
+            <Text style={[t.callout, { color: c.bg, opacity: 0.8 }]}>Instant underpriced-slab alerts, unlimited watchlist and graded sold prices. Coming soon.</Text>
+          </View>
+        )}
+
+        <Section title="Prices" footer="Listings are converted at daily ECB rates.">
+          <Row label="Show prices in" last />
+          <View style={styles.chips}>
+            <Chips<Currency> value={currency} onChange={setCurrency} options={CURRENCIES.map((v) => ({ label: v, value: v }))} />
+          </View>
+        </Section>
+
+        <Section title="Delivery" footer="Delivered-cost estimates use this country’s VAT rate.">
+          <Row label="Ship to" value={me.data?.user.country ?? 'Hungary (HU)'} last />
+        </Section>
+
+        <Section title="About">
+          <Row label="Version" value={Constants.expoConfig?.version ?? '—'} />
+          <Row label="Data" value="TCGdex · eBay · ECB" last={enabled} />
+          {!enabled && <Row label="API" value={API_URL} last />}
+        </Section>
+
+        {enabled && (
+          <Pressable onPress={signOut} style={({ pressed }) => [styles.signOut, { backgroundColor: c.card, opacity: pressed ? 0.7 : 1 }]}>
+            <Text style={{ color: c.accent, fontWeight: '700', fontSize: 16 }}>Sign out</Text>
+          </Pressable>
+        )}
+        <Text style={[t.caption, { color: c.muted, textAlign: 'center' }]}>Prices are estimates, not financial advice.</Text>
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, padding: 16, gap: 16 },
-  box: { padding: 16, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, gap: 4 },
-  label: { fontSize: 13 },
-  value: { fontSize: 18, fontWeight: '700' },
-  button: { height: 48, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  note: { fontSize: 12, textAlign: 'center' },
+  flex: { flex: 1 },
+  content: { paddingHorizontal: space.lg, paddingBottom: space.xxl, gap: space.xl },
+  account: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg },
+  avatar: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#fff', fontSize: 22, fontWeight: '800' },
+  pro: { padding: space.lg, borderRadius: radius.lg, gap: space.sm },
+  proHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  chips: { paddingHorizontal: space.lg, paddingBottom: space.md },
+  signOut: { height: 50, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
 });

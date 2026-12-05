@@ -1,4 +1,6 @@
-import { View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { radius, useColors } from '../lib/theme';
 import type { ListingFilter } from '../lib/types';
 import { Chips } from './Chips';
 
@@ -6,7 +8,7 @@ type Kind = 'all' | 'raw' | 'PSA' | 'BGS' | 'CGC' | 'SGC';
 
 export const DEFAULT_FILTER: ListingFilter = { grading: 'all', grader: null, minGrade: null, sort: 'price' };
 
-export function ListingFilters({ value, onChange }: { value: ListingFilter; onChange: (f: ListingFilter) => void }) {
+export function ListingFilters({ value, onChange, inset = 0 }: { value: ListingFilter; onChange: (f: ListingFilter) => void; inset?: number }) {
   const kind: Kind = value.grading === 'raw' ? 'raw' : (value.grader as Kind | null) ?? 'all';
   const setKind = (k: Kind) => {
     if (k === 'all') onChange({ ...value, grading: 'all', grader: null, minGrade: null });
@@ -16,6 +18,7 @@ export function ListingFilters({ value, onChange }: { value: ListingFilter; onCh
   return (
     <View style={{ gap: 8 }}>
       <Chips<Kind>
+        inset={inset}
         value={kind}
         onChange={setKind}
         options={[
@@ -25,19 +28,37 @@ export function ListingFilters({ value, onChange }: { value: ListingFilter; onCh
       />
       {kind !== 'raw' && (
         <Chips<number | null>
+          inset={inset}
           value={value.minGrade}
           onChange={(minGrade) => onChange({ ...value, grading: minGrade != null ? 'graded' : value.grading, minGrade })}
           options={[
-            { label: 'Any grade', value: null }, { label: '5+', value: 5 }, { label: '7+', value: 7 },
-            { label: '8+', value: 8 }, { label: '9+', value: 9 }, { label: '10', value: 10 },
+            { label: 'Any grade', value: null }, { label: '7+', value: 7 }, { label: '8+', value: 8 },
+            { label: '9+', value: 9 }, { label: '10', value: 10 },
           ]}
         />
       )}
-      <Chips<'price' | 'deal'>
-        value={value.sort}
-        onChange={(sort) => onChange({ ...value, sort })}
-        options={[{ label: 'Cheapest first', value: 'price' }, { label: 'Best deal first', value: 'deal' }]}
-      />
     </View>
   );
 }
+
+/** Compact sort switch for a section header. */
+export function SortToggle({ value, onChange }: { value: ListingFilter; onChange: (f: ListingFilter) => void }) {
+  const c = useColors();
+  const deal = value.sort === 'deal';
+  return (
+    <Pressable
+      onPress={() => onChange({ ...value, sort: deal ? 'price' : 'deal' })}
+      hitSlop={8}
+      style={({ pressed }) => [styles.sort, { backgroundColor: c.fill, opacity: pressed ? 0.7 : 1 }]}
+      accessibilityLabel={`Sort: ${deal ? 'best deal' : 'cheapest'} first`}
+    >
+      <Ionicons name={deal ? 'flame' : 'swap-vertical'} size={14} color={deal ? c.accent : c.text} />
+      <Text style={[styles.sortText, { color: c.text }]}>{deal ? 'Best deal' : 'Cheapest'}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  sort: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 28, borderRadius: radius.pill },
+  sortText: { fontSize: 13, fontWeight: '700' },
+});

@@ -4,22 +4,23 @@ import type { ComponentProps } from 'react';
 import { useColors } from '../../lib/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
-const icon = (name: IconName) => ({ color, size }: { color: unknown; size: number }) =>
-  <Ionicons name={name} size={size} color={color as string} />;
+const icon = (active: IconName, inactive: IconName) => ({ color, size, focused }: { color: unknown; size: number; focused: boolean }) =>
+  <Ionicons name={focused ? active : inactive} size={size} color={color as string} />;
 
 export default function TabsLayout() {
   const c = useColors();
   return (
     <Tabs screenOptions={{
+      headerShown: false,
       tabBarActiveTintColor: c.accent,
+      tabBarInactiveTintColor: c.muted,
       tabBarStyle: { backgroundColor: c.card, borderTopColor: c.border },
-      headerStyle: { backgroundColor: c.card },
-      headerTintColor: c.text,
+      tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
     }}>
-      <Tabs.Screen name="index" options={{ title: 'Search', tabBarIcon: icon('search') }} />
-      <Tabs.Screen name="watchlist" options={{ title: 'Watchlist', tabBarIcon: icon('eye-outline') }} />
-      <Tabs.Screen name="alerts" options={{ title: 'Alerts', tabBarIcon: icon('notifications-outline') }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-circle-outline') }} />
+      <Tabs.Screen name="index" options={{ title: 'Search', tabBarIcon: icon('search', 'search-outline') }} />
+      <Tabs.Screen name="watchlist" options={{ title: 'Watchlist', tabBarIcon: icon('heart', 'heart-outline') }} />
+      <Tabs.Screen name="alerts" options={{ title: 'Alerts', tabBarIcon: icon('notifications', 'notifications-outline') }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profile', tabBarIcon: icon('person-circle', 'person-circle-outline') }} />
     </Tabs>
   );
 }

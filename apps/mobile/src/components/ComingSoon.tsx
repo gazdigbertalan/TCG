@@ -1,21 +1,42 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useColors } from '../lib/theme';
+import { radius, space, type as t, useColors } from '../lib/theme';
+import { LargeHeader } from './ui/LargeHeader';
 
-export function ComingSoon({ icon, title, body }: { icon: ComponentProps<typeof Ionicons>['name']; title: string; body: string }) {
+export function ComingSoon({ icon, title, body, bullets = [] }: {
+  icon: ComponentProps<typeof Ionicons>['name']; title: string; body: string; bullets?: string[];
+}) {
   const c = useColors();
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
-      <Ionicons name={icon} size={48} color={c.muted} />
-      <Text style={[styles.title, { color: c.text }]}>{title}</Text>
-      <Text style={[styles.body, { color: c.muted }]}>{body}</Text>
+      <LargeHeader title={title} />
+      <View style={styles.content}>
+        <View style={[styles.card, { backgroundColor: c.card }]}>
+          <View style={[styles.icon, { backgroundColor: c.accentSoft }]}>
+            <Ionicons name={icon} size={30} color={c.accent} />
+          </View>
+          <View style={[styles.pill, { backgroundColor: c.fill }]}>
+            <Text style={[t.caption, { color: c.muted, fontWeight: '700' }]}>COMING SOON</Text>
+          </View>
+          <Text style={[t.body, { color: c.text, textAlign: 'center' }]}>{body}</Text>
+          {bullets.map((b) => (
+            <View key={b} style={styles.bullet}>
+              <Ionicons name="checkmark-circle" size={18} color={c.good} />
+              <Text style={[t.callout, { color: c.muted, flex: 1 }]}>{b}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 },
-  title: { fontSize: 20, fontWeight: '700' },
-  body: { fontSize: 15, textAlign: 'center', lineHeight: 21 },
+  root: { flex: 1 },
+  content: { paddingHorizontal: space.lg },
+  card: { borderRadius: radius.xl, padding: space.xl, alignItems: 'center', gap: space.md },
+  icon: { width: 64, height: 64, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  pill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill },
+  bullet: { flexDirection: 'row', gap: space.sm, alignSelf: 'stretch', alignItems: 'flex-start' },
 });

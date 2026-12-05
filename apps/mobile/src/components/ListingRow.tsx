@@ -1,89 +1,119 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { StyleSheet, Text, View } from 'react-native';
 import { formatMoney } from '../lib/format';
-import { useColors } from '../lib/theme';
+import { radius, space, type as t, useColors } from '../lib/theme';
 import type { Listing } from '../lib/types';
 import { DealBadge } from './DealBadge';
+import { PressableScale } from './ui/PressableScale';
 
-const REF_SOURCE: Record<string, string> = { cardmarket: 'Cardmarket trend', tcgplayer: 'TCGplayer market', pricecharting: 'PriceCharting sold', listings: 'median ask' };
-
-function landedLine(l: Listing): string | null {
-  const x = l.landed;
-  if (!x || x.regime === 'unknown') return null;
-  const total = formatMoney(x.total, x.currency);
-  const ship = x.shippingKnown ? '' : ' + shipping';
-  if (x.regime === 'eu') return `Delivered ≈ ${total}${ship} · EU seller, no import VAT`;
-  if (x.regime === 'ioss') return `Delivered ≈ ${total}${ship} · incl. ${x.vatRate}% VAT added at checkout`;
-  return `Delivered ≈ ${total}${ship} · incl. ${x.vatRate}% import VAT + ${formatMoney(x.fees, x.currency)} customs fee`;
-}
-
-const MARKET: Record<string, string> = { ebay_us: 'eBay US', ebay_gb: 'eBay UK', ebay_de: 'eBay DE' };
+const MARKET: Record<string, { label: string; flag: string }> = {
+  ebay_us: { label: 'eBay US', flag: '🇺🇸' }, ebay_gb: { label: 'eBay UK', flag: '🇬🇧' }, ebay_de: { label: 'eBay DE', flag: '🇩🇪' },
+};
+const REF_SOURCE: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer', pricecharting: 'PriceCharting', listings: 'median ask' };
 
 export function GradeBadge({ listing }: { listing: Pick<Listing, 'grader' | 'grade' | 'gradeKey'> }) {
   const c = useColors();
   const graded = listing.grader && listing.grade != null;
   const label = graded ? `${listing.grader} ${listing.grade}` : listing.gradeKey === 'unknown' ? 'Graded ?' : 'Raw';
   return (
-    <View style={[styles.badge, { backgroundColor: graded ? c.accent : c.bg, borderColor: graded ? c.accent : c.border }]}>
-      <Text style={[styles.badgeText, { color: graded ? c.accentText : c.muted }]}>{label}</Text>
+    <View style={[styles.badge, { backgroundColor: graded ? c.text : c.fill }]}>
+      <Text style={[styles.badgeText, { color: graded ? c.bg : c.muted }]}>{label}</Text>
     </View>
   );
+}
+
+function deliveredNote(l: Listing): string | null {
+  const x = l.landed;
+  if (!x || x.regime === 'unknown') return null;
+  if (x.regime === 'eu') return 'EU seller, no VAT';
+  if (x.regime === 'ioss') return `+${x.vatRate}% VAT`;
+  return `+${x.vatRate}% VAT + customs`;
+}
+
+function timeLeft(endsAt: string | null): string | null {
+  if (!endsAt) return null;
+  const ms = new Date(endsAt).getTime() - Date.now();
+  if (ms <= 0) return 'ended';
+  const h = Math.floor(ms / 3_600_000);
+  if (h >= 48) return `${Math.floor(h / 24)}d left`;
+  if (h >= 1) return `${h}h left`;
+  return `${Math.max(1, Math.floor(ms / 60_000))}m left`;
 }
 
 export function ListingRow({ listing, showCard = false }: { listing: Listing; showCard?: boolean }) {
   const c = useColors();
   const conv = listing.converted;
-  const main = conv ? formatMoney(conv.total ?? conv.price, conv.currency) : formatMoney(listing.total ?? listing.price, listing.currency);
-  const original = `${formatMoney(listing.price, listing.currency)}${listing.shipping != null ? ` + ${formatMoney(listing.shipping, listing.currency)} ship` : ' + shipping ?'}`;
+  const shipKnown = listing.shipping != null;
+  const price = conv ? formatMoney(conv.total ?? conv.price, conv.currency) : formatMoney(listing.total ?? listing.price, listing.currency);
+  const landed = listing.landed && listing.landed.regime !== 'unknown' ? listing.landed : null;
+  const market = MARKET[listing.marketplace] ?? { label: listing.marketplace, flag: '' };
+  const kind = listing.listingType === 'auction' ? `Auction · ${timeLeft(listing.endsAt) ?? ''}` : listing.listingType === 'best_offer' ? 'Best offer' : null;
   const card = listing.card;
-  const cardLine = `${card.name} · ${card.setName} #${card.setOfficialCount ? `${card.number}/${card.setOfficialCount}` : card.number}`;
+  const cardLine = `${card.name} · ${card.setName} ${card.setOfficialCount ? `${card.number}/${card.setOfficialCount}` : card.number}`;
 
   return (
-    <Pressable
-      onPress={() => Linking.openURL(listing.url)}
-      style={({ pressed }) => [styles.row, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.8 : 1 }]}
+    <PressableScale
+      onPress={() => WebBrowser.openBrowserAsync(listing.url)}
+      style={[styles.row, { backgroundColor: c.card }]}
+      accessibilityRole="link"
+      accessibilityLabel={`${listing.title}, ${price}`}
     >
-      {listing.imageUrl
-        ? <Image source={listing.imageUrl} style={styles.thumb} contentFit="cover" />
-        : <View style={[styles.thumb, { backgroundColor: c.bg }]} />}
+      <View style={[styles.thumb, { backgroundColor: c.fill }]}>
+        {listing.imageUrl && <Image source={listing.imageUrl} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={listing.id} />}
+      </View>
       <View style={styles.info}>
-        <View style={styles.top}>
+        <View style={styles.badges}>
           <GradeBadge listing={listing} />
           {listing.deal && <DealBadge deal={listing.deal} />}
-          <Text style={[styles.market, { color: c.muted }]}>
-            {MARKET[listing.marketplace] ?? listing.marketplace}{listing.listingType === 'auction' ? ' · Auction' : listing.listingType === 'best_offer' ? ' · Best offer' : ''}
-          </Text>
         </View>
         {showCard && <Text style={[styles.card, { color: c.text }]} numberOfLines={1}>{cardLine}</Text>}
-        <Text style={[styles.title, { color: showCard ? c.muted : c.text }]} numberOfLines={2}>{listing.title}</Text>
-        <View style={styles.priceRow}>
-          <Text style={[styles.price, { color: c.text }]}>{main}</Text>
-          <Text style={[styles.orig, { color: c.muted }]} numberOfLines={1}>{original}</Text>
+        <Text style={[t.callout, { color: showCard ? c.muted : c.text }]} numberOfLines={2}>{listing.title}</Text>
+
+        <View style={styles.bottom}>
+          <View style={{ flex: 1 }}>
+            <Text style={[t.price, { color: c.text }]}>{price}</Text>
+            <Text style={[t.caption, { color: c.muted }]} numberOfLines={1}>
+              {shipKnown ? 'incl. shipping' : '+ shipping'}{listing.currency !== conv?.currency ? ` · ${formatMoney(listing.price, listing.currency)}` : ''}
+            </Text>
+          </View>
+          <View style={styles.right}>
+            <Text style={[t.caption, { color: c.muted }]}>{market.flag} {market.label}</Text>
+            {kind && <Text style={[t.caption, { color: listing.listingType === 'auction' ? c.accent : c.muted, fontWeight: '700' }]}>{kind}</Text>}
+          </View>
         </View>
-        {landedLine(listing) && <Text style={[styles.small, { color: c.text }]}>{landedLine(listing)}</Text>}
-        {listing.deal && (
-          <Text style={[styles.small, { color: c.muted }]}>
-            Market {formatMoney(listing.deal.reference.displayValue, listing.deal.reference.displayCurrency)} ({REF_SOURCE[listing.deal.reference.source] ?? listing.deal.reference.source}
-            {listing.deal.reference.sampleSize ? `, ${listing.deal.reference.sampleSize} listings` : ''})
-          </Text>
+
+        {(landed || listing.deal) && (
+          <View style={[styles.footer, { borderTopColor: c.border }]}>
+            {landed && (
+              <Text style={[t.caption, { color: c.text }]} numberOfLines={1}>
+                <Ionicons name="home-outline" size={11} color={c.muted} /> Delivered ≈ <Text style={{ fontWeight: '800' }}>{formatMoney(landed.total, landed.currency)}</Text>
+                <Text style={{ color: c.muted }}>  {deliveredNote(listing)}</Text>
+              </Text>
+            )}
+            {listing.deal && (
+              <Text style={[t.caption, { color: c.muted }]} numberOfLines={1}>
+                Market {formatMoney(listing.deal.reference.displayValue, listing.deal.reference.displayCurrency)} · {REF_SOURCE[listing.deal.reference.source] ?? listing.deal.reference.source}
+                {listing.deal.reference.sampleSize ? ` (${listing.deal.reference.sampleSize})` : ''}
+              </Text>
+            )}
+          </View>
         )}
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 10, padding: 10, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth },
-  thumb: { width: 64, height: 86, borderRadius: 6 },
-  info: { flex: 1, gap: 4 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  small: { fontSize: 12, lineHeight: 16 },
-  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1 },
+  row: { flexDirection: 'row', gap: space.md, padding: space.md, borderRadius: radius.lg },
+  thumb: { width: 76, height: 102, borderRadius: radius.sm, overflow: 'hidden' },
+  info: { flex: 1, gap: 6 },
+  badges: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   badgeText: { fontSize: 12, fontWeight: '800' },
-  market: { fontSize: 12 },
   card: { fontSize: 14, fontWeight: '700' },
-  title: { fontSize: 13, lineHeight: 18 },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' },
-  price: { fontSize: 17, fontWeight: '800' },
-  orig: { fontSize: 12, flexShrink: 1 },
+  bottom: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
+  right: { alignItems: 'flex-end', gap: 2 },
+  footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6, gap: 2 },
 });

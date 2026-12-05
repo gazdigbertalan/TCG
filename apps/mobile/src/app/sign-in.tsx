@@ -1,10 +1,12 @@
 import { useSSO } from '@clerk/expo';
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
-import { useState } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useColors } from '../lib/theme';
+import { shadow, useColors } from '../lib/theme';
 
 // Completes the OAuth browser session when the app is reopened via the redirect.
 WebBrowser.maybeCompleteAuthSession();
@@ -40,22 +42,44 @@ export default function SignInScreen() {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: c.bg }]}>
-      <View style={styles.hero}>
-        <Text style={[styles.logo, { color: c.accent }]}>TCG Radar</Text>
-        <Text style={[styles.tagline, { color: c.text }]}>Find underpriced graded cards before anyone else.</Text>
-        <Text style={[styles.sub, { color: c.muted }]}>Live eBay listings vs. market prices, landed cost to your door, instant alerts.</Text>
-      </View>
-      <View style={styles.actions}>
-        {providers.map((p) => (
-          <Pressable
-            key={p.strategy}
-            onPress={() => signIn(p.strategy)}
-            disabled={busy !== null}
-            style={({ pressed }) => [styles.button, { backgroundColor: c.card, borderColor: c.border, opacity: pressed ? 0.7 : 1 }]}
-          >
-            {busy === p.strategy ? <ActivityIndicator /> : <Text style={[styles.buttonText, { color: c.text }]}>{p.label}</Text>}
-          </Pressable>
+      <View style={styles.fan}>
+        {FAN.map((uri, i) => (
+          <View key={uri} style={[styles.fanCard, shadow(c, 2), { transform: [{ rotate: `${(i - 1) * 12}deg` }, { translateY: i === 1 ? -14 : 6 }], zIndex: i === 1 ? 2 : 1 }]}>
+            <Image source={uri} style={styles.fanImage} contentFit="cover" transition={300} />
+          </View>
         ))}
+      </View>
+
+      <View style={styles.hero}>
+        <Text style={[styles.logo, { color: c.accent }]}>TCG RADAR</Text>
+        <Text style={[styles.tagline, { color: c.text }]}>Find underpriced graded cards before anyone else.</Text>
+        {FEATURES.map(([icon, text]) => (
+          <View key={text} style={styles.feature}>
+            <Ionicons name={icon} size={18} color={c.accent} />
+            <Text style={[styles.sub, { color: c.muted }]}>{text}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={styles.actions}>
+        {providers.map((p) => {
+          const dark = p.strategy === 'oauth_apple';
+          return (
+            <Pressable
+              key={p.strategy}
+              onPress={() => signIn(p.strategy)}
+              disabled={busy !== null}
+              style={({ pressed }) => [styles.button, { backgroundColor: dark ? c.text : c.card, borderColor: c.border, opacity: pressed ? 0.75 : 1 }]}
+            >
+              {busy === p.strategy ? <ActivityIndicator color={dark ? c.bg : c.text} /> : (
+                <>
+                  <Ionicons name={dark ? 'logo-apple' : 'logo-google'} size={20} color={dark ? c.bg : c.text} />
+                  <Text style={[styles.buttonText, { color: dark ? c.bg : c.text }]}>{p.label}</Text>
+                </>
+              )}
+            </Pressable>
+          );
+        })}
         {error && <Text style={[styles.error, { color: c.accent }]}>{error}</Text>}
         <Text style={[styles.legal, { color: c.muted }]}>Price estimates only — not financial advice.</Text>
       </View>
@@ -63,15 +87,30 @@ export default function SignInScreen() {
   );
 }
 
+const FAN = [
+  'https://assets.tcgdex.net/en/base/base1/2/high.webp',
+  'https://assets.tcgdex.net/en/base/base1/4/high.webp',
+  'https://assets.tcgdex.net/en/base/base1/15/high.webp',
+];
+const FEATURES: [ComponentProps<typeof Ionicons>['name'], string][] = [
+  ['pricetags-outline', 'Live eBay listings vs. market prices'],
+  ['home-outline', 'Delivered cost to your door, VAT included'],
+  ['notifications-outline', 'Alerts when a deal shows up'],
+];
+
 const styles = StyleSheet.create({
-  root: { flex: 1, padding: 24, justifyContent: 'space-between' },
-  hero: { marginTop: 80, gap: 12 },
-  logo: { fontSize: 36, fontWeight: '800' },
-  tagline: { fontSize: 22, fontWeight: '700' },
-  sub: { fontSize: 15, lineHeight: 21 },
+  root: { flex: 1, paddingHorizontal: 24, justifyContent: 'space-between' },
+  fan: { height: 230, marginTop: 32, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
+  fanCard: { width: 120, aspectRatio: 0.716, marginHorizontal: -22, borderRadius: 8 },
+  fanImage: { width: '100%', height: '100%', borderRadius: 8 },
+  hero: { gap: 10 },
+  logo: { fontSize: 14, fontWeight: '900', letterSpacing: 2 },
+  tagline: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5, marginBottom: 6 },
+  feature: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sub: { fontSize: 15, lineHeight: 21, flex: 1 },
   actions: { gap: 12, marginBottom: 16 },
-  button: { height: 52, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  buttonText: { fontSize: 16, fontWeight: '600' },
+  button: { flexDirection: 'row', gap: 10, height: 54, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  buttonText: { fontSize: 16, fontWeight: '700' },
   error: { textAlign: 'center' },
-  legal: { textAlign: 'center', fontSize: 12, marginTop: 8 },
+  legal: { textAlign: 'center', fontSize: 12, marginTop: 4 },
 });
