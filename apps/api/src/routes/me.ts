@@ -1,0 +1,22 @@
+import { DISPLAY_CURRENCIES } from '@tcg/core';
+import { appUser, eq, sql, type Db } from '@tcg/db';
+import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
+import { z } from 'zod';
+
+const Patch = z.object({
+  displayCurrency: z.enum(DISPLAY_CURRENCIES).optional(),
+  country: z.string().length(2).toUpperCase().optional(),
+  locale: z.enum(['en', 'hu', 'de']).optional(),
+}).strict();
+
+export async function meRoutes(app: FastifyInstance, db: Db, auth: preHandlerHookHandler) {
+  app.get('/me', { preHandler: auth }, async (req) => ({ user: req.user }));
+
+  app.patch('/me', { preHandler: auth }, async (req) => {
+    const body = Patch.parse(req.body);
+    const [row] = await db.update(appUser).set({ ...body, updatedAt: sql`now()` }).where(eq(appUser.id, req.user!.id)).returning();
+    return {
+      user: { ...req.user!, displayCurrency: row!.displayCurrency.trim(), country: row!.country.trim(), locale: row!.locale },
+    };
+  });
+}

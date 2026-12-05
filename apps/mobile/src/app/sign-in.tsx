@@ -1,4 +1,5 @@
 import { useSSO } from '@clerk/expo';
+import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -20,7 +21,9 @@ export default function SignInScreen() {
     setBusy(strategy);
     setError(null);
     try {
-      const { createdSessionId, setActive } = await startSSOFlow({ strategy });
+      // tcgradar://sso-callback, allowlisted in the Clerk dashboard (Native applications → redirect URLs)
+      const redirectUrl = AuthSession.makeRedirectUri({ scheme: 'tcgradar', path: 'sso-callback' });
+      const { createdSessionId, setActive } = await startSSOFlow({ strategy, redirectUrl });
       if (createdSessionId && setActive) await setActive({ session: createdSessionId });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Sign-in failed');

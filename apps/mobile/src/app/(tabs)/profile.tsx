@@ -1,5 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
 import { Chips } from '../../components/Chips';
+import { useApi } from '../../lib/api';
 import { useAppAuth } from '../../lib/auth';
 import { CURRENCIES, usePrefs, type Currency } from '../../lib/prefs';
 import { API_URL } from '../../lib/config';
@@ -9,11 +11,14 @@ export default function ProfileScreen() {
   const c = useColors();
   const { enabled, signOut } = useAppAuth();
   const { currency, setCurrency } = usePrefs();
+  const api = useApi();
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api<{ user: { email: string | null; plan: string } }>('/v1/me') });
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
       <View style={[styles.box, { backgroundColor: c.card, borderColor: c.border }]}>
+        {me.data?.user.email && <Text style={[styles.label, { color: c.muted }]}>{me.data.user.email}</Text>}
         <Text style={[styles.label, { color: c.muted }]}>Plan</Text>
-        <Text style={[styles.value, { color: c.text }]}>Free</Text>
+        <Text style={[styles.value, { color: c.text, textTransform: 'capitalize' }]}>{me.data?.user.plan ?? 'free'}</Text>
       </View>
       <View style={[styles.box, { backgroundColor: c.card, borderColor: c.border }]}>
         <Text style={[styles.label, { color: c.muted }]}>Show prices in</Text>

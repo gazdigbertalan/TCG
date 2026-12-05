@@ -38,8 +38,17 @@ pnpm dev:mobile                                # press i / a, or scan the QR cod
 ```
 
 Without `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` the app runs in **dev mode** (no sign-in). With a key it shows
-"Continue with Apple / Google" (enable both providers in the Clerk dashboard). Clerk needs a development build,
-not Expo Go: `npx expo run:ios` / `run:android`, or `npx eas-cli build --profile development`.
+"Continue with Apple / Google". Clerk needs a development build, not Expo Go:
+`npx expo run:ios` / `run:android`, or `npx eas-cli build --profile development`.
+
+### Auth (Clerk)
+
+- Clerk dev instance: Google + Apple + email code enabled, passwords off, Native API on,
+  redirect URL `tcgradar://sso-callback` allowlisted, session token carries an `email` claim.
+- API: set `CLERK_PUBLISHABLE_KEY` (same `pk_...` as the app). Session tokens are verified with the issuer's
+  public JWKS (or offline with `CLERK_JWT_KEY`); **no Clerk secret key is used anywhere**.
+  The first authenticated call creates the `app_user` row. `GET/PATCH /v1/me`.
+- Without `CLERK_PUBLISHABLE_KEY` (and `NODE_ENV` ≠ production) every API request acts as a single dev user.
 
 Landing page: `pnpm dev:web` → http://localhost:3000 (posts to `POST /v1/waitlist`).
 

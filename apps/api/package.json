@@ -10,12 +10,13 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@fastify/cors": "^11.4.3",
     "@tcg/core": "workspace:*",
     "@tcg/db": "workspace:*",
-    "fastify": "^5.12.8",
-    "@fastify/cors": "^11.4.3",
-    "zod": "^4.6.7",
+    "@tcg/services": "workspace:*",
     "dotenv": "^17",
-    "@tcg/services": "workspace:*"
+    "fastify": "^5.12.8",
+    "jose": "^6.3.0",
+    "zod": "^4.6.7"
   }
 }
