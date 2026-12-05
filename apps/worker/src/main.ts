@@ -1,47 +1,102 @@
 /**
- * Background worker. Queues:
- *  - catalog: daily set/card sync + rolling enrichment (rarity, variants, raw prices)
- * Later: ingest (eBay listings), watch (watchlist checks), notify (push/email).
+ * Background worker:
+ *  - catalog: daily set sync, rolling card enrichment (rarity, variants, raw prices)
+ *  - fx: ECB rates
+ *  - alerts: scan watched + valuable cards, fire watch alerts and hot deals, send pushes
+ *
+ * With Redis (REDIS_URL) jobs run through BullMQ (safe with several workers).
+ * Without Redis the worker schedules the same jobs in-process — fine for one machine.
  */
 import { TcgdexCatalogSource } from '@tcg/connectors';
 import { createDb } from '@tcg/db';
+import { listingsConfigFromEnv, syncFxRates } from '@tcg/services';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { env, log } from './env.js';
+import { alertsJob } from './jobs/alerts.js';
 import { enrichCards, syncSets } from './jobs/catalog.js';
-import { syncFxRates } from '@tcg/services';
 
-const connection = new Redis(env.redisUrl, { maxRetriesPerRequest: null });
 const { db, pool } = createDb(env.databaseUrl);
 const catalogSource = new TcgdexCatalogSource({ lang: env.tcgdexLang });
+const listingsCfg = listingsConfigFromEnv();
+if (listingsCfg.source.id === 'ebay-demo') log.warn('no eBay keys: alerts run on DEMO listings');
 
-const catalogQueue = new Queue('catalog', { connection });
+const jobs: Record<string, () => Promise<unknown>> = {
+  'sync-sets': () => syncSets(db, catalogSource, log),
+  enrich: () => enrichCards(db, catalogSource, log, { limit: env.enrichBatch }),
+  fx: () => syncFxRates(db).then((fx) => ({ date: fx.date, currencies: Object.keys(fx.rates).length })),
+  alerts: () => alertsJob(db, listingsCfg, log),
+};
 
-// Idempotent schedulers: re-running the worker updates, never duplicates.
-await catalogQueue.upsertJobScheduler('catalog-sync-sets', { pattern: '17 3 * * *', tz: 'Europe/Budapest' }, { name: 'sync-sets' });
-await catalogQueue.upsertJobScheduler('catalog-enrich', { every: 30 * 60 * 1000 }, { name: 'enrich' });
-// ECB publishes around 16:00 CET on business days
-await catalogQueue.upsertJobScheduler('fx-sync', { pattern: '23 16,18 * * 1-5', tz: 'Europe/Berlin' }, { name: 'fx' });
-await catalogQueue.add('fx', {}, { jobId: 'fx-startup' }); // make sure rates exist right after deploy
-
-const worker = new Worker('catalog', async (job) => {
-  switch (job.name) {
-    case 'sync-sets': return syncSets(db, catalogSource, log);
-    case 'enrich': return enrichCards(db, catalogSource, log, { limit: env.enrichBatch });
-    case 'fx': return syncFxRates(db).then((fx) => ({ date: fx.date, currencies: Object.keys(fx.rates).length }));
-    default: throw new Error(`unknown job ${job.name}`);
+async function redisAvailable(url: string): Promise<boolean> {
+  if (!url) return false;
+  const probe = new Redis(url, { lazyConnect: true, maxRetriesPerRequest: 0, retryStrategy: () => null, connectTimeout: 2000 });
+  probe.on('error', () => {});
+  try {
+    await probe.connect();
+    await probe.ping();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    probe.disconnect();
   }
-}, { connection, concurrency: 1 });
+}
 
-worker.on('failed', (job, err) => log.error({ job: job?.name, err: err.message }, 'job failed'));
-worker.on('completed', (job) => log.info({ job: job.name }, 'job completed'));
-log.info('worker started');
+const closers: (() => Promise<unknown>)[] = [];
+
+if (await redisAvailable(env.redisUrl)) {
+  const connection = new Redis(env.redisUrl, { maxRetriesPerRequest: null });
+  const queue = new Queue('catalog', { connection });
+  // Idempotent schedulers: re-running the worker updates, never duplicates.
+  await queue.upsertJobScheduler('catalog-sync-sets', { pattern: '17 3 * * *', tz: 'Europe/Budapest' }, { name: 'sync-sets' });
+  await queue.upsertJobScheduler('catalog-enrich', { every: 30 * 60 * 1000 }, { name: 'enrich' });
+  // ECB publishes around 16:00 CET on business days
+  await queue.upsertJobScheduler('fx-sync', { pattern: '23 16,18 * * 1-5', tz: 'Europe/Berlin' }, { name: 'fx' });
+  await queue.upsertJobScheduler('alerts', { every: env.alertsEveryMin * 60 * 1000 }, { name: 'alerts' });
+  await queue.add('fx', {}, { jobId: 'fx-startup' });
+
+  const worker = new Worker('catalog', async (job) => {
+    const run = jobs[job.name];
+    if (!run) throw new Error(`unknown job ${job.name}`);
+    return run();
+  }, { connection, concurrency: 1 });
+  worker.on('failed', (job, err) => log.error({ job: job?.name, err: err.message }, 'job failed'));
+  worker.on('completed', (job, result) => log.info({ job: job.name, result }, 'job completed'));
+  closers.push(() => worker.close(), () => queue.close(), () => connection.quit());
+  log.info('worker started (BullMQ)');
+} else {
+  if (env.redisUrl) log.warn({ redis: env.redisUrl }, 'Redis not reachable: using the in-process scheduler');
+  // one job at a time, like the BullMQ worker with concurrency 1
+  let chain: Promise<unknown> = Promise.resolve();
+  const run = (name: string) => {
+    chain = chain.then(async () => {
+      const t = Date.now();
+      try {
+        const result = await jobs[name]!();
+        log.info({ job: name, ms: Date.now() - t, result }, 'job completed');
+      } catch (e) {
+        log.error({ job: name, err: e instanceof Error ? e.message : String(e) }, 'job failed');
+      }
+    });
+  };
+  const every = (name: string, min: number) => {
+    const h = setInterval(() => run(name), min * 60 * 1000);
+    closers.push(async () => clearInterval(h));
+  };
+  run('fx');
+  run('alerts');
+  every('alerts', env.alertsEveryMin);
+  every('enrich', 30);
+  every('fx', 6 * 60);
+  every('sync-sets', 24 * 60);
+  closers.push(() => chain);
+  log.info({ alertsEveryMin: env.alertsEveryMin }, 'worker started (in-process scheduler)');
+}
 
 const shutdown = async () => {
   log.info('shutting down');
-  await worker.close();
-  await catalogQueue.close();
-  await connection.quit();
+  for (const c of closers) await c().catch(() => {});
   await pool.end();
   process.exit(0);
 };

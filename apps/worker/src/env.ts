@@ -4,11 +4,21 @@ import pino from 'pino';
 
 config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
 
+const num = (k: string, d: number) => (process.env[k] ? Number(process.env[k]) : d);
+
 export const env = {
   databaseUrl: process.env.DATABASE_URL!,
-  redisUrl: process.env.REDIS_URL ?? 'redis://localhost:6379',
+  /** Empty or unreachable → the worker runs its own simple in-process scheduler */
+  redisUrl: process.env.REDIS_URL ?? '',
   tcgdexLang: process.env.TCGDEX_LANG ?? 'en',
-  enrichBatch: Number(process.env.CATALOG_ENRICH_BATCH ?? 500),
+  enrichBatch: num('CATALOG_ENRICH_BATCH', 500),
+  /** How often the alert scanner runs, minutes */
+  alertsEveryMin: num('ALERTS_EVERY_MIN', 10),
+  /** eBay calls the scanner may spend per day (the app's own searches come on top) */
+  ebayDailyCallBudget: num('EBAY_DAILY_CALL_BUDGET', 3000),
+  /** Valuable cards scanned for hot deals besides watched ones */
+  hotListSize: num('HOT_LIST_SIZE', 300),
+  watchedEveryMin: num('WATCHED_SCAN_EVERY_MIN', 30),
 };
 
 export const log = pino({ level: process.env.LOG_LEVEL ?? 'info' });

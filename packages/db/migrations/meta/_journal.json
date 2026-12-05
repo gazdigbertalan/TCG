@@ -29,6 +29,13 @@
       "when": 1796600000000,
       "tag": "0003_eu_marketplaces",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796600001000,
+      "tag": "0004_tranquil_sasquatch",
+      "breakpoints": true
     }
   ]
 }

@@ -217,6 +217,30 @@ export const watch = pgTable('watch', {
   createdAt: createdAt(),
 }, (t) => [index('watch_user_idx').on(t.userId), index('watch_hash_idx').on(t.queryHash)]);
 
+/**
+ * A listing far below the market price of its grade, found by any scan.
+ * Premium users are told about every one of these, watched or not.
+ */
+export const hotDeal = pgTable('hot_deal', {
+  id: id(),
+  listingId: uuid('listing_id').notNull().unique().references(() => listing.id, { onDelete: 'cascade' }),
+  cardId: uuid('card_id').notNull().references(() => card.id, { onDelete: 'cascade' }),
+  gradeKey: text('grade_key').notNull(),
+  /** -42 = 42 % under the reference */
+  diffPct: doublePrecision('diff_pct').notNull(),
+  /** item + shipping in EUR when found */
+  totalEur: numeric('total_eur', { precision: 12, scale: 2 }).notNull(),
+  referenceEur: numeric('reference_eur', { precision: 12, scale: 2 }).notNull(),
+  referenceSource: text('reference_source').notNull(),
+  createdAt: createdAt(),
+}, (t) => [index('hot_deal_created_idx').on(t.createdAt)]);
+
+/** When the alert scanner last looked at a card on the marketplaces. */
+export const cardScan = pgTable('card_scan', {
+  cardId: uuid('card_id').primaryKey().references(() => card.id, { onDelete: 'cascade' }),
+  lastScannedAt: timestamp('last_scanned_at', { withTimezone: true }).notNull(),
+});
+
 export const alertEvent = pgTable('alert_event', {
   id: id(),
   watchId: uuid('watch_id').notNull().references(() => watch.id, { onDelete: 'cascade' }),
@@ -232,12 +256,22 @@ export const notification = pgTable('notification', {
   id: id(),
   userId: uuid('user_id').notNull().references(() => appUser.id, { onDelete: 'cascade' }),
   alertEventId: uuid('alert_event_id').references(() => alertEvent.id, { onDelete: 'set null' }),
+  hotDealId: uuid('hot_deal_id').references(() => hotDeal.id, { onDelete: 'set null' }),
+  /** 'watch' | 'hot_deal' */
+  kind: text('kind').notNull().default('watch'),
+  listingId: uuid('listing_id').references(() => listing.id, { onDelete: 'set null' }),
+  cardId: uuid('card_id').references(() => card.id, { onDelete: 'set null' }),
+  /** Snapshot for the app: price, grade, deal, image, url — the listing may be gone later */
+  data: jsonb('data').$type<Record<string, unknown>>(),
   title: text('title').notNull(),
   body: text('body').notNull(),
   deepLink: text('deep_link'),
   readAt: timestamp('read_at', { withTimezone: true }),
   createdAt: createdAt(),
-}, (t) => [index('notification_user_idx').on(t.userId, t.createdAt)]);
+}, (t) => [
+  index('notification_user_idx').on(t.userId, t.createdAt),
+  uniqueIndex('notification_hot_deal_uq').on(t.userId, t.hotDealId),
+]);
 
 export const pushTokenKind = pgEnum('push_token_kind', ['expo']);
 

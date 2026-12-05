@@ -256,6 +256,7 @@ export interface ListingView {
   grade: number | null;
   gradeKey: string;
   gradeConfidence: number | null;
+  matchConfidence: number | null;
   certNo: string | null;
   seller: string | null;
   sellerFeedbackPct: number | null;
@@ -317,6 +318,7 @@ export async function getListings(db: Db, cardIds: string[], f: ListingFilters =
     grade: l.grade != null ? Number(l.grade) : null,
     gradeKey: l.grade_key as string,
     gradeConfidence: (l.grade_confidence as number) ?? null,
+    matchConfidence: (l.match_confidence as number) ?? null,
     certNo: (l.cert_no as string) ?? null,
     seller: (l.seller as string) ?? null,
     sellerFeedbackPct: (l.seller_feedback_pct as number) ?? null,

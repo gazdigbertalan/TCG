@@ -8,6 +8,8 @@ import { listingRoutes } from './routes/listings.js';
 import { listingsConfigFromEnv, type ListingsConfig } from '@tcg/services';
 import { authConfigFromEnv, requireUser, type AuthConfig } from './auth.js';
 import { meRoutes } from './routes/me.js';
+import { watchRoutes } from './routes/watches.js';
+import { alertRoutes } from './routes/alerts.js';
 
 export async function buildApp(db: Db, opts: { logger?: boolean; listings?: ListingsConfig; auth?: AuthConfig } = {}) {
   const authCfg = opts.auth ?? await authConfigFromEnv();
@@ -28,7 +30,10 @@ export async function buildApp(db: Db, opts: { logger?: boolean; listings?: List
     await cardRoutes(v1, db);
     await waitlistRoutes(v1, db);
     await listingRoutes(v1, db, listingsCfg);
-    await meRoutes(v1, db, requireUser(db, authCfg));
+    const auth = requireUser(db, authCfg);
+    await meRoutes(v1, db, auth);
+    await watchRoutes(v1, db, auth, listingsCfg);
+    await alertRoutes(v1, db, auth, listingsCfg);
   }, { prefix: '/v1' });
   return app;
 }

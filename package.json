@@ -12,7 +12,8 @@
     "dev:mobile": "pnpm --filter @tcg/mobile start",
     "dev:web": "pnpm --filter @tcg/web dev",
     "test": "pnpm -r --if-present test",
-    "typecheck": "pnpm -r --if-present typecheck"
+    "typecheck": "pnpm -r --if-present typecheck",
+    "user:plan": "pnpm --filter @tcg/worker user:plan"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

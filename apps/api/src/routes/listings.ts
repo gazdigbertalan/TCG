@@ -3,7 +3,7 @@ import { DISPLAY_CURRENCIES, EU_COUNTRIES, GRADERS, parseCardQuery } from '@tcg/
 import { sql, type Db } from '@tcg/db';
 import type { FxRates } from '@tcg/core';
 import {
-  getCardListings, getLatestRates, getListings, loadCandidates, refreshCardListings, refreshQuery,
+  evaluateCard, getCardListings, getLatestRates, getListings, hotDealConfigFromEnv, loadCandidates, refreshCardListings, refreshQuery,
   type ListingFilters, type ListingsConfig,
 } from '@tcg/services';
 import type { FastifyInstance } from 'fastify';
@@ -50,6 +50,11 @@ export async function listingRoutes(app: FastifyInstance, db: Db, cfg: ListingsC
       if (!refreshed) return reply.status(404).send({ error: 'not_found' });
     }
     const fx = await getLatestRates(db);
+    // fresh marketplace data: check watches and hot deals in the background (every user's browsing feeds the alerts)
+    if (refreshed?.some((r) => r.fetched > 0)) {
+      evaluateCard(db, id, fx.rates, cfg.deliveryCountry, cfg, hotDealConfigFromEnv())
+        .catch((err) => req.log.warn({ err: String(err) }, 'alert evaluation failed'));
+    }
     const items = await getCardListings(db, id, toFilters(f, fx.rates, cfg));
     return { ...meta(refreshed), deliveryCountry: f.country ?? cfg.deliveryCountry, currency: f.currency, fxDate: fx.date, items };
   });

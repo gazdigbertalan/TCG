@@ -95,7 +95,7 @@ export function generateDemoItems(query: string, marketplace: MarketplaceId, raw
   for (let i = 0; i < n; i++) {
     const p = PROFILES[Math.floor(r() * PROFILES.length)]!;
     // mostly ±25 %, sometimes a real bargain or a hopeful ask
-    const noise = r() < 0.15 ? 0.6 + r() * 0.15 : r() < 0.15 ? 1.4 + r() * 0.5 : 0.8 + r() * 0.45;
+    const noise = r() < 0.12 ? 0.42 + r() * 0.2 : r() < 0.15 ? 1.4 + r() * 0.5 : 0.8 + r() * 0.45;
     const eur = Math.max(0.99, rawEur * p.mult * noise + (p.graded ? 18 : 0));
     const fx = EUR_TO[m.currency] ?? 1;
     const [sLo, sHi] = SHIPPING_EUR[m.country] ?? [2, 12];
