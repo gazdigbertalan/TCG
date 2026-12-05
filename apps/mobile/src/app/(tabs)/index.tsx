@@ -42,9 +42,9 @@ export default function SearchScreen() {
         <View style={styles.group}>
           <View style={styles.groupHead}>
             <Text style={[t.label, { color: c.muted }]}>Recent</Text>
-            <Pressable onPress={recent.clear} hitSlop={8}><Text style={{ color: c.accent, fontWeight: '600' }}>Clear</Text></Pressable>
+            <Pressable onPress={recent.clear} hitSlop={8}><Text style={{ color: c.accent, fontWeight: '700' }}>Clear</Text></Pressable>
           </View>
-          <View style={[styles.recentBox, { backgroundColor: c.card }]}>
+          <View style={[styles.recentBox, { backgroundColor: c.card, borderColor: c.border }]}>
             {recent.items.map((r, i) => (
               <Pressable
                 key={r}
@@ -63,7 +63,7 @@ export default function SearchScreen() {
         <Text style={[t.label, { color: c.muted, paddingHorizontal: space.xs }]}>Popular</Text>
         <View style={styles.wrap}>
           {POPULAR.map((p) => (
-            <Pressable key={p} onPress={() => pick(p)} style={({ pressed }) => [styles.pop, { backgroundColor: c.card, opacity: pressed ? 0.7 : 1 }]}>
+            <Pressable key={p} onPress={() => pick(p)} style={({ pressed }) => [styles.pop, { backgroundColor: c.card, borderColor: c.outline, opacity: pressed ? 0.7 : 1 }]}>
               <Text style={{ color: c.text, fontWeight: '600' }}>{p}</Text>
             </Pressable>
           ))}
@@ -151,8 +151,8 @@ const styles = StyleSheet.create({
   idle: { gap: space.xl, paddingTop: space.xs },
   group: { gap: space.sm },
   groupHead: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.xs },
-  recentBox: { borderRadius: radius.lg, overflow: 'hidden' },
+  recentBox: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   recentRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, height: 46 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  pop: { paddingHorizontal: 14, height: 36, borderRadius: radius.pill, justifyContent: 'center' },
+  pop: { paddingHorizontal: 14, height: 36, borderRadius: radius.pill, justifyContent: 'center', borderWidth: 1 },
 });

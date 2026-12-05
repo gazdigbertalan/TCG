@@ -18,8 +18,8 @@ export function GradeBadge({ listing }: { listing: Pick<Listing, 'grader' | 'gra
   const graded = listing.grader && listing.grade != null;
   const label = graded ? `${listing.grader} ${listing.grade}` : listing.gradeKey === 'unknown' ? 'Graded ?' : 'Raw';
   return (
-    <View style={[styles.badge, { backgroundColor: graded ? c.text : c.fill }]}>
-      <Text style={[styles.badgeText, { color: graded ? c.bg : c.muted }]}>{label}</Text>
+    <View style={[styles.badge, { backgroundColor: graded ? c.slab : c.fill, borderColor: graded ? c.brass : c.outline }]}>
+      <Text style={[styles.badgeText, { color: graded ? c.onSlab : c.muted }]}>{label}</Text>
     </View>
   );
 }
@@ -56,7 +56,7 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
   return (
     <PressableScale
       onPress={() => WebBrowser.openBrowserAsync(listing.url)}
-      style={[styles.row, { backgroundColor: c.card }]}
+      style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}
       accessibilityRole="link"
       accessibilityLabel={`${listing.title}, ${price}`}
     >
@@ -106,11 +106,11 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: space.md, padding: space.md, borderRadius: radius.lg },
+  row: { flexDirection: 'row', gap: space.md, padding: space.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth },
   thumb: { width: 76, height: 102, borderRadius: radius.sm, overflow: 'hidden' },
   info: { flex: 1, gap: 6 },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1 },
   badgeText: { fontSize: 12, fontWeight: '800' },
   card: { fontSize: 14, fontWeight: '700' },
   bottom: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },

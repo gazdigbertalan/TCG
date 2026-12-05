@@ -38,19 +38,29 @@ export default function CardScreen() {
   const [showRefs, setShowRefs] = useState(false);
   const listings = useCardListings(id, filter);
 
-  const header = <Stack.Screen options={{ title: '', headerTransparent: true, headerShadowVisible: false, headerStyle: { backgroundColor: 'transparent' } }} />;
+  const header = <Stack.Screen options={{ title: '', headerTransparent: true, headerShadowVisible: false, headerTintColor: c.onChrome, headerStyle: { backgroundColor: 'transparent' } }} />;
 
   if (isLoading) {
     return (
-      <View style={[styles.flex, { backgroundColor: c.bg, paddingTop: insets.top + 60, alignItems: 'center', gap: space.lg }]}>
+      <View style={[styles.flex, { backgroundColor: c.bg, alignItems: 'center', gap: space.lg }]}>
         {header}
-        <Skeleton width="58%" height={undefined} style={{ aspectRatio: 0.716 }} round={radius.lg} />
+        <View style={[styles.hero, { paddingTop: insets.top + 56, backgroundColor: c.chrome, alignSelf: 'stretch' }]}>
+          <View style={[styles.heroCard, { backgroundColor: c.chromeFill }]} />
+        </View>
         <Skeleton width="50%" height={24} />
         <Skeleton width="35%" />
       </View>
     );
   }
-  if (error || !card) return <View style={[styles.flex, { backgroundColor: c.bg }]}>{header}<EmptyState icon="alert-circle-outline" title="Card not found" /></View>;
+  if (error || !card) {
+    return (
+      <View style={[styles.flex, { backgroundColor: c.bg }]}>
+        {header}
+        <View style={{ height: insets.top + 56, backgroundColor: c.chrome }} />
+        <EmptyState icon="alert-circle-outline" title="Card not found" />
+      </View>
+    );
+  }
 
   const items = listings.data?.items ?? [];
   const trend = rawTrend(card);
@@ -75,9 +85,9 @@ export default function CardScreen() {
       {header}
 
       {/* Hero: blurred art behind the card */}
-      <View style={[styles.hero, { paddingTop: insets.top + 56 }]}>
-        {card.imageUrl && <Image source={card.imageUrl.replace('/high.webp', '/low.webp')} style={[StyleSheet.absoluteFill, { opacity: 0.45 }]} contentFit="cover" blurRadius={40} />}
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, opacity: 0.35 }]} />
+      <View style={[styles.hero, { paddingTop: insets.top + 56, backgroundColor: c.chrome }]}>
+        {card.imageUrl && <Image source={card.imageUrl.replace('/high.webp', '/low.webp')} style={[StyleSheet.absoluteFill, { opacity: 0.55 }]} contentFit="cover" blurRadius={40} />}
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: c.chrome, opacity: 0.55 }]} />
         <View style={[styles.heroCard, shadow(c, 2)]}>
           <Image source={card.imageUrl} style={styles.heroImage} contentFit="contain" transition={250} />
         </View>
@@ -121,7 +131,7 @@ export default function CardScreen() {
           </View>
         </Section>
 
-        <Pressable onPress={() => setShowRefs((v) => !v)} style={[styles.disclosure, { backgroundColor: c.card }]}>
+        <Pressable onPress={() => setShowRefs((v) => !v)} style={[styles.disclosure, { backgroundColor: c.card, borderColor: c.outline }]}>
           <Ionicons name="stats-chart-outline" size={18} color={c.accent} />
           <Text style={[t.body, { color: c.text, flex: 1, fontWeight: '600' }]}>Market reference prices</Text>
           <Ionicons name={showRefs ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />
@@ -156,7 +166,7 @@ export default function CardScreen() {
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint: string; tone?: 'good' }) {
   const c = useColors();
   return (
-    <View style={[styles.stat, { backgroundColor: tone === 'good' ? c.goodBg : c.card }]}>
+    <View style={[styles.stat, { backgroundColor: tone === 'good' ? c.goodBg : c.card, borderColor: tone === 'good' ? c.good : c.border }]}>
       <Text style={[styles.statLabel, { color: c.muted }]} numberOfLines={1}>{label}</Text>
       <Text style={[styles.statValue, { color: tone === 'good' ? c.good : c.text }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
       <Text style={[t.caption, { color: c.muted }]} numberOfLines={1}>{hint}</Text>
@@ -166,14 +176,14 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  hero: { alignItems: 'center', paddingBottom: space.xl, overflow: 'hidden' },
+  hero: { alignItems: 'center', paddingBottom: space.xl, overflow: 'hidden', borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, marginBottom: space.lg },
   heroCard: { width: '60%', maxWidth: 300, aspectRatio: 0.716, borderRadius: radius.md },
   heroImage: { width: '100%', height: '100%', borderRadius: radius.md },
   body: { paddingHorizontal: PAD, gap: space.xl },
   titleBlock: { gap: 2, alignItems: 'center' },
   stats: { flexDirection: 'row', gap: space.sm },
-  stat: { flex: 1, padding: space.md, borderRadius: radius.lg, gap: 2 },
+  stat: { flex: 1, padding: space.md, borderRadius: radius.lg, gap: 2, borderWidth: 1 },
   statLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.3 },
   statValue: { fontSize: 18, fontWeight: '800' },
-  disclosure: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg },
+  disclosure: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1 },
 });

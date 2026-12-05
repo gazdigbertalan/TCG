@@ -29,7 +29,7 @@ export default function RootLayout() {
     <AuthProvider>
       <QueryClientProvider client={queryClient}>
         <PrefsProvider>
-          <StatusBar style="auto" />
+          <StatusBar style="light" />
           <RootNavigator />
         </PrefsProvider>
       </QueryClientProvider>

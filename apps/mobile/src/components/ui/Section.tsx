@@ -15,7 +15,7 @@ export function Section({ title, right, footer, children, plain = false }: Props
           {right}
         </View>
       )}
-      {plain ? children : <View style={[styles.block, { backgroundColor: c.card }]}>{children}</View>}
+      {plain ? children : <View style={[styles.block, { backgroundColor: c.card, borderColor: c.border }]}>{children}</View>}
       {footer && <Text style={[t.caption, styles.footer, { color: c.muted }]}>{footer}</Text>}
     </View>
   );
@@ -35,7 +35,7 @@ export function Row({ label, value, last = false, children }: PropsWithChildren<
 const styles = StyleSheet.create({
   root: { gap: space.sm },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space.xs },
-  block: { borderRadius: radius.lg, overflow: 'hidden' },
+  block: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   footer: { paddingHorizontal: space.xs },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, minHeight: 48, paddingHorizontal: space.lg, paddingVertical: space.sm },
 });

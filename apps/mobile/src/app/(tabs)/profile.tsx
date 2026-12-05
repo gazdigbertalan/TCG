@@ -26,8 +26,8 @@ export default function ProfileScreen() {
     <View style={[styles.flex, { backgroundColor: c.bg }]}>
       <LargeHeader title="Profile" />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.account, { backgroundColor: c.card }]}>
-          <View style={[styles.avatar, { backgroundColor: c.accent }]}>
+        <View style={[styles.account, { backgroundColor: c.card, borderColor: c.border }]}>
+          <View style={[styles.avatar, { backgroundColor: c.brass }]}>
             <Text style={styles.avatarText}>{(email || '?').slice(0, 1).toUpperCase()}</Text>
           </View>
           <View style={styles.flex}>
@@ -37,12 +37,12 @@ export default function ProfileScreen() {
         </View>
 
         {plan === 'free' && (
-          <View style={[styles.pro, { backgroundColor: c.text }]}>
+          <View style={[styles.pro, { backgroundColor: c.chrome, borderColor: c.brass }]}>
             <View style={styles.proHead}>
-              <Ionicons name="flash" size={18} color={c.accent} />
-              <Text style={[t.headline, { color: c.bg }]}>TCG Radar Pro</Text>
+              <Ionicons name="flash" size={18} color={c.brass} />
+              <Text style={[t.headline, { color: c.onChrome }]}>TCG Radar Pro</Text>
             </View>
-            <Text style={[t.callout, { color: c.bg, opacity: 0.8 }]}>Instant underpriced-slab alerts, unlimited watchlist and graded sold prices. Coming soon.</Text>
+            <Text style={[t.callout, { color: c.chromeMuted }]}>Instant underpriced-slab alerts, unlimited watchlist and graded sold prices. Coming soon.</Text>
           </View>
         )}
 
@@ -64,8 +64,8 @@ export default function ProfileScreen() {
         </Section>
 
         {enabled && (
-          <Pressable onPress={signOut} style={({ pressed }) => [styles.signOut, { backgroundColor: c.card, opacity: pressed ? 0.7 : 1 }]}>
-            <Text style={{ color: c.accent, fontWeight: '700', fontSize: 16 }}>Sign out</Text>
+          <Pressable onPress={signOut} style={({ pressed }) => [styles.signOut, { backgroundColor: c.card, borderColor: c.outline, opacity: pressed ? 0.7 : 1 }]}>
+            <Text style={{ color: c.bad, fontWeight: '700', fontSize: 16 }}>Sign out</Text>
           </Pressable>
         )}
         <Text style={[t.caption, { color: c.muted, textAlign: 'center' }]}>Prices are estimates, not financial advice.</Text>
@@ -77,11 +77,11 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { paddingHorizontal: space.lg, paddingBottom: space.xxl, gap: space.xl },
-  account: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg },
+  account: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth },
   avatar: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#fff', fontSize: 22, fontWeight: '800' },
-  pro: { padding: space.lg, borderRadius: radius.lg, gap: space.sm },
+  avatarText: { color: '#1E1405', fontSize: 22, fontWeight: '800' },
+  pro: { padding: space.lg, borderRadius: radius.lg, gap: space.sm, borderWidth: 1 },
   proHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   chips: { paddingHorizontal: space.lg, paddingBottom: space.md },
-  signOut: { height: 50, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
+  signOut: { height: 50, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
 });

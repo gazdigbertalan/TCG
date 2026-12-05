@@ -12,9 +12,10 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{
       headerShown: false,
-      tabBarActiveTintColor: c.accent,
-      tabBarInactiveTintColor: c.muted,
-      tabBarStyle: { backgroundColor: c.card, borderTopColor: c.border },
+      tabBarActiveTintColor: c.brass,
+      tabBarInactiveTintColor: c.chromeMuted,
+      tabBarStyle: { backgroundColor: c.chrome, borderTopColor: c.chromeBorder },
+      sceneStyle: { backgroundColor: c.bg },
       tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
     }}>
       <Tabs.Screen name="index" options={{ title: 'Search', tabBarIcon: icon('search', 'search-outline') }} />

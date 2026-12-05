@@ -23,9 +23,9 @@ export function Chips<T extends string | number | null>({ options, value, onChan
             key={String(o.value)}
             onPress={() => onChange(o.value)}
             accessibilityState={{ selected: active }}
-            style={({ pressed }) => [styles.chip, { backgroundColor: active ? c.text : c.card, borderColor: active ? c.text : c.border, opacity: pressed ? 0.7 : 1 }]}
+            style={({ pressed }) => [styles.chip, { backgroundColor: active ? c.primary : c.card, borderColor: active ? c.primary : c.outline, opacity: pressed ? 0.7 : 1 }]}
           >
-            <Text style={[styles.text, { color: active ? c.bg : c.text }]}>{o.label}</Text>
+            <Text style={[styles.text, { color: active ? c.onPrimary : c.text }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -36,6 +36,6 @@ export function Chips<T extends string | number | null>({ options, value, onChan
 const styles = StyleSheet.create({
   scroll: { flexGrow: 0, flexShrink: 0 },
   row: { gap: space.sm, paddingVertical: 2 },
-  chip: { paddingHorizontal: 14, height: 34, borderRadius: radius.pill, borderWidth: StyleSheet.hairlineWidth, justifyContent: 'center' },
+  chip: { paddingHorizontal: 14, height: 34, borderRadius: radius.pill, borderWidth: 1, justifyContent: 'center' },
   text: { fontWeight: '600', fontSize: 14 },
 });

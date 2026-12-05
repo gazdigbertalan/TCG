@@ -5,21 +5,21 @@ import { radius, space, useColors } from '../../lib/theme';
 export function SearchBar({ value, onChangeText, ...rest }: TextInputProps & { value: string; onChangeText: (s: string) => void }) {
   const c = useColors();
   return (
-    <View style={[styles.box, { backgroundColor: c.fill }]}>
-      <Ionicons name="search" size={18} color={c.muted} />
+    <View style={[styles.box, { backgroundColor: c.chromeFill, borderColor: c.chromeBorder }]}>
+      <Ionicons name="search" size={18} color={c.chromeMuted} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
-        placeholderTextColor={c.muted}
+        placeholderTextColor={c.chromeMuted}
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"
-        style={[styles.input, { color: c.text }]}
+        style={[styles.input, { color: c.onChrome }]}
         {...rest}
       />
       {value.length > 0 && (
         <Pressable onPress={() => onChangeText('')} hitSlop={10} accessibilityLabel="Clear search">
-          <Ionicons name="close-circle" size={18} color={c.faint} />
+          <Ionicons name="close-circle" size={18} color={c.chromeMuted} />
         </Pressable>
       )}
     </View>
@@ -27,6 +27,6 @@ export function SearchBar({ value, onChangeText, ...rest }: TextInputProps & { v
 }
 
 const styles = StyleSheet.create({
-  box: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 44, borderRadius: radius.md, paddingHorizontal: space.md },
+  box: { flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 46, borderRadius: radius.md, paddingHorizontal: space.md, borderWidth: 1 },
   input: { flex: 1, fontSize: 16, height: '100%', outlineWidth: 0 } as object,
 });

@@ -12,7 +12,7 @@ export function ComingSoon({ icon, title, body, bullets = [] }: {
     <View style={[styles.root, { backgroundColor: c.bg }]}>
       <LargeHeader title={title} />
       <View style={styles.content}>
-        <View style={[styles.card, { backgroundColor: c.card }]}>
+        <View style={[styles.card, { backgroundColor: c.card, borderColor: c.border }]}>
           <View style={[styles.icon, { backgroundColor: c.accentSoft }]}>
             <Ionicons name={icon} size={30} color={c.accent} />
           </View>
@@ -35,7 +35,7 @@ export function ComingSoon({ icon, title, body, bullets = [] }: {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   content: { paddingHorizontal: space.lg },
-  card: { borderRadius: radius.xl, padding: space.xl, alignItems: 'center', gap: space.md },
+  card: { borderRadius: radius.xl, padding: space.xl, alignItems: 'center', gap: space.md, borderWidth: StyleSheet.hairlineWidth },
   icon: { width: 64, height: 64, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   pill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill },
   bullet: { flexDirection: 'row', gap: space.sm, alignSelf: 'stretch', alignItems: 'flex-start' },

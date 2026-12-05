@@ -49,7 +49,7 @@ export function SortToggle({ value, onChange }: { value: ListingFilter; onChange
     <Pressable
       onPress={() => onChange({ ...value, sort: deal ? 'price' : 'deal' })}
       hitSlop={8}
-      style={({ pressed }) => [styles.sort, { backgroundColor: c.fill, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.sort, { backgroundColor: deal ? c.accentSoft : c.card, borderColor: deal ? c.accent : c.outline, opacity: pressed ? 0.7 : 1 }]}
       accessibilityLabel={`Sort: ${deal ? 'best deal' : 'cheapest'} first`}
     >
       <Ionicons name={deal ? 'flame' : 'swap-vertical'} size={14} color={deal ? c.accent : c.text} />
@@ -59,6 +59,6 @@ export function SortToggle({ value, onChange }: { value: ListingFilter; onChange
 }
 
 const styles = StyleSheet.create({
-  sort: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 28, borderRadius: radius.pill },
+  sort: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: radius.pill, borderWidth: 1 },
   sortText: { fontSize: 13, fontWeight: '700' },
 });

@@ -22,8 +22,8 @@ export function CardTile({ card, width }: { card: CardSummary; width: number }) 
           ? <Image source={card.imageUrl.replace('/high.webp', '/low.webp')} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} recyclingKey={card.id} />
           : <Text style={[styles.noArt, { color: c.faint }]}>{card.name}</Text>}
         {card.priceHint && (
-          <View style={[styles.price, { backgroundColor: c.elevated }]}>
-            <Text style={[styles.priceText, { color: c.text }]}>{formatMoney(card.priceHint.value, card.priceHint.currency)}</Text>
+          <View style={[styles.price, { backgroundColor: c.chrome, borderColor: c.brass }]}>
+            <Text style={[styles.priceText, { color: c.onChrome }]}>{formatMoney(card.priceHint.value, card.priceHint.currency)}</Text>
           </View>
         )}
       </View>
@@ -37,7 +37,7 @@ const styles = StyleSheet.create({
   root: { gap: 2 },
   art: { aspectRatio: 0.716, borderRadius: radius.md, overflow: 'hidden', marginBottom: space.sm, justifyContent: 'center' },
   noArt: { textAlign: 'center', padding: space.sm, fontWeight: '700' },
-  price: { position: 'absolute', right: 6, bottom: 6, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
+  price: { position: 'absolute', right: 6, bottom: 6, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, borderWidth: 1 },
   priceText: { fontSize: 12, fontWeight: '800' },
   name: { fontSize: 14, fontWeight: '700' },
   meta: { fontSize: 12 },

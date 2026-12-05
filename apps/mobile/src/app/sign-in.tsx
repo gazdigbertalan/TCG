@@ -41,7 +41,7 @@ export default function SignInScreen() {
   ];
 
   return (
-    <SafeAreaView style={[styles.root, { backgroundColor: c.bg }]}>
+    <SafeAreaView style={[styles.root, { backgroundColor: c.chrome }]}>
       <View style={styles.fan}>
         {FAN.map((uri, i) => (
           <View key={uri} style={[styles.fanCard, shadow(c, 2), { transform: [{ rotate: `${(i - 1) * 12}deg` }, { translateY: i === 1 ? -14 : 6 }], zIndex: i === 1 ? 2 : 1 }]}>
@@ -51,37 +51,38 @@ export default function SignInScreen() {
       </View>
 
       <View style={styles.hero}>
-        <Text style={[styles.logo, { color: c.accent }]}>TCG RADAR</Text>
-        <Text style={[styles.tagline, { color: c.text }]}>Find underpriced graded cards before anyone else.</Text>
+        <Text style={[styles.logo, { color: c.brass }]}>TCG RADAR</Text>
+        <Text style={[styles.tagline, { color: c.onChrome }]}>Find underpriced graded cards before anyone else.</Text>
         {FEATURES.map(([icon, text]) => (
           <View key={text} style={styles.feature}>
-            <Ionicons name={icon} size={18} color={c.accent} />
-            <Text style={[styles.sub, { color: c.muted }]}>{text}</Text>
+            <Ionicons name={icon} size={18} color={c.brass} />
+            <Text style={[styles.sub, { color: c.chromeMuted }]}>{text}</Text>
           </View>
         ))}
       </View>
 
       <View style={styles.actions}>
         {providers.map((p) => {
-          const dark = p.strategy === 'oauth_apple';
+          // Google: light button; Apple: brass. Both stand out on gunmetal in light and dark mode.
+          const brass = p.strategy === 'oauth_apple';
           return (
             <Pressable
               key={p.strategy}
               onPress={() => signIn(p.strategy)}
               disabled={busy !== null}
-              style={({ pressed }) => [styles.button, { backgroundColor: dark ? c.text : c.card, borderColor: c.border, opacity: pressed ? 0.75 : 1 }]}
+              style={({ pressed }) => [styles.button, { backgroundColor: brass ? c.brass : '#FFFFFF', borderColor: brass ? c.brass : '#FFFFFF', opacity: pressed ? 0.75 : 1 }]}
             >
-              {busy === p.strategy ? <ActivityIndicator color={dark ? c.bg : c.text} /> : (
+              {busy === p.strategy ? <ActivityIndicator color={brass ? c.onBrass : '#1A2026'} /> : (
                 <>
-                  <Ionicons name={dark ? 'logo-apple' : 'logo-google'} size={20} color={dark ? c.bg : c.text} />
-                  <Text style={[styles.buttonText, { color: dark ? c.bg : c.text }]}>{p.label}</Text>
+                  <Ionicons name={brass ? 'logo-apple' : 'logo-google'} size={20} color={brass ? c.onBrass : '#1A2026'} />
+                  <Text style={[styles.buttonText, { color: brass ? c.onBrass : '#1A2026' }]}>{p.label}</Text>
                 </>
               )}
             </Pressable>
           );
         })}
-        {error && <Text style={[styles.error, { color: c.accent }]}>{error}</Text>}
-        <Text style={[styles.legal, { color: c.muted }]}>Price estimates only — not financial advice.</Text>
+        {error && <Text style={[styles.error, { color: c.bad }]}>{error}</Text>}
+        <Text style={[styles.legal, { color: c.chromeMuted }]}>Price estimates only — not financial advice.</Text>
       </View>
     </SafeAreaView>
   );
