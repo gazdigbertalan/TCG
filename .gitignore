@@ -11,3 +11,4 @@ android
 out
 next-env.d.ts
 *.tsbuildinfo
+measure-report*.md

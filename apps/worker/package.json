@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc -p .",
     "sync:fx": "tsx src/cli/sync-fx.ts",
-    "user:plan": "tsx src/cli/set-plan.ts"
+    "user:plan": "tsx src/cli/set-plan.ts",
+    "measure": "tsx src/cli/measure.ts"
   },
   "dependencies": {
     "@tcg/core": "workspace:*",
