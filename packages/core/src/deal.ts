@@ -60,11 +60,11 @@ const PRINTINGS: [string, RegExp][] = [
   ['staff', /\bstaff\b/],
   ['prerelease', /\bpre-?release\b/],
   // promos of the same card with a stamp: holiday calendar (snowflake), Pokémon Together, Poké Post, Pokémon Day, Battle Academy
-  ['stamped', /\b(stamp(?:ed)?|league|championships?|holiday calend[ae]r|advent calendar|snowflake|pok[eé]mon together|pok[eé] post|pok[eé]mon day|battle academy)\b/],
-  ['cosmos', /\b(cosmos|costco|mini tins?)\b/],
+  ['stamped', /\b(stamp(?:ed)?|league|championships?|holiday calend[ae]r|advent calendar|snowflake|pok[eé]mon together|pok[eé] post|pok[eé]mon day|battle academy|surprise box)\b/],
+  ['cosmos', /\b(cosmos|kosmos|costco|mini tins?)\b/],
   ['cracked-ice', /\bcracked ice\b/],
   ['jumbo', /\b(jumbo|oversized?)\b/],
-  ['error', /\b(error|misprint|mis-?cut)\b/],
+  ['error', /\b(error|misprint|mis-?cut|additional ink|insufficient ink|holo bleed|crimp)\b/],
   ['reverse', /\b(rev(?:erse)?[ -]?holo(?:foil)?|reverse(?: foil)?|rh)\b/],
 ];
 
@@ -73,8 +73,11 @@ export function printingGroup(title: string, cardName?: string): string {
   // the trainer cards "Poké Ball", "Master Ball" … are not a printing
   let t = title.toLowerCase();
   if (cardName) t = t.split(cardName.toLowerCase()).join(' ');
-  return PRINTINGS.find(([, re]) => re.test(t))?.[0] ?? '';
+  const g = PRINTINGS.find(([, re]) => re.test(t))?.[0] ?? '';
+  // an error copy of a special printing ("Shadowless … ink error") sells as both
+  return g && g !== 'error' && g !== 'reverse' && ERROR.test(t) ? `${g} · error` : g;
 }
+const ERROR = PRINTINGS.find(([g]) => g === 'error')![1];
 
 /**
  * Slab labels that sell apart from the plain grade: BGS Black Label 10, CGC / BGS Pristine 10, and PSA's

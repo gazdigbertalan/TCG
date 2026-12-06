@@ -47,6 +47,8 @@ export function cardQuery(c: Pick<CardRow, 'name' | 'number' | 'setOfficialCount
   const name = c.name.replace(/[δ★☆]/g, ' ').replace(/\s+/g, ' ').trim();
   // Classic Collection reprints: sellers write the original's number, so search by the set's name
   if (c.setName && /classic collection/i.test(c.setName)) return `${name} ${c.setName}`;
+  // lettered cards ("Mew G" of 30th Celebration): sellers write "G/RGB" or the colour, never "G/128"
+  if (c.setName && /^[a-z]$/i.test(c.number)) return `${name} ${c.setName}`;
   const numeric = /^\d+$/.test(c.number);
   if (numeric && c.setOfficialCount) return `${name} ${c.number}/${String(c.setOfficialCount).padStart(c.number.length, '0')}`;
   return `${name} ${c.number}`;
@@ -56,7 +58,7 @@ export function cardQuery(c: Pick<CardRow, 'name' | 'number' | 'setOfficialCount
 export async function loadCandidates(db: Db, name: string, limit = 80): Promise<MatchCandidate[]> {
   const n = normalizeName(name).replace(/[%_]/g, '');
   const r = await db.execute<Record<string, unknown>>(sql`
-    select c.id, c.name, c.number_normalized, s.name as set_name, s.official_count, s.ptcgo_code, s.release_date
+    select c.id, c.name, c.number_normalized, c.rarity, s.name as set_name, s.official_count, s.ptcgo_code, s.release_date
     from card c join card_set s on s.id = c.set_id
     where c.name_normalized like ${'%' + n + '%'} and c.language = 'en'
     order by (c.name_normalized = ${n}) desc, s.release_date desc nulls last
@@ -64,7 +66,7 @@ export async function loadCandidates(db: Db, name: string, limit = 80): Promise<
   return r.rows.map((row) => ({
     id: row.id as string, name: row.name as string, numberNormalized: row.number_normalized as string,
     setName: row.set_name as string, setOfficialCount: (row.official_count as number) ?? null, ptcgoCode: (row.ptcgo_code as string) ?? null,
-    releaseYear: yearOf(row.release_date),
+    releaseYear: yearOf(row.release_date), rarity: (row.rarity as string) ?? null,
   }));
 }
 
@@ -307,7 +309,53 @@ export async function refreshCardListings(db: Db, cfg: ListingsConfig, cardId: s
     const ref = pickReference((await loadReferences(db, [card.id])).get(card.id) ?? [], 'raw');
     if (ref?.currency === 'EUR') rawPriceHintEur = ref.value;
   }
-  return refreshQuery(db, cfg, cardQuery(card), candidates, { ...opts, rawPriceHintEur });
+  const res = await refreshQuery(db, cfg, cardQuery(card), candidates, { ...opts, rawPriceHintEur });
+  // listings stored earlier were matched by older rules: bring them up to date when the search ran again
+  if (res.some((r) => !r.cached)) await rematchStoredListings(db, card, candidates);
+  return res;
+}
+
+/**
+ * Re-run the title rules on a card's stored listings (and on unmatched ones naming it): a search reads at most
+ * ~1 000 results per site, so listings beyond that keep the match the rules of their last sighting gave them.
+ * Grading from eBay's item specifics is not stored, so a title saying nothing keeps the stored grade.
+ */
+export async function rematchStoredListings(db: Db, card: CardRow, candidates: MatchCandidate[]) {
+  const setNames = await loadSetNames(db);
+  const like = `%${card.name.replace(/[%_\\]/g, ' ').trim()}%`;
+  const r = await db.execute<{ id: string; title: string; card_id: string | null; match_confidence: number | null; exclusion: string | null; language: string | null;
+    grader: string | null; grade: string | null; grade_key: string; grade_confidence: number | null; cert_no: string | null }>(sql`
+    select id, title, card_id, match_confidence, exclusion, language, grader, grade, grade_key, grade_confidence, cert_no
+    from ${listing}
+    where demo = false and product_id is null and ended_at is null and last_seen_at > now() - interval '3 days'
+      and (card_id = ${card.id} or (card_id is null and title ilike ${like}))`);
+  const changed: string[][] = [];
+  for (const row of r.rows) {
+    const cls = classifyListing(row.title);
+    const m = matchListing(row.title, candidates, { setNames });
+    const cardId = cls.isSingle && cls.language === 'en' && m.confidence >= MATCH_THRESHOLD ? m.candidate!.id : null;
+    // a stored unmatched listing found by another card's search stays unmatched unless it now lands here
+    if (row.card_id == null && cardId !== card.id) continue;
+    const g = parseGrading(row.title);
+    const keep = g.reason === 'no grading in title' || (row.grade_confidence ?? 0) >= 0.95;
+    const grader = keep ? row.grader : g.grader;
+    const grade = keep ? row.grade : g.grade != null ? String(g.grade) : null;
+    const gradeKey = keep ? row.grade_key : isUnknownGrade(g) ? 'unknown' : g.gradeKey;
+    const gradeConf = keep ? row.grade_confidence : g.confidence;
+    if (cardId === row.card_id && cls.exclusion === row.exclusion && cls.language === row.language && gradeKey === row.grade_key && grader === row.grader) continue;
+    changed.push([row.id, cardId ?? '', String(m.confidence), cls.exclusion ?? '', cls.language, grader ?? '', grade ?? '', gradeKey, String(gradeConf ?? ''), g.certNo ?? row.cert_no ?? '']);
+  }
+  for (let i = 0; i < changed.length; i += 200) {
+    const vals = sql.join(changed.slice(i, i + 200).map((v) => sql`(${sql.join(v.map((x) => sql`${x}`), sql`, `)})`), sql`, `);
+    await db.execute(sql`
+      update ${listing} l set
+        card_id = nullif(v.card_id, '')::uuid, match_confidence = v.conf::double precision, exclusion = nullif(v.exclusion, ''),
+        language = v.language, grader = nullif(v.grader, ''), grade = nullif(v.grade, '')::numeric, grade_key = v.grade_key,
+        grade_confidence = nullif(v.gconf, '')::double precision, cert_no = nullif(v.cert, '')
+      from (values ${vals}) as v(id, card_id, conf, exclusion, language, grader, grade, grade_key, gconf, cert)
+      where l.id = v.id::uuid`);
+  }
+  return changed.length;
 }
 
 // ───────────────────────── reading ─────────────────────────

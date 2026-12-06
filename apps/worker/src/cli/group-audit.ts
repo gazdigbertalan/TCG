@@ -97,7 +97,8 @@ try {
           const flags = [
             med != null && p != null && list.length >= 3 && (p < med / 2 || p > med * 2) ? '⚠' : '',
             SUSPICIOUS.test(v.title) ? '🔎' : '',
-            new RegExp(`(^|[^0-9])0*${c.number.replace(/^0+/, '')}([^0-9]|$)`).test(v.title) ? '' : '#',
+            // Classic Collection and lettered cards are not written with their own number
+            /classic collection/i.test(c.set_name) || /^[a-z]$/i.test(c.number) || new RegExp(`(^|[^0-9])0*${c.number.replace(/^0+/, '')}([^0-9]|$)`).test(v.title) ? '' : '#',
           ].filter(Boolean).join('');
           if (flags) flagged++;
           out.push(`- ${eur(p)} ${flags} ${md(v.title).slice(0, 110)}${v.deal ? ` → ${v.deal.diffPct > 0 ? '+' : ''}${v.deal.diffPct}%` : ''}`);

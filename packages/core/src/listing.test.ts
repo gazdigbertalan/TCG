@@ -259,3 +259,115 @@ describe('grouping audit 2026-12-06 (live eBay titles)', () => {
     expect(id('#1 2025 Pokemon PFL En Special Illustration Rare #125 Mega Charizard Ex PSA 10')).toBe('pfl-125');
   });
 });
+
+describe('grouping audit 2026-12-06 17:48 (live eBay titles)', () => {
+  it.each([
+    ['Pokemon Cards Celebrations Singles - Classic Collection - You Choose - Charizard', 'pick_your_card'],
+    ['2021 Pokemon Celebrations Classic Kollektion - Wählen Sie Ihre Karte! Holo V VMAX', 'pick_your_card'],
+    ['/102 BASE SET WOTC ~ NON HOLOS ~ EINZELKARTEN SELBER AUSSUCHEN ~ Pokemon Karten', 'pick_your_card'],
+    ['Pokémon Celebrations 25th Anniversary Set Cards! Holo Full Art Charizard Card NM', 'pick_your_card'],
+    ['Charizard 120hp Gold Pokemon Card 4/102', 'fake'],
+    ['Pokemon Charizard 4/102 Solid MetalPTrading Card - Gold - 1st Edition PokémonPok', 'fake'],
+    ['Lugia V Alternative 186/195 Silbersturm - Vitrine', 'accessory'],
+    ['#290 MEGA DRAGONITE EX SIR & #271 MEGA DRAGONITE EX MAR PSA 10 SEQUENTIAL SET', 'lot'],
+    ['Charzard EX 151 Full Art 199/165 Ultra Rare Sir 1-100! *Read!!!', 'lot'],
+    ['POKEMON TCG EXTENDED ART CASE CHARIZARD HOLO RARE 11/108 XY - Evolutions EVO CCG', 'accessory'],
+    ['Pokemon TCG Extended Art Case Karte Umbreon VMAX SR 215/203 SWSH07 Evolving Skies', 'accessory'],
+    ['2016 POKEMON XY # 11 CHARIZARD - HOLO PSA 9 MINT # 55945076 EVOLUTIONS', null],
+    ['Mega Charizard Y ex PSA 10 - 294/217 - Gold Hyper Rare - Ascended Heroes', null],
+  ])('%s → %s', (title, exclusion) => {
+    expect(classifyListing(title).exclusion).toBe(exclusion);
+  });
+
+  it.each([
+    ['Lugia 9/111 Neo Genesis Rare Cosmo Holo Foil Italiana 2001 wotc vintage exc 151', 'it'],
+    ['Umbreon VMAX 215/203 España Ilus KEIICHIRO ITO 2021 PS 310', 'es'],
+    ['🇫🇷 Lugia 9/111 Holo Neo Genesis Vintage Pokémon Karte 2001 GRADED 8 PSA', 'fr'],
+    ['PIKACHU REVERSE - POKEMON 025/165 EV3.5 SCARLET AND PURPLE MEW 151 NEW FR', 'fr'],
+    ['Pokemon Card PIKACHU 025/165 REVERSE EV3.5 MEW 151 FR NEW', 'fr'],
+    ['Pikachu C 025/165 REVERSE HOLO Pokemon Card 151 SV2aJapanese MB SWDI Gem Mint 10', 'ja'],
+    ['Pokemon 151 Pikachu Masterball Reverse Holo 025/165', 'ja'],
+    ['Pikachu (Poke Ball Pattern)-025/165-SV2a: Pokemon Card 151-NM-Common', 'ja'],
+    ['Pikachu EX 276/217 SAR - ASC Heroischer Aufstieg - AiGrading 9,5 MINT+', 'de'],
+    ['CGC 10 Pokemon TCG Mega Dragoran EX 2026 SIR 290/217', 'de'],
+    ['Pokemon Umbreon VMAX 215/203 Ätherische Evolutions GRAAD 8.5 2021 Karte', 'it'],
+    // English stays English
+    ['🇬🇧 4/102 Charizard, 1999 Base Set. PSA 5 Graded Card. Vintage Pokemon', 'en'],
+    ['PIKACHU REVERSE - POKÉMON 025/165 EV3.5 SCARLET AND VIOLET MEW 151 NEW EN', 'en'],
+    ['Eevee (Poke Ball Pattern) 074/131 Holo Common Prismatic Evolutions Pokemon NM', 'en'],
+    ['Charizard 4/102 Base Set Holo PSA 4 Vintage Grail Rare', 'en'],
+  ])('language of %s → %s', (title, lang) => {
+    expect(classifyListing(title).language).toBe(lang);
+  });
+
+  const R = (id: string, name: string, num: string, setName: string, total: number | null, releaseYear: number, ptcgoCode?: string, rarity?: string): MatchCandidate =>
+    ({ id, name, numberNormalized: num, setName, setOfficialCount: total, releaseYear, ptcgoCode, rarity });
+  const cands = [
+    R('base1-4', 'Charizard', '4', 'Base Set', 102, 1999),
+    R('base1-2', 'Blastoise', '2', 'Base Set', 102, 1999),
+    R('base4-4', 'Charizard', '4', 'Base Set 2', 130, 2000),
+    R('base4-2', 'Blastoise', '2', 'Base Set 2', 130, 2000),
+    R('cel25cc-CC002', 'Charizard', 'cc2', 'Celebrations Classic Collection', 25, 2021),
+    R('evo-11', 'Charizard', '11', 'Evolutions', 108, 2016),
+    R('evo-12', 'Charizard-EX', '12', 'Evolutions', 108, 2016),
+    R('sit-186', 'Lugia V', '186', 'Silver Tempest', 195, 2022, 'SIT', 'Ultra Rare'),
+    R('sit-138', 'Lugia V', '138', 'Silver Tempest', 195, 2022, 'SIT', 'Ultra Rare'),
+    R('mew-199', 'Charizard ex', '199', '151', 165, 2023, 'MEW', 'Special Illustration Rare'),
+    R('mew-183', 'Charizard ex', '183', '151', 165, 2023, 'MEW', 'Ultra Rare'),
+    R('mew-6', 'Charizard ex', '6', '151', 165, 2023, 'MEW', 'Double Rare'),
+    R('pfl-125', 'Mega Charizard X ex', '125', 'Phantasmal Flames', 94, 2025, 'PFL', 'Special Illustration Rare'),
+    R('pfl-13', 'Mega Charizard X ex', '13', 'Phantasmal Flames', 94, 2025, 'PFL', 'Double Rare'),
+    R('asc-294', 'Mega Charizard Y ex', '294', 'Ascended Heroes', 217, 2026, 'ASC', 'Mega Hyper Rare'),
+    R('asc-290', 'Mega Dragonite ex', '290', 'Ascended Heroes', 217, 2026, 'ASC', 'Special Illustration Rare'),
+    R('asc-150', 'Mega Dragonite ex', '150', 'Ascended Heroes', 217, 2026, 'ASC', 'Double Rare'),
+    R('30c-g', 'Mew', 'g', '30th Celebration', 128, 2026),
+    R('30c-r', 'Mew', 'r', '30th Celebration', 128, 2026),
+    R('30c-b', 'Mew', 'b', '30th Celebration', 128, 2026),
+  ];
+  const setNames = titleSetNames(cands.map((c) => c.setName));
+  const id = (t: string) => {
+    const r = matchListing(t, cands, { setNames });
+    return r.confidence >= 0.7 ? r.candidate?.id ?? null : null;
+  };
+
+  it('tells Base Set from Base Set 2 on slab labels', () => {
+    expect(id('2000 POKEMON BASE SET 2 #4 CHARIZARD HOLO PSA 7')).toBe('base4-4');
+    expect(id('2000 POKEMON GAME CHARIZARD-HOLO BASE II PSA 6')).toBe('base4-4');
+    expect(id('2000 Charizard Base Set 2 Pokemon PSA 7 NM Holo Rare WOTC')).toBe('base4-4');
+    expect(id('1999 POKEMON GAME #4 CHARIZARD-HOLO SHADOWLESS PSA 6 EX-MT')).toBe('base1-4');
+    expect(id('147366242 Charizard 1999 Pokemon Unlimited #4 Rare Holo PSA 3')).toBe('base1-4');
+    expect(id('1999 Pokemon Base Unlimited Blastoise Holo #2 BGS 8 NM-MT WOTC Vintage Low Pop')).toBe('base1-2');
+    expect(id('2000 Pokémon Game Base Set II Charizard-Holo #4 CGC 6.5 EX-NM+')).toBe('base4-4');
+    expect(id('Pokemon Blastoise 2/102 Holo No Stage Error Base Set')).toBe('base1-2');
+  });
+
+  it('reads bare numbers and rarities next to the set name', () => {
+    expect(id('2022 Pokemon Sword & Shield Silver Tempest 186 Lugia V PSA 5 160568902')).toBe('sit-186');
+    expect(id('Lugia V 186 Ultra Rare Holo Silver Tempest SGC 9.5 Mint+LOW POP')).toBe('sit-186');
+    expect(id('2023 Pokemon MEW EN Special Illustration Rare 199 Charizard EX 151')).toBe('mew-199');
+    expect(id('2023 Pokemon Scarlet & Violet 151 Charizard EX Special Illustration Rare PSA 9')).toBe('mew-199');
+    expect(id('2026 POKEMON ASCENDED HEROES SPECIAL ILLUSTRATION RARE MEGA DRAGONITE EX PSA 10')).toBe('asc-290');
+    expect(id('2026 POKEMON ASC EN-ASCENDED HEROES MEGA HYPER RARE MEGA CHARIZARD Y EX PSA 10')).toBe('asc-294');
+    expect(id('2025 POKEMON PHANTASMAL FLAMES SPECIAL ILLUSTRATION MEGA CHARIZARD X EX PSA 10')).toBe('pfl-125');
+    expect(id('2016 POKEMON XY # 11 CHARIZARD - HOLO PSA 9 MINT # 55945076 EVOLUTIONS')).toBe('evo-11');
+    expect(id('(GREEN FLAME ERROR) 2016 POKEMON XY CHARIZARD - HOLO EVOLUTIONS PSA 8 (RARE)')).toBe('evo-11');
+    // not enough: same name twice in the set, nothing telling them apart
+    expect(id('2022 POKEMON SILVER TEMPEST ALTERNATE ART LUGIA V BGS 9.5')).toBeNull();
+    expect(id('Lugia V Silver Tempest PSA 10')).toBeNull();
+  });
+
+  it('keeps other cards off', () => {
+    expect(id('Misprint Pokémon TCG Mega Charizard X EX 294/217 Full Art Holo 360')).toBeNull();
+    expect(id('Fire Energy (#11 Charizard Stamped) Promo Battle Academy Pokemon Near Mint')).toBeNull();
+    expect(id('Charizard 120hp Gold Pokemon Card 4/102')).toBeNull();
+    expect(id('Charizard 4/102 Gold Rare Pokémon Card – Near Mint – 25th Anniversary Collectors')).toBeNull();
+    expect(id('Pokemon Mega Charizard Y ex 294/217 Gold Mega Hyper Rare Ascended Heroes MHR')).toBe('asc-294');
+    expect(id('2014 Pokemon XY Flashfire #11 Charizard EX PSA 9')).toBeNull();
+  });
+
+  it('reads lettered numbers ("Mew B/RGB")', () => {
+    expect(id('Mew B/RGB Blue 30th Celebration PSA 10')).toBe('30c-b');
+    expect(id('Pokemon Mew G/RGB 30th Celebration Holo NM')).toBe('30c-g');
+    expect(id('Mew Red 30th Celebration Pokemon Card')).toBe('30c-r');
+  });
+});

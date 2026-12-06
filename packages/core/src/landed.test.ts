@@ -138,3 +138,15 @@ describe('printing groups from the 2026-12-06 grouping audit', () => {
     expect(printingGroup(title)).toBe(group);
   });
 });
+
+describe('printing groups (audit 2026-12-06 17:48)', () => {
+  it.each([
+    ['Blastoise shadowless Faded 2/102 Holo - Insufficient INK error', 'shadowless · error'],
+    ['1999 Pokemon Base Set Venusaur Additional Ink Holo Rare #15 CGC 8', 'error'],
+    ['Pokémon Pikachu Scarlet & Violet 151 Promo Kosmos Reverse Holo BGS 9,5 025/165', 'cosmos'],
+    ['Eevee ex #075/131 Ultra Rare · Prismatic Evolutions Stamp · Surprise Box 2025', 'stamped'],
+    ['EEVEE #075 SURPRISE BOX EXCLUSIVE PROMO 2025 PRISMATIC PSA 9 (97)', 'stamped'],
+  ])('%s → %s', (title, group) => {
+    expect(printingGroup(title)).toBe(group);
+  });
+});

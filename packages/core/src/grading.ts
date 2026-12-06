@@ -33,6 +33,8 @@ const GRADER_ALIASES: [RegExp, Grader][] = [
   [/\bACE\b(?= *(GRADED|GRADING|\d|GEM|MINT|SLAB))/, 'ACE'],
 ];
 const GRADER_TOKEN = '(PSA|BGS|BECKETT|CGC|SGC|TAG|ACE)';
+/** Words slab labels and sellers put between the grader and the grade. */
+const QUALITY = 'GEM ?(?:MINT|MT)|MINT|MT|PRISTINE|BLACK ?LABEL|BLUE ?LABEL|GRADED|GRADE|NM[-/ ]?(?:MT|MINT)|NEAR MINT|NM|EX[-/ ]?(?:MT|NM)|EXCELLENT|EX|VG[-/ ]?EX|VERY GOOD|VG|GOOD|GD|POOR|PR|FAIR|FR|AUTHENTIC';
 
 /** Phrases that mention a grader but describe an UNGRADED card. */
 const RAW_PHRASES: RegExp[] = [
@@ -86,7 +88,8 @@ function result(grader: Grader | null, grade: number | null, certNo: string | nu
  *   "Charizard Holo PSA 10 READY!! Pack fresh"   → raw (grading bait)
  */
 export function parseGrading(title: string, aspects: GradingAspects = {}): GradingResult {
-  const t = ` ${title.toUpperCase().replace(/[|,;()[\]{}!*~]+/g, ' ').replace(/\s+/g, ' ')} `;
+  // "BGS 9,5" is 9.5: keep decimal commas before commas turn into spaces
+  const t = ` ${title.toUpperCase().replace(/(\d),(\d)/g, '$1.$2').replace(/[|,;()[\]{}!*~]+/g, ' ').replace(/\s+/g, ' ')} `;
 
   const certMatch = t.match(/\bCERT(?:IFICATION)?(?: ?(?:NO|NUMBER|#))?[ :#.]*(\d{7,10})\b/);
   const certNo = aspects.cert?.trim() || certMatch?.[1] || null;
@@ -98,6 +101,10 @@ export function parseGrading(title: string, aspects: GradingAspects = {}): Gradi
   const ag = aspectGrader(aspects.grader);
   const agNum = aspects.grade != null ? Number(String(aspects.grade).replace(',', '.').match(/\d{1,2}(\.\d)?/)?.[0]) : NaN;
   if (ag && validGrade(ag, agNum)) return result(ag, agNum, certNo, 0.99, 'item specifics', label);
+  // "PSA Authenticated", "BGS Authentic Altered": slabbed without a number grade
+  if (/\b(PSA|BGS|BECKETT|CGC|SGC)\b.*\bAUTHENTI(C|CATED)\b|\bAUTHENTIC ALTERED\b/.test(t) && !/\b(PSA|BGS|CGC|SGC) ?\d/.test(t)) {
+    return result(aspectGrader(t.match(/\b(PSA|BGS|BECKETT|CGC|SGC)\b/)?.[1]) ?? null, null, certNo, 0.3, 'graded but grade unknown');
+  }
   if (aspects.conditionId === '4000' && !ag) return result(null, null, null, 0.95, 'condition: ungraded');
 
   // 2) Title: grading bait ("PSA 10 ready", "not graded") means raw.
@@ -105,12 +112,15 @@ export function parseGrading(title: string, aspects: GradingAspects = {}): Gradi
 
   // Grader immediately followed by an optional quality word then a number:
   // "PSA 10", "PSA10", "PSA GEM MT 10", "BGS 9.5", "CGC PRISTINE 10", "BECKETT BLACK LABEL 10", "PSA: 9"
-  const gradeRe = new RegExp(`\\b${GRADER_TOKEN}[ :#-]*(?:GEM ?(?:MINT|MT)|MINT|MT|PRISTINE|BLACK ?LABEL|GRADED|GRADE)?[ :#-]*(\\d{1,2}(?:[.,]\\d)?)(?![\\d/])`, 'g');
+  // also the label's words between grader and number: "PSA NM 7", "CGC EX/NM 6.5", "CGC Excellent+ 5.5", "PSA VG-EX 4"
+  const gradeRe = new RegExp(`\\b${GRADER_TOKEN}[ :#-]*(?:(?:${QUALITY})\\+?[ :#-]*){0,2}(\\d{1,2}(?:[.,]\\d)?)(?![\\d/])`, 'g');
   // Reverse order: "GEM MINT 10 PSA", "10 PSA"
   const reverseRe = new RegExp(`(?:^|\\s)(\\d{1,2}(?:[.,]\\d)?) ?(?:GEM ?(?:MINT|MT)|MINT|PRISTINE)? ?${GRADER_TOKEN}\\b`, 'g');
 
   const found = new Map<string, { grader: Grader; grade: number }>();
   for (const m of t.matchAll(gradeRe)) {
+    // "BGS 8.5 strong, near BGS 9": the second is a comparison, not this slab
+    if (/\b(NEAR|ALMOST|LIKE|CLOSE TO|EQUIVALENT|EQUALS?|=|VS\.?|NOT)\s*$/.test(t.slice(0, m.index!))) continue;
     const g = aspectGrader(m[1]!);
     const n = Number(m[2]!.replace(',', '.'));
     if (g && validGrade(g, n)) found.set(`${g}:${n}`, { grader: g, grade: n });
@@ -150,4 +160,5 @@ export function parseGrading(title: string, aspects: GradingAspects = {}): Gradi
 }
 
 /** Graded but grade unknown: the listing is not raw, yet has no grade key; callers should not treat it as raw. */
-export const isUnknownGrade = (r: GradingResult) => r.grade == null && (r.grader != null || r.reason === 'graded but grade unknown');
+export const isUnknownGrade = (r: GradingResult) => r.grade == null
+  && (r.grader != null || r.reason === 'graded but grade unknown' || r.reason.startsWith('multiple grades'));

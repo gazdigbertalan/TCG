@@ -134,3 +134,26 @@ describe('smaller graders: graded, never raw', () => {
     expect(isUnknownGrade(parseGrading('Charizard 4/102 Grade 9 candidate'))).toBe(false);
   });
 });
+
+describe('label words between grader and grade (audit 2026-12-06 17:48)', () => {
+  it.each([
+    ['Blastoise 1999 Base Set #2/102 - CGC NM 6.5 Half Swirl Fart Orb', 'CGC:6.5'],
+    ['Blastoise (CGC EXCELLENT 5) - Holo Unlimited Pokemon Base Set 1999 #2/102 - [R]', 'CGC:5'],
+    ['1999 Pokemon Blastoise Base Set Unlimited 2/102 Holo CGC EX/NM 6.5', 'CGC:6.5'],
+    ['1999 PSA VG 3 - Pokemon Base Set 15/102 Venusaur Holo Card #63514B', 'PSA:3'],
+    ['Charizard 004/130 Base Set 2 Holo PSA VG-EX 4', 'PSA:4'],
+    ['Charizard Pokemon 2000 Base Set 2-4/130 Holo CGC Excellent+ 5.5!!', 'CGC:5.5'],
+    ['2023 PSA NM 7 - Pokemon MEW 151 199/165 Charizard ex SIR Card #64431B', 'PSA:7'],
+    ['Pokemon TCG Charizard Evolutions 11/108 Holo Rare 2016 CGC Blue Label 8.5 EN', 'CGC:8.5'],
+    ['Pokémon Pikachu Scarlet & Violet 151 Promo Kosmos Reverse Holo BGS 9,5 025/165', 'BGS:9.5'],
+    ['Charizard Holo Holo Base Set 4/102 CGC 6,5', 'CGC:6.5'],
+    ['Pokemon Lugia Neo Genesis 1st Edition Holo 9/111 ENG BGS 8.5 Strong Near BGS 9', 'BGS:8.5'],
+  ])('%s → %s', (title, key) => {
+    expect(parseGrading(title).gradeKey).toBe(key);
+  });
+
+  it('a PSA "authenticated" slab is graded without a grade, even listed as ungraded', () => {
+    const g = parseGrading('Charizard 004/130 Base Set 2 Holo PSA Authenticated and Certified NO GRADE POOR', { conditionId: '4000' });
+    expect(isUnknownGrade(g)).toBe(true);
+  });
+});
