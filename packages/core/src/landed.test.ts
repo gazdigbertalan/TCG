@@ -92,7 +92,7 @@ describe('home currency and plain money', () => {
   });
 });
 
-import { titlePrinting } from './deal.js';
+import { printingGroup, titlePrinting } from './deal.js';
 describe('titlePrinting', () => {
   it('finds reverse holos and special printings', () => {
     expect(titlePrinting('Eevee 074/131 Reverse Holo Prismatic Evolutions NM')).toBe('reverse');
@@ -100,6 +100,14 @@ describe('titlePrinting', () => {
     expect(titlePrinting('Eevee 074/131 Poke Ball Reverse Holo')).toBe('special');
     expect(titlePrinting('Pikachu 025/165 Pokemon 151 stamped promo')).toBe('special');
     expect(titlePrinting('Eevee 133/165 Pokemon 151 Near Mint')).toBeNull();
+  });
+  it('groups listings by printing', () => {
+    expect(printingGroup('1999 Pokemon Base Set 1st Edition Charizard 4/102 PSA 9')).toBe('1st-edition');
+    expect(printingGroup('Charizard 4/102 Shadowless Holo PSA 8')).toBe('shadowless');
+    expect(printingGroup('Charizard 4/102 Base Set Unlimited PSA 9')).toBe('');
+    expect(printingGroup('Eevee 074/131 Master Ball Prismatic PSA 10')).toBe('master-ball');
+    expect(printingGroup('Eevee 074/131 Pokeball Pattern')).toBe('poke-ball');
+    expect(printingGroup('Pikachu 025/165 reverse holo')).toBe('reverse');
   });
   it('does not take the trainer card "Master Ball" for a printing', () => {
     expect(titlePrinting('Master Ball 153/165 Pokemon 151 NM', 'Master Ball')).toBeNull();

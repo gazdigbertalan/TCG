@@ -42,20 +42,40 @@ export function rawCondition(title: string): RawCondition {
 
 /**
  * Printing the title names. Cardmarket prices the main printing and the reverse holo; special printings
- * (Poké Ball / Master Ball patterns, stamped, staff, prerelease, cosmos holo …) are separate products
- * priced far apart, so a listing of one must not be rated against the plain card.
+ * (Poké Ball / Master Ball patterns, stamped, staff, prerelease, cosmos holo, 1st Edition, Shadowless …) sell
+ * far apart from the plain card, so listings are grouped by printing and only compared within their group.
  */
 export type TitlePrinting = 'reverse' | 'special' | null;
 
-const SPECIAL_PRINTING = /\b(master ?ball|pok[eé] ?ball|love ?ball|quick ?ball|dusk ?ball|friend ?ball|energy symbol pattern|stamp(?:ed)?|staff|pre-?release|cosmos|cracked ice|league|championship|world ?championships?|jumbo|oversized?|error|misprint|mis-?cut|1st ed(?:ition)?|first edition|shadowless)\b/i;
-const REVERSE_PRINTING = /\b(rev(?:erse)?[ -]?holo(?:foil)?|reverse(?: foil)?|rh)\b/i;
+// [group, pattern]; the first that matches names the group
+const PRINTINGS: [string, RegExp][] = [
+  ['1st-edition', /\b(1st ed(?:ition)?|first edition|1st ed\.)/],
+  ['shadowless', /\bshadowless\b/],
+  ['master-ball', /\bmaster ?ball\b/],
+  ['poke-ball', /\bpok[eé] ?ball\b/],
+  ['love-ball', /\blove ?ball\b/], ['quick-ball', /\bquick ?ball\b/], ['dusk-ball', /\bdusk ?ball\b/], ['friend-ball', /\bfriend ?ball\b/],
+  ['energy-pattern', /\benergy symbol pattern\b/],
+  ['staff', /\bstaff\b/],
+  ['prerelease', /\bpre-?release\b/],
+  ['stamped', /\b(stamp(?:ed)?|league|championships?)\b/],
+  ['cosmos', /\bcosmos\b/],
+  ['cracked-ice', /\bcracked ice\b/],
+  ['jumbo', /\b(jumbo|oversized?)\b/],
+  ['error', /\b(error|misprint|mis-?cut)\b/],
+  ['reverse', /\b(rev(?:erse)?[ -]?holo(?:foil)?|reverse(?: foil)?|rh)\b/],
+];
+
+/** Printing group of a listing: '' for the plain card, else e.g. '1st-edition', 'master-ball', 'reverse'. */
+export function printingGroup(title: string, cardName?: string): string {
+  // the trainer cards "Poké Ball", "Master Ball" … are not a printing
+  let t = title.toLowerCase();
+  if (cardName) t = t.split(cardName.toLowerCase()).join(' ');
+  return PRINTINGS.find(([, re]) => re.test(t))?.[0] ?? '';
+}
 
 export function titlePrinting(title: string, cardName?: string): TitlePrinting {
-  // the trainer cards "Poké Ball", "Master Ball" … are not a printing
-  const t = cardName ? title.toLowerCase().split(cardName.toLowerCase()).join(' ') : title;
-  if (SPECIAL_PRINTING.test(t)) return 'special';
-  if (REVERSE_PRINTING.test(t)) return 'reverse';
-  return null;
+  const g = printingGroup(title, cardName);
+  return g === '' ? null : g === 'reverse' ? 'reverse' : 'special';
 }
 
 /** Below this a raw card's price is mostly postage and handling: percentages against the market say nothing. */

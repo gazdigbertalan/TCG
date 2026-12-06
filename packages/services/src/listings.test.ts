@@ -61,6 +61,7 @@ describe('cardQuery', () => {
     expect(cardQuery({ name: 'Pikachu', number: '025', setOfficialCount: 165 })).toBe('Pikachu 025/165');
     expect(cardQuery({ name: 'Umbreon VMAX', number: 'TG23', setOfficialCount: 30 })).toBe('Umbreon VMAX TG23');
     expect(cardQuery({ name: 'Charizard δ', number: '4', setOfficialCount: 100 })).toBe('Charizard 4/100');
+    expect(cardQuery({ name: 'Charizard', number: 'CC002', setOfficialCount: 25, setName: 'Celebrations Classic Collection' })).toBe('Charizard Celebrations Classic Collection');
   });
 });
 

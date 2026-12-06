@@ -82,12 +82,26 @@ describe('matchListing', () => {
     expect(matchListing('Blastoise 2/102 Base Set', charizards).candidate).toBeNull();
   });
 
-  it('never takes a Celebrations Classic Collection reprint for the Base Set original', () => {
+  it('puts Classic Collection reprints on the reprint card, never on the original', () => {
+    const withReprints = [
+      ...charizards,
+      C('cel25cc-CC002', 'Charizard', 'cc2', 'Celebrations Classic Collection', 25),
+      C('30th-c-001', 'Charizard', '1', '30th Classic Collection', 30),
+    ];
     for (const t of [
       'Pokemon Charizard Celebrations Classic Coll.-Base Set Holo #4 PSA 9',
       'PSA 9 Charizard 4/102 Pokemon Celebrations Classic Collection Holo',
-      'Charizard 4/102 Base Set 25th Anniversary reprint PSA 10',
-    ]) expect(matchListing(t, charizards).candidate?.id).not.toBe('base1-4');
+      'Charizard 4/102 Base Set Celebrations 25th Anniversary PSA 10',
+    ]) {
+      const r = matchListing(t, withReprints);
+      expect(r.candidate?.id).toBe('cel25cc-CC002');
+      expect(r.confidence).toBeGreaterThanOrEqual(0.85);
+    }
+    expect(matchListing('Charizard 4/102 30th Classic Collection PSA 10', withReprints).candidate?.id).toBe('30th-c-001');
+    // the original stays the original
+    expect(matchListing('1999 Pokemon Base Set Charizard 4/102 Holo PSA 9', withReprints).candidate?.id).toBe('base1-4');
+    // the catalog may lack the reprint: then no match rather than the original
+    expect(matchListing('PSA 9 Charizard 4/102 Celebrations Classic Collection', charizards).candidate?.id).not.toBe('base1-4');
   });
 });
 

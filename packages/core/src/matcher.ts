@@ -42,10 +42,21 @@ const tokenize = (s: string) => normalizeName(s).replace(/[^a-z0-9δ'\s-]/g, ' '
 
 /** Mechanic suffixes that make a different card of the same Pokémon. */
 /**
- * Reprints that copy an older card's number: Celebrations' Classic Collection reprints Base Set Charizard as
- * "4/102". A title naming one is never the original printing.
+ * Classic Collection reprints (Celebrations 2021, 30th 2026) carry the original card's number: the Celebrations
+ * Charizard says "4/102" like Base Set's. A title naming the reprint belongs to the reprint set's card, never to the
+ * original; a title that does not name it is not the reprint.
  */
-const REPRINT = /\b(celebrations?|classic collection|25th anniversary|25 anniversary)\b/;
+const CLASSIC = /\bclassic coll(?:ection)?\b/;
+const isReprintSet = (setName: string) => setName.includes('classic collection');
+/** how surely the title names this reprint set: 'specific' (its anniversary is named), 'generic', or null */
+function reprintFit(setName: string, title: string): 'specific' | 'generic' | null {
+  const year = setName.includes('30th') ? /\b30th\b/ : /\b(celebrations?|25th)\b/;
+  if (year.test(title) && (CLASSIC.test(title) || !setName.includes('30th'))) return 'specific';
+  return CLASSIC.test(title) ? 'generic' : null;
+}
+/** a title naming a reprint or an anniversary set: the plain original printing is not meant */
+const namesReprint = (title: string) => CLASSIC.test(title) || /\b(celebrations?|25th anniversary)\b/.test(title);
+const ANNIVERSARY_SET = /celebration|mcdonald/;
 
 const VARIANT_SUFFIX = new Set(['v', 'vmax', 'vstar', 'gx', 'ex', 'break', 'lv', 'prime', 'legend']);
 
@@ -93,6 +104,16 @@ export function matchListing(title: string, candidates: MatchCandidate[], opts: 
     else if (present / nameTokens.length >= 0.5) { score += 0.2; why.push('partial-name'); }
     else return { c, score: 0, why: 'name missing' };
 
+    const setName = normalizeName(c.setName);
+    if (isReprintSet(setName)) {
+      // its own numbers ("CC002") are not printed the way sellers write them: the set name decides
+      const fit = reprintFit(setName, titleNorm);
+      if (!fit) return { c, score: 0, why: 'not the reprint' };
+      score += fit === 'specific' ? 0.5 : 0.3; why.push(`reprint-${fit}`);
+      return { c, score, why: why.join('+') };
+    }
+    if (namesReprint(titleNorm) && !ANNIVERSARY_SET.test(setName)) return { c, score: 0, why: 'reprint' };
+
     const pair = nums.pairs.find((p) => p.number === c.numberNormalized);
     if (pair) {
       score += 0.35; why.push('number');
@@ -112,8 +133,6 @@ export function matchListing(title: string, candidates: MatchCandidate[], opts: 
     const after = tokenAfterName(titleList, nameTokens);
     if (after && VARIANT_SUFFIX.has(after) && !nameTokens.includes(after)) { score -= 0.5; why.push(`variant-${after}`); }
 
-    const setName = normalizeName(c.setName);
-    if (REPRINT.test(titleNorm) && !REPRINT.test(setName)) return { c, score: 0, why: 'reprint' };
     const ownSet = setName.length > 2 && titleNorm.includes(setName);
     if (ownSet) { score += 0.15; why.push('set-name'); }
     else if (otherSets.some((n) => n !== setName && !setName.includes(n) && titleNorm.includes(n))) { score -= 0.3; why.push('other-set'); }

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   classifyListing, convert, isUnknownGrade, roundMoney, type FxRates, matchListing, normalizeName, titleSetNames, parseGrading,
-  type GradingAspects, type MatchCandidate, landedCost, type LandedConfig, type LandedCost, rateDeal, rawCondition, titlePrinting, MIN_RAW_REFERENCE_EUR, type DealLabel,
+  type GradingAspects, type MatchCandidate, landedCost, type LandedConfig, type LandedCost, rateDeal, rawCondition, printingGroup, MIN_RAW_REFERENCE_EUR, type DealLabel,
 } from '@tcg/core';
 import { askMedians, loadReferences, pickReference, type MarketReference } from './reference.js';
 import type { ListingSource, MarketplaceId, RawListing } from '@tcg/connectors';
@@ -38,8 +38,10 @@ export async function loadCard(db: Db, cardId: string): Promise<CardRow | null> 
  * Marketplace keywords for a card. Sellers write "4/102", "025/165" or "TG23/TG30",
  * so name + printed number + set size is the most precise single query.
  */
-export function cardQuery(c: Pick<CardRow, 'name' | 'number' | 'setOfficialCount'>): string {
+export function cardQuery(c: Pick<CardRow, 'name' | 'number' | 'setOfficialCount'> & { setName?: string }): string {
   const name = c.name.replace(/[δ★☆]/g, ' ').replace(/\s+/g, ' ').trim();
+  // Classic Collection reprints: sellers write the original's number, so search by the set's name
+  if (c.setName && /classic collection/i.test(c.setName)) return `${name} ${c.setName}`;
   const numeric = /^\d+$/.test(c.number);
   if (numeric && c.setOfficialCount) return `${name} ${c.number}/${String(c.setOfficialCount).padStart(c.number.length, '0')}`;
   return `${name} ${c.number}`;
@@ -496,9 +498,6 @@ export const AUCTION_DEAL_WINDOW_H = 3;
 export const auctionEndingSoon = (v: Pick<ListingView, 'listingType' | 'endsAt'>, now = Date.now()) =>
   v.listingType === 'auction' && v.endsAt != null && new Date(v.endsAt).getTime() - now <= AUCTION_DEAL_WINDOW_H * 3_600_000;
 
-/** A discount this deep means the listing is almost certainly not the card the reference prices. */
-export const IMPLAUSIBLE_DISCOUNT_PCT = 80;
-
 /** Minimum grade confidence to compare a slab with its grade's market price. */
 const DEAL_MIN_GRADE_CONFIDENCE = 0.8;
 
@@ -514,12 +513,15 @@ export function gapToNext(sorted: number[] | undefined, eur: number): number | n
 async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: string, rates: FxRates) {
   const refs = await loadReferences(db, [...new Set(views.map((v) => v.card.id))].filter((id) => cardIds.includes(id)));
   // asking prices only: a current bid is not an ask, a worn raw card is not a Near Mint ask
+  // listings are compared within their printing: a 1st Edition, a Master Ball pattern or a reverse holo is
+  // priced apart from the plain card, and a median of asks is taken over the same printing only
+  const group = (v: ListingView) => `${v.card.id}#${printingGroup(v.title, v.card.name)}`;
   const askItems = views.filter((v) => v.listingType !== 'auction' && !(v.gradeKey === 'raw' && rawCondition(v.title) === 'worn')).map((v) => ({
-    id: v.id, cardId: v.card.id, gradeKey: v.gradeKey,
+    id: v.id, cardId: group(v), gradeKey: v.gradeKey,
     eur: v.shipping != null ? convert(v.price + v.shipping, v.currency, 'EUR', rates) : null,
   }));
   const asks = askMedians(askItems);
-  // every buy-now ask per card and grade, cheapest first: a real mispricing stands apart from the next ask
+  // every buy-now ask per card, printing and grade, cheapest first: a real mispricing stands apart from the next ask
   const askLists = new Map<string, number[]>();
   for (const a of askItems) if (a.eur != null) askLists.set(`${a.cardId}|${a.gradeKey}`, [...(askLists.get(`${a.cardId}|${a.gradeKey}`) ?? []), a.eur]);
   for (const l of askLists.values()) l.sort((a, b) => a - b);
@@ -529,11 +531,12 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
     if (v.gradeKey !== 'raw' && (v.gradeConfidence ?? 0) < DEAL_MIN_GRADE_CONFIDENCE) continue;
     // references describe Near Mint copies: a worn raw card is cheap for a reason
     if (v.gradeKey === 'raw' && rawCondition(v.title) === 'worn') continue;
-    // a reverse holo or a Master Ball / stamped printing is priced apart from the plain card
-    const printing = v.gradeKey === 'raw' ? titlePrinting(v.title, v.card.name) : null;
-    if (printing === 'special') continue;
-    const ref = pickReference(refs.get(v.card.id) ?? [], v.gradeKey, printing)
-      ?? (printing ? null : asks.get(`${v.card.id}|${v.gradeKey}`)) ?? null;
+    const printing = printingGroup(v.title, v.card.name);
+    // catalog prices cover the plain card and (raw) its reverse holo; other printings only have their own asks
+    const catalogRef = printing === '' ? pickReference(refs.get(v.card.id) ?? [], v.gradeKey)
+      : printing === 'reverse' && v.gradeKey === 'raw' ? pickReference(refs.get(v.card.id) ?? [], 'raw', 'reverse')
+      : null;
+    const ref = catalogRef ?? asks.get(`${group(v)}|${v.gradeKey}`) ?? null;
     if (!ref) continue;
     const itemEur = convert(v.total ?? v.price, v.currency, 'EUR', rates);
     const refEur = convert(ref.value, ref.currency, 'EUR', rates);
@@ -543,8 +546,6 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
     if (v.gradeKey === 'raw' && refEur < MIN_RAW_REFERENCE_EUR) continue;
     const r = rateDeal(itemEur, refEur);
     if (!r) continue;
-    // "92 % under" is almost never a bargain: it is another card (a reprint, a proxy, a wrong match). Say nothing.
-    if (r.diffPct <= -IMPLAUSIBLE_DISCOUNT_PCT) continue;
-    v.deal = { ...r, reference: { ...ref, displayValue: roundMoney(refDisplay, to), displayCurrency: to }, gapToNextPct: gapToNext(askLists.get(`${v.card.id}|${v.gradeKey}`), itemEur) };
+    v.deal = { ...r, reference: { ...ref, displayValue: roundMoney(refDisplay, to), displayCurrency: to }, gapToNextPct: gapToNext(askLists.get(`${group(v)}|${v.gradeKey}`), itemEur) };
   }
 }
