@@ -36,6 +36,13 @@ export interface ListingQuery {
   deliveryCountry?: string;
   /** Known raw market price of the card in EUR. Only the demo source uses it, to price generated listings. */
   rawPriceHintEur?: number;
+  /**
+   * Pages of `limit` results to read (default 1). When the marketplace holds more than that, one more page
+   * sorted by price is read, so the cheapest listings are never missed.
+   */
+  maxPages?: number;
+  /** Filled in by the source: marketplace calls made and how many listings the marketplace reports in all */
+  stats?: { calls: number; total: number | null };
 }
 
 /** A listing as the marketplace reports it, before grading/matching. */

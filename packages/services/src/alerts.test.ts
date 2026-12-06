@@ -29,7 +29,7 @@ const source: ListingSource = {
     ];
   },
 };
-const cfg = { source, marketplaces: ['ebay_us' as const], deliveryCountry: 'HU', maxAgeMinutes: 15, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
+const cfg = { source, marketplaces: ['ebay_us' as const], deliveryCountry: 'HU', maxAgeMinutes: 15, maxPages: 1, scanMaxPages: 1, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
 let cardId = '';
 let pro = '';
 let free = '';

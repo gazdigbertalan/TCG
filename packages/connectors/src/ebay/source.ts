@@ -57,12 +57,14 @@ export class EbayListingSource implements ListingSource {
     return this.tokenPromise;
   }
 
-  buildSearchUrl(q: ListingQuery): string {
+  buildSearchUrl(q: ListingQuery, page: { offset?: number; sort?: 'price' } = {}): string {
     const params = new URLSearchParams({
       q: q.q,
       category_ids: q.sealed ? SEALED_CATEGORY[q.sealed] : (this.cfg.categoryIds?.[q.marketplace] ?? DEFAULT_CATEGORY),
       limit: String(Math.min(q.limit ?? 100, 200)),
     });
+    if (page.offset) params.set('offset', String(page.offset));
+    if (page.sort) params.set('sort', page.sort);
     const filters = ['buyingOptions:{FIXED_PRICE|AUCTION|BEST_OFFER}'];
     if (q.graded === true) filters.push(`conditionIds:{${EBAY_CONDITION.graded}}`);
     if (q.graded === false) filters.push(`conditionIds:{${EBAY_CONDITION.ungraded}}`);
@@ -71,13 +73,47 @@ export class EbayListingSource implements ListingSource {
     return `${this.base}/buy/browse/v1/item_summary/search?${params}`;
   }
 
+  /**
+   * Every listing up to `maxPages` pages (eBay's best-match order). A query with more listings than that also
+   * gets its cheapest page (sorted by price), so a bargain beyond the last page read is not missed.
+   */
   async search(q: ListingQuery): Promise<RawListing[]> {
+    const limit = Math.min(q.limit ?? 100, 200);
+    const pages = Math.max(1, q.maxPages ?? 1);
+    const out = new Map<string, RawListing>();
+    let total: number | null = null;
+    let calls = 0;
+    let offset = 0;
+    for (let p = 0; p < pages; p++) {
+      const body = await this.page(q, { offset });
+      calls++;
+      total = body?.total ?? null;
+      for (const it of body?.itemSummaries ?? []) {
+        const r = mapItemSummary(q.marketplace, it);
+        if (r && !out.has(r.externalId)) out.set(r.externalId, r);
+      }
+      offset += limit;
+      if (!body?.next || total == null || offset >= total) break;
+    }
+    if (total != null && total > offset) {
+      const body = await this.page(q, { sort: 'price' });
+      calls++;
+      for (const it of body?.itemSummaries ?? []) {
+        const r = mapItemSummary(q.marketplace, it);
+        if (r && !out.has(r.externalId)) out.set(r.externalId, r);
+      }
+    }
+    if (q.stats) { q.stats.calls += calls; q.stats.total = total; }
+    return [...out.values()];
+  }
+
+  private async page(q: ListingQuery, page: { offset?: number; sort?: 'price' }) {
     const token = await this.getToken();
     const ctx = [
       q.deliveryCountry ? `contextualLocation=${encodeURIComponent(`country=${q.deliveryCountry}`)}` : null,
       this.cfg.affiliateCampaignId ? `affiliateCampaignId=${this.cfg.affiliateCampaignId}` : null,
     ].filter(Boolean).join(',');
-    const body = await fetchJson<EbaySearchResponse>(this.buildSearchUrl(q), {
+    return fetchJson<EbaySearchResponse>(this.buildSearchUrl(q, page), {
       headers: {
         authorization: `Bearer ${token}`,
         'x-ebay-c-marketplace-id': MARKETPLACES[q.marketplace].ebayId,
@@ -85,6 +121,5 @@ export class EbayListingSource implements ListingSource {
       },
       fetchImpl: this.fetchImpl,
     });
-    return (body?.itemSummaries ?? []).map((it) => mapItemSummary(q.marketplace, it)).filter((x): x is RawListing => x !== null);
   }
 }

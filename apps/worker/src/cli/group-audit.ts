@@ -80,7 +80,8 @@ try {
     const started = new Date();
     out.push(`## ${label}`, '');
     try {
-      await refreshCardListings(db, cfg, c.id, { force: true });
+      const fetched = (await refreshCardListings(db, cfg, c.id, { force: true })) ?? [];
+      out.push(`eBay: ${fetched.map((r) => `${r.marketplace} ${r.fetched} read of ${r.available ?? '?'}${r.error ? ` (error: ${r.error.slice(0, 60)})` : ''}`).join(', ')}.`, '');
       const views = (await getCardListings(db, c.id, { displayCurrency: 'EUR', rates: fx.rates, deliveryCountry: cfg.deliveryCountry, landed: cfg.landed, limit: 1000 }))
         .filter((v) => v.listingType !== 'auction');
       const groups = new Map<string, ListingView[]>();

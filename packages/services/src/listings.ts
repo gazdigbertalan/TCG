@@ -218,9 +218,15 @@ export interface RefreshOptions {
   sealed?: 'packs' | 'boxes';
   processSealed?: (raw: RawListing) => ProcessedListing;
   searchedProducts?: string[];
+  /** result pages to read per marketplace (default: cfg.maxPages) */
+  maxPages?: number;
 }
 
-export interface RefreshResult { marketplace: MarketplaceId; fetched: number; matched: number; cached: boolean; error?: string }
+export interface RefreshResult {
+  marketplace: MarketplaceId; fetched: number; matched: number; cached: boolean; error?: string;
+  /** marketplace calls made, and how many listings the marketplace has for the query in all */
+  calls?: number; available?: number | null;
+}
 
 /**
  * Fetch `q` from every marketplace whose cached result is stale, process and store the listings.
@@ -241,11 +247,15 @@ export async function refreshQuery(
     if (!opts.force && freshSet.has(marketplace)) return { marketplace, fetched: 0, matched: 0, cached: true };
     const key = `${queryHash}|${marketplace}`;
     let result: RefreshResult = { marketplace, fetched: 0, matched: 0, cached: false };
+    const stats = { calls: 0, total: null as number | null };
     const run = async () => {
       let error: string | null = null;
       let count = 0;
       try {
-        const raws = await source.search({ marketplace, q, limit: 200, deliveryCountry: cfg.deliveryCountry, rawPriceHintEur: opts.rawPriceHintEur, sealed: opts.sealed });
+        const raws = await source.search({
+          marketplace, q, limit: 200, deliveryCountry: cfg.deliveryCountry, rawPriceHintEur: opts.rawPriceHintEur, sealed: opts.sealed,
+          maxPages: opts.maxPages ?? cfg.maxPages, stats,
+        });
         let processed: ProcessedListing[];
         if (opts.sealed) {
           processed = raws.map(opts.processSealed!);
@@ -256,10 +266,10 @@ export async function refreshQuery(
           await saveListings(db, processed, candidates.map((c) => c.id));
         }
         count = raws.length;
-        result = { marketplace, fetched: raws.length, matched: processed.filter((p) => p.cardId || p.productId).length, cached: false };
+        result = { marketplace, fetched: raws.length, matched: processed.filter((p) => p.cardId || p.productId).length, cached: false, calls: Math.max(1, stats.calls), available: stats.total };
       } catch (e) {
         error = e instanceof Error ? e.message : String(e);
-        result = { marketplace, fetched: 0, matched: 0, cached: false, error };
+        result = { marketplace, fetched: 0, matched: 0, cached: false, error, calls: Math.max(1, stats.calls) };
       }
       await db.insert(listingFetch).values({ queryHash, marketplaceId: marketplace, query: q, source: source.id, resultCount: count, error })
         .onConflictDoUpdate({ target: [listingFetch.queryHash, listingFetch.marketplaceId], set: { fetchedAt: sql`now()`, resultCount: count, error, source: source.id } });
@@ -273,7 +283,7 @@ export async function refreshQuery(
   }));
 }
 
-export async function refreshCardListings(db: Db, cfg: ListingsConfig, cardId: string, opts: { force?: boolean } = {}) {
+export async function refreshCardListings(db: Db, cfg: ListingsConfig, cardId: string, opts: { force?: boolean; maxPages?: number } = {}) {
   const card = await loadCard(db, cardId);
   if (!card) return null;
   const candidates = await loadCandidates(db, card.name);

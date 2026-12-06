@@ -15,7 +15,7 @@ let app: Awaited<ReturnType<typeof buildApp>>;
 const T = 'test:'; // catalog_key prefix so we never touch real data
 
 beforeAll(async () => {
-  app = await buildApp(db, { logger: false, listings: { ...listingsConfigFromEnv({}), maxAgeMinutes: 15 } });
+  app = await buildApp(db, { logger: false, listings: { ...listingsConfigFromEnv({}), maxAgeMinutes: 15 , maxPages: 1, scanMaxPages: 1} });
   await db.insert(game).values({ id: 'pokemon', name: 'Pokémon TCG' }).onConflictDoNothing();
   await db.execute(sql`delete from card_set where catalog_key like ${T + '%'}`);
   const [base] = await db.insert(cardSet).values({ gameId: 'pokemon', catalogKey: `${T}base1`, code: 'tbase1', name: 'Test Base', officialCount: 102, releaseDate: '1999-01-09' }).returning();

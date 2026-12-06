@@ -270,8 +270,10 @@ export async function evaluateCard(db: Db, cardId: string, rates: FxRates, deliv
 // ───────────────────────── scanner ─────────────────────────
 
 export interface ScanOptions {
-  /** cards to refresh from the marketplaces this run (each costs one call per marketplace) */
+  /** most cards to refresh from the marketplaces this run */
   cardsPerRun: number;
+  /** marketplace calls this run may make (a card costs one per result page and marketplace); stops early when spent */
+  callsPerRun?: number;
   /** most valuable cards (by raw market price) scanned for hot deals besides watched ones */
   hotListSize: number;
   /** re-scan a watched card at most this often */
@@ -308,9 +310,12 @@ export async function runAlertScan(db: Db, cfg: ListingsConfig, o: ScanOptions, 
   const fx = await getLatestRates(db);
   const ids = await pickCardsToScan(db, o);
   const res: ScanResult = { cards: 0, listings: 0, alerts: 0, hotDeals: 0, errors: 0 };
+  let calls = 0;
   for (const id of ids) {
+    if (o.callsPerRun != null && calls >= o.callsPerRun) break;
     try {
-      await refreshCardListings(db, cfg, id);
+      const fetched = await refreshCardListings(db, cfg, id, { maxPages: cfg.scanMaxPages });
+      calls += (fetched ?? []).reduce((n, r) => n + (r.calls ?? 0), 0);
       const r = await evaluateCard(db, id, fx.rates, cfg.deliveryCountry, cfg, o.hot);
       res.cards++; res.listings += r.listings; res.alerts += r.alerts; res.hotDeals += r.hotDeals;
     } catch (e) {

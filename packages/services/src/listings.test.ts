@@ -31,7 +31,7 @@ const fake: ListingSource = {
     ];
   },
 };
-const cfg = { source: fake, marketplaces: ['ebay_us' as const], deliveryCountry: 'HU', maxAgeMinutes: 15, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
+const cfg = { source: fake, marketplaces: ['ebay_us' as const], deliveryCountry: 'HU', maxAgeMinutes: 15, maxPages: 1, scanMaxPages: 1, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
 let cardId = '';
 let card2Id = '';
 
@@ -68,7 +68,7 @@ describe('cardQuery', () => {
 describe('refreshCardListings + getCardListings', () => {
   it('fetches, grades, matches and filters', async () => {
     const res = await refreshCardListings(db, cfg, cardId);
-    expect(res).toEqual([{ marketplace: 'ebay_us', fetched: 7, matched: 5, cached: false }]);
+    expect(res).toEqual([{ marketplace: 'ebay_us', fetched: 7, matched: 5, cached: false, calls: 1, available: null }]);
     expect(calls[0]).toMatchObject({ q: 'Testazard 4/102', marketplace: 'ebay_us', deliveryCountry: 'HU' });
 
     const all = await getCardListings(db, cardId);

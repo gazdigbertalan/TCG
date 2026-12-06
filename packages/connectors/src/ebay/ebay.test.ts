@@ -61,6 +61,36 @@ describe('EbayListingSource', () => {
   });
 });
 
+describe('EbayListingSource paging', () => {
+  it('reads up to maxPages pages, then the cheapest page, and counts the calls', async () => {
+    const urls: URL[] = [];
+    const item = (id: string, price: string) => ({ itemId: id, title: `Charizard 4/102 ${id}`, itemWebUrl: 'u', price: { value: price, currency: 'USD' } });
+    const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+      if (String(url).includes('/oauth2/token')) return new Response(JSON.stringify({ access_token: 'T', expires_in: 7200 }));
+      const u = new URL(String(url)); urls.push(u);
+      const offset = Number(u.searchParams.get('offset') ?? 0);
+      if (u.searchParams.get('sort') === 'price') return new Response(JSON.stringify({ total: 450, itemSummaries: [item('cheap', '5'), item('p0-0', '100')] }));
+      return new Response(JSON.stringify({ total: 450, next: 'more', itemSummaries: [item(`p${offset / 200}-0`, '100'), item(`p${offset / 200}-1`, '120')] }));
+    }) as unknown as typeof fetch;
+    const src = new EbayListingSource({ clientId: 'id', clientSecret: 's' }, fetchImpl);
+    const stats = { calls: 0, total: null as number | null };
+    const r = await src.search({ marketplace: 'ebay_us', q: 'Charizard 4/102', limit: 200, maxPages: 2, stats });
+    expect(urls.map((u) => [u.searchParams.get('offset'), u.searchParams.get('sort')])).toEqual([[null, null], ['200', null], [null, 'price']]);
+    expect(r.map((x) => x.externalId).sort()).toEqual(['cheap', 'p0-0', 'p0-1', 'p1-0', 'p1-1']);
+    expect(stats).toEqual({ calls: 3, total: 450 });
+  });
+
+  it('stops when everything is read', async () => {
+    const fetchImpl = vi.fn(async (url: string | URL | Request) => {
+      if (String(url).includes('/oauth2/token')) return new Response(JSON.stringify({ access_token: 'T', expires_in: 7200 }));
+      return new Response(JSON.stringify({ total: 1, itemSummaries: [{ itemId: 'a', title: 't', itemWebUrl: 'u', price: { value: '1', currency: 'USD' } }] }));
+    }) as unknown as typeof fetch;
+    const stats = { calls: 0, total: null as number | null };
+    await new EbayListingSource({ clientId: 'id', clientSecret: 's' }, fetchImpl).search({ marketplace: 'ebay_us', q: 'x', limit: 200, maxPages: 5, stats });
+    expect(stats.calls).toBe(1);
+  });
+});
+
 describe('DemoListingSource', () => {
   it('returns demo listings filtered by graded flag', async () => {
     const src = new DemoListingSource();
