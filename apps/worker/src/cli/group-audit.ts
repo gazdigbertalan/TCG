@@ -6,7 +6,7 @@
  *
  *   pnpm --filter @tcg/worker group-audit          # the trap cards + the 8 most valuable others
  *
- * Costs one eBay call per card per marketplace (about 20 cards × 3 sites).
+ * Costs about 700 eBay calls: ~20 cards read deeply (up to 6 pages × 3 sites), ~50 more across every era read 2 pages deep.
  */
 import { median, printingGroup, slabGroup } from '@tcg/core';
 import { createDb, sql } from '@tcg/db';
@@ -29,6 +29,23 @@ const TRAPS: [string, string][] = [
   ['neo1', '9'], // Lugia Neo Genesis: 1st Edition
   ['swsh12', '186'], // Lugia V alt art
 ];
+// [TCGdex set id, card number]: one or two cards per era and per kind of special printing, read less deeply
+const WIDE: [string, string][] = [
+  // WOTC: 1st Edition / Shadowless / red cheeks, Black Star promos, Shining, Legendary Collection reverse, e-card
+  ['base1', '58'], ['base1', '8'], ['base1', '1'], ['base2', '60'], ['base3', '5'], ['base5', '4'], ['gym2', '2'],
+  ['basep', '1'], ['basep', '8'], ['neo2', '13'], ['neo3', '65'], ['neo4', '107'], ['lc', '3'], ['ecard1', '6'], ['ecard3', '146'],
+  // EX, Gold Star, DP/Platinum LV.X, HGSS LEGEND halves
+  ['ex6', '105'], ['ex15', '100'], ['dp3', '3'], ['pl3', '143'], ['hgss1', '113'], ['hgss1', '114'],
+  // BW, XY (Mega, Radiant Collection), SM (GX, alt art, Shiny Vault, Tag Team)
+  ['bw7', '20'], ['xy2', '107'], ['xy2', '69'], ['g1', 'RC29'], ['g1', '11'], ['sm3', '150'], ['sm9', '170'], ['sma', 'SV49'], ['sm115', '9'], ['sm12', '251'],
+  // SWSH: VMAX, Shiny Vault, alt arts, Galarian Gallery, Radiant, promos, McDonald's
+  ['swsh3.5', '74'], ['swsh4.5sv', 'SV107'], ['swsh7', '218'], ['swsh9', '154'], ['swsh11', '186'], ['swsh12.5gg', 'GG70'], ['swsh10.5', '11'], ['swshp', 'SWSH260'],
+  // SV and Mega Evolution: SIR, shiny, gold, trainer SIR, promos, McDonald's, 30th Celebration and its Classic Collection
+  ['sv03', '223'], ['sv03.5', '205'], ['sv04.5', '234'], ['sv08', '238'], ['sv08.5', '161'], ['sv02', '269'], ['svp', '056'], ['2024sv', '1'],
+  ['30th', '149'], ['30th-c', '001'], ['me01', '178'],
+];
+const WIDE_PAGES = 2; // result pages per marketplace for the wide cards: enough to see how their titles group
+const SHOWN = 12; // lines per group in the report: flagged ones first
 const TOP_OTHERS = 8;
 const SUSPICIOUS = /\b(reprint|custom|proxy|replica|orica|fan ?art|gold|metal|jumbo|oversized?|sticker|japanese|japan|jpn|korean|chinese|german|french|italian|spanish|read desc|see desc|not (?:psa|graded|real)|art card|code|empty|sample|e-?reader|world championship|lot|bundle|pick|choose|x ?\d\b|\d ?x\b)\b/i;
 
@@ -54,6 +71,11 @@ try {
     select c.id, c.name, c.number, s.name as set_name, s.official_count
     from card c join card_set s on s.id = c.set_id
     where (s.code, c.number_normalized) in (${sql.join(TRAPS.map(([code, n]) => sql`(${code}, ${n.toLowerCase().replace(/^([a-z]*)0*(\d+)/, '$1$2')})`), sql`, `)})`);
+  const wideCards = await db.execute<{ id: string; name: string; number: string; set_name: string; official_count: number | null }>(sql`
+    select c.id, c.name, c.number, s.name as set_name, s.official_count
+    from card c join card_set s on s.id = c.set_id
+    where (s.code, lower(c.number)) in (${sql.join(WIDE.map(([code, n]) => sql`(${code}, ${n.toLowerCase()})`), sql`, `)})
+    order by s.release_date nulls last, c.number`);
   const others = await db.execute<{ id: string; name: string; number: string; set_name: string; official_count: number | null }>(sql`
     with latest as (
       select distinct on (card_id) card_id, value from reference_price
@@ -62,16 +84,18 @@ try {
     )
     select c.id, c.name, c.number, s.name as set_name, s.official_count
     from latest l join card c on c.id = l.card_id join card_set s on s.id = c.set_id
-    where c.id not in (${sql.join([...trapCards.rows.map((r) => sql`${r.id}`), sql`'00000000-0000-0000-0000-000000000000'`], sql`, `)})
+    where c.id not in (${sql.join([...trapCards.rows, ...wideCards.rows].map((r) => sql`${r.id}`).concat( sql`'00000000-0000-0000-0000-000000000000'`), sql`, `)})
     order by l.value desc limit ${TOP_OTHERS}`);
-  const cards = [...trapCards.rows, ...others.rows];
+  const wideIds = new Set(wideCards.rows.map((r) => r.id));
+  const cards = [...trapCards.rows, ...others.rows, ...wideCards.rows];
   log.info({ cards: cards.length, marketplaces: cfg.marketplaces }, 'group audit: start');
 
   const out: string[] = [
     `# Grouping audit — ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
     '',
-    `${cards.length} cards (${trapCards.rows.length} easy to mix up, ${others.rows.length} most valuable), marketplaces: ${cfg.marketplaces.join(', ')}. Prices: item + shipping in EUR.`,
+    `${cards.length} cards (${trapCards.rows.length} easy to mix up, ${others.rows.length} most valuable, ${wideCards.rows.length} across every era), marketplaces: ${cfg.marketplaces.join(', ')}. Prices: item + shipping in EUR.`,
     'Flags: ⚠ price far from its group\'s median (under ½ or over 2×), 🔎 title word worth a look, # no card number in the title.',
+    `Each group lists flagged lines first, at most ${SHOWN} lines.`,
     '',
   ];
   let flagged = 0;
@@ -80,7 +104,7 @@ try {
     const started = new Date();
     out.push(`## ${label}`, '');
     try {
-      const fetched = (await refreshCardListings(db, cfg, c.id, { force: true })) ?? [];
+      const fetched = (await refreshCardListings(db, cfg, c.id, { force: true, maxPages: wideIds.has(c.id) ? WIDE_PAGES : undefined })) ?? [];
       out.push(`eBay: ${fetched.map((r) => `${r.marketplace} ${r.fetched} read of ${r.available ?? '?'}${r.error ? ` (error: ${r.error.slice(0, 60)})` : ''}`).join(', ')}.`, '');
       const views = (await getCardListings(db, c.id, { displayCurrency: 'EUR', rates: fx.rates, deliveryCountry: cfg.deliveryCountry, landed: cfg.landed, limit: 1000 }))
         .filter((v) => v.listingType !== 'auction');
@@ -92,18 +116,22 @@ try {
         const prices = list.map(price).filter((x): x is number => x != null);
         const med = median(prices);
         out.push(`**${g}** — ${list.length} listing(s), median ${eur(med)}${list.length < 4 ? ' (too few for a median ask)' : ''}`, '');
-        for (const v of list.slice(0, 30)) {
+        const lines = list.map((v) => {
           const p = price(v);
           const flags = [
             med != null && p != null && list.length >= 3 && (p < med / 2 || p > med * 2) ? '⚠' : '',
             SUSPICIOUS.test(v.title) ? '🔎' : '',
             // Classic Collection and lettered cards are not written with their own number
-            /classic collection/i.test(c.set_name) || /^[a-z]$/i.test(c.number) || new RegExp(`(^|[^0-9])0*${c.number.replace(/^0+/, '')}([^0-9]|$)`).test(v.title) ? '' : '#',
+            /classic collection/i.test(c.set_name) || /^[a-z]$/i.test(c.number) || new RegExp(`(^|[^0-9])0*${c.number.replace(/^[a-z]+0*|^0+/i, '')}([^0-9]|$)`, 'i').test(v.title) ? '' : '#',
           ].filter(Boolean).join('');
-          if (flags) flagged++;
-          out.push(`- ${eur(p)} ${flags} ${md(v.title).slice(0, 110)}${v.deal ? ` → ${v.deal.diffPct > 0 ? '+' : ''}${v.deal.diffPct}%` : ''}`);
-        }
-        if (list.length > 30) out.push(`- … ${list.length - 30} more`);
+          return { flags, text: `- ${eur(p)} ${flags} ${md(v.title).slice(0, 110)}${v.deal ? ` → ${v.deal.diffPct > 0 ? '+' : ''}${v.deal.diffPct}%` : ''}` };
+        });
+        const groupFlagged = lines.filter((l) => l.flags).length;
+        flagged += groupFlagged;
+        // flagged lines first (in price order), then the rest: a stray listing in a group nearly always carries a flag
+        const shown = [...lines.filter((l) => l.flags), ...lines.filter((l) => !l.flags)].slice(0, SHOWN);
+        for (const l of lines) if (shown.includes(l)) out.push(l.text);
+        if (list.length > SHOWN) out.push(`- … ${list.length - SHOWN} more${groupFlagged > SHOWN ? ` (${groupFlagged - SHOWN} of them flagged)` : ''}`);
         out.push('');
       }
       // what this search found that went elsewhere: another card, or no card at all
@@ -111,12 +139,18 @@ try {
         select l.title, oc.name as card, os.name as set_name, oc.number, l.exclusion, l.language
         from listing l left join card oc on oc.id = l.card_id left join card_set os on os.id = oc.set_id
         where l.demo = false and l.last_seen_at >= ${started} and (l.card_id is distinct from ${c.id})
-        order by l.card_id nulls first, l.title limit 40`);
+        order by l.card_id nulls first, l.title limit 80`);
       if (elsewhere.rows.length) {
         out.push('Found by this search but not put on this card:', '');
+        const seen = new Map<string, number>();
+        for (const r of elsewhere.rows) seen.set(`${r.title}|${r.card ?? ''}|${r.number ?? ''}|${r.exclusion ?? r.language ?? ''}`, (seen.get(`${r.title}|${r.card ?? ''}|${r.number ?? ''}|${r.exclusion ?? r.language ?? ''}`) ?? 0) + 1);
         for (const r of elsewhere.rows) {
+          const k = `${r.title}|${r.card ?? ''}|${r.number ?? ''}|${r.exclusion ?? r.language ?? ''}`;
+          const n = seen.get(k);
+          if (!n) continue;
+          seen.delete(k);
           const where = r.card ? `→ ${r.card} ${r.number} (${r.set_name})` : r.exclusion ? `→ left out: ${r.exclusion}` : r.language && r.language !== 'en' ? `→ left out: ${r.language}` : '→ no card';
-          out.push(`- ${md(r.title).slice(0, 100)} ${where}`);
+          out.push(`- ${md(r.title).slice(0, 100)}${n > 1 ? ` (×${n})` : ''} ${where}`);
         }
         out.push('');
       }

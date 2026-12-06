@@ -55,7 +55,7 @@ export function cardQuery(c: Pick<CardRow, 'name' | 'number' | 'setOfficialCount
 }
 
 /** Catalog cards that could be meant by a listing for `name` (same base name: "Charizard" → Charizard, Dark Charizard, Charizard ex …). */
-export async function loadCandidates(db: Db, name: string, limit = 80): Promise<MatchCandidate[]> {
+export async function loadCandidates(db: Db, name: string, limit = 400): Promise<MatchCandidate[]> {
   const n = normalizeName(name).replace(/[%_]/g, '');
   const r = await db.execute<Record<string, unknown>>(sql`
     select c.id, c.name, c.number_normalized, c.rarity, s.name as set_name, s.official_count, s.ptcgo_code, s.release_date

@@ -4,7 +4,7 @@ cd /d "%~dp0"
 title TCG Radar - csoportositas ellenorzese
 echo.
 echo  ==========================================
-echo   TCG Radar - csoportositas ellenorzese (kb. 20 lap)
+echo   TCG Radar - csoportositas ellenorzese (kb. 70 lap)
 echo   Nem kell semmit beirnod, csak varj.
 echo  ==========================================
 echo.
@@ -20,7 +20,7 @@ echo [3/4] Adatbazis frissitese...
 call pnpm --filter @tcg/db migrate
 if errorlevel 1 goto hiba
 echo.
-echo [4/4] Ellenorzes fut, ez kb. 2-4 perc...
+echo [4/4] Ellenorzes fut (kb. 70 lap), ez kb. 8-12 perc...
 call pnpm --filter @tcg/worker group-audit
 if errorlevel 1 goto hiba
 echo.

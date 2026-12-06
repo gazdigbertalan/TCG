@@ -371,3 +371,62 @@ describe('grouping audit 2026-12-06 17:48 (live eBay titles)', () => {
     expect(id('Mew Red 30th Celebration Pokemon Card')).toBe('30c-r');
   });
 });
+
+describe('grouping audit 2026-12-06 18:17 (live eBay titles)', () => {
+  it.each([
+    ['POKEMON - BASE SET - EINZELKARTEN - Auswahl aus dem Menü (Garizard - Blastoise) #BS', 'pick_your_card'],
+    ['Pokemon Karten Celebrations Einzeln - Classic Sammlung - Sie wählen - Charizard', 'pick_your_card'],
+    ['POKELOTTO 10X: Pokemon Karte Charizard/Blastoise/Venusaur/Base Set/HOLO/NO PSA', 'lot'],
+    ['Pair Sequentially Graded Neo Genesis Lugia English And Japanese PSA 6 And PSA 8', 'lot'],
+    ['Lugia Metallmünze Neo Genesis Pokémon 2000 WOTC Vintage', 'accessory'],
+    ['Mini Magnetrahmen Display 2000 Pokemon Neo Genesis Lugia 1. Edition⚡', 'accessory'],
+    ['1. Edition Neo Genesis Lugia Pack Art leer ohne Karten', 'accessory'],
+    ['Charizard 120 HP / 1. Edition Holo Base Set / English (FanMade)', 'fake'],
+    ['*Pokemon - Einzelkarte - 056/103 Mew - 30th Celebration CH - NM - TCG', null],
+  ])('%s → %s', (title, exclusion) => {
+    expect(classifyListing(title).exclusion).toBe(exclusion);
+  });
+
+  it.each([
+    ['Mew R/RGB FR Near Mint', 'fr'],
+    ['Pokemon TCG Venusaur Carte Holo Rare 003 Base Set 1996 Japon', 'ja'],
+  ])('language of %s → %s', (title, lang) => {
+    expect(classifyListing(title).language).toBe(lang);
+  });
+
+  const R = (id: string, name: string, num: string, setName: string, total: number | null, releaseYear: number, ptcgoCode?: string, rarity?: string): MatchCandidate =>
+    ({ id, name, numberNormalized: num, setName, setOfficialCount: total, releaseYear, ptcgoCode, rarity });
+  const cands = [
+    R('neo1-9', 'Lugia', '9', 'Neo Genesis', 111, 2000),
+    R('evo-11', 'Charizard', '11', 'Evolutions', 108, 2016),
+    R('evo-75', 'Charizard Spirit Link', '75', 'Evolutions', 108, 2016),
+    R('pre-74', 'Eevee', '74', 'Prismatic Evolutions', 131, 2025, 'PRE'),
+    R('asc-284', 'Mega Gengar ex', '284', 'Ascended Heroes', 217, 2026, 'ASC', 'Special Illustration Rare'),
+    R('asc-269', 'Mega Gengar ex', '269', 'Ascended Heroes', 217, 2026, 'ASC', 'Mega Attack Rare'),
+    R('asc-290', 'Mega Dragonite ex', '290', 'Ascended Heroes', 217, 2026, 'ASC', 'Special Illustration Rare'),
+    R('asc-271', 'Mega Dragonite ex', '271', 'Ascended Heroes', 217, 2026, 'ASC', 'Mega Attack Rare'),
+    R('30c-b', 'Mew', 'b', '30th Celebration', 128, 2026),
+  ];
+  const setNames = titleSetNames([...cands.map((c) => c.setName), 'Dragon', 'SVP Black Star Promos']);
+  const id = (t: string) => {
+    const r = matchListing(t, cands, { setNames });
+    return r.confidence >= 0.7 ? r.candidate?.id ?? null : null;
+  };
+
+  it('reads a bare number before "PSA" and set names only as whole words', () => {
+    expect(id('MEGA GENGAR EX POKEMON ASCENDED HEROES SPECIAL ILL RARE EN 2026 284 PSA 10')).toBe('asc-284');
+    // "Dragon" (a 2003 set) is not named by "Dragonite"
+    expect(id('2026 Pokémon Special Illustration Rare #290 Mega Dragonite EX Gem Mint PSA 10')).toBe('asc-290');
+  });
+
+  it('keeps other cards off', () => {
+    expect(id('2016 Pokemon XY Evolutions #75 Charizard Spirit Link - Reverse Foil PSA 8')).toBe('evo-75');
+    expect(id('Pokemon TCG Charizard SWSH261 Evolutions Holo Rare EN Stage 2 150 HP')).toBeNull();
+    expect(id('Jumpluff Neo Genesis NM- Pokémon nicht Lugia shining Charizard')).toBeNull();
+    expect(id('Pokemon Prismatic Evolutions Vaporeon Aquana Black Star Promo 168 ES Eevee Holo')).toBeNull();
+    expect(id('2025 Pokemon Kanto Full House - Blue Holo - Mew #151 B11')).toBeNull();
+    expect(id('Mew B/RGB Blue 30th Celebration PSA 10')).toBe('30c-b');
+    expect(id('Lugia 9/111 Neo Genesis Holo PSA 7')).toBe('neo1-9');
+    expect(id('Pokemon RGB Mew (B/RGB) - 30th Celebrations - ENG')).toBe('30c-b');
+  });
+});

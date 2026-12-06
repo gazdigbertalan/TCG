@@ -42,7 +42,7 @@ export function extractNumbers(title: string): TitleNumbers {
     const after = t.slice(m.index! + m[0].length).trimStart();
     if (/[#.]$/.test(before)) continue;
     if (/(?:^|\s)(psa|bgs|cgc|sgc|tag|ace|beckett|grade[ds]?|graded|gem|mint|mt|nm|ex|vg|pr|good|poor|pristine|pop|lv\.?|level|x|stage|hp|kp|ps|age|of|\+)$/.test(before)) continue;
-    if (/^(hp|kp|ps|pv|x\b|%|cards?|karten|st(ü|u)ck|pcs|subs?|surface|\+|\/|\.\d|,\d|-\d)/.test(after)) continue;
+    if (/^((hp|kp|ps|pv|x)\b|%|cards?|karten|st(ü|u)ck|pcs|subs?|surface|\+|\/|\.\d|,\d|-\d)/.test(after)) continue;
     bare.push(normalizeNumber(m[1]!));
   }
   return { pairs, hashed, bare };
@@ -146,12 +146,24 @@ function namesRarity(rarity: string | null | undefined, t: string): boolean {
   return t.includes(r);
 }
 
+/** The title contains the phrase as whole words ("dragon" is not in "dragonite"). */
+const hasPhrase = (t: string, phrase: string) => {
+  let i = t.indexOf(phrase);
+  while (i >= 0) {
+    // a plural counts: "30th Celebrations" names "30th Celebration"
+    if (!/[a-z0-9]/.test(t[i - 1] ?? '') && /^s?(?![a-z0-9])/.test(t.slice(i + phrase.length))) return true;
+    i = t.indexOf(phrase, i + 1);
+  }
+  return false;
+};
+
 const ENERGY_CARD = /\b(fire|water|grass|lightning|psychic|fighting|darkness|metal|fairy|colou?rless|basic) energy\b/;
 const LETTER_COLOR: Record<string, string> = { g: 'green', r: 'red', b: 'blue' };
 
 export function matchListing(title: string, candidates: MatchCandidate[], opts: MatchOptions = {}): MatchResult {
   if (!candidates.length) return { candidate: null, confidence: 0, reason: 'no candidates' };
-  const titleList = tokenize(title);
+  // "Jumpluff … nicht Lugia": the word after "not" is what the listing is not
+  const titleList = tokenize(title).filter((_, i, all) => !/^(nicht|not)$/.test(all[i - 1] ?? ''));
   const titleTokens = new Set(titleList);
   const titleNorm = setAliases(normalizeName(title));
   const nums = extractNumbers(title);
@@ -160,7 +172,7 @@ export function matchListing(title: string, candidates: MatchCandidate[], opts: 
   const gold = /\bgold\b/.test(titleNorm) && !/\bgold ?star\b/.test(titleNorm);
   const energyCard = ENERGY_CARD.test(titleNorm);
   // a bare number inside a set name ("Base Set 2", "151") is the set's, not the card's
-  const setFree = [...otherSets].sort((a, b) => b.length - a.length).reduce((acc, n) => acc.split(n).join(' '), titleNorm);
+  const setFree = [...otherSets].sort((a, b) => b.length - a.length).reduce((acc, n) => (hasPhrase(acc, n) ? acc.split(n).join(' ') : acc), titleNorm);
 
   const scored = candidates.map((c) => {
     let score = 0;
@@ -215,7 +227,7 @@ export function matchListing(title: string, candidates: MatchCandidate[], opts: 
     const letterColor = !!letter && !!LETTER_COLOR[letter] && new RegExp(`\\b${LETTER_COLOR[letter]}\\b`).test(titleNorm);
     if (letterPair) {
       score += 0.55; why.push('letter-number');
-    } else if (letterColor && !/\b[grb] ?\/ ?rgb\b/.test(titleNorm)) {
+    } else if (letterColor && !/\b[grb] ?\/ ?rgb\b/.test(titleNorm) && !nums.hashed.length && !nums.pairs.length) {
       score += 0.3; why.push('letter-colour');
     } else if (pair) {
       score += 0.35; why.push('number');
@@ -229,6 +241,9 @@ export function matchListing(title: string, candidates: MatchCandidate[], opts: 
     } else if (nums.pairs.length) {
       // title has a different card number → almost certainly another card
       score -= 0.4; why.push('number-mismatch');
+    } else if (nums.hashed.length && !letterColor) {
+      // "#75 Charizard Spirit Link", "SWSH261": a number that is not this card's
+      score -= 0.2; why.push('hash-mismatch');
     }
 
     // "Charizard V 001/030" is not the card "Charizard": a mechanic suffix right after the name that the name lacks
@@ -236,13 +251,15 @@ export function matchListing(title: string, candidates: MatchCandidate[], opts: 
     if (owner) { score -= 0.5; why.push(`owner-${before}`); }
 
     // "Base Set" is not named by "Base Set 2"
-    const ownSet = setName.length > 2 && titleNorm.includes(setName)
-      && !otherSets.some((n) => n !== setName && n.includes(setName) && titleNorm.includes(n));
+    const ownSet = setName.length > 2 && hasPhrase(titleNorm, setName)
+      && !otherSets.some((n) => n !== setName && n.includes(setName) && hasPhrase(titleNorm, n));
     const ownCode = !!c.ptcgoCode && titleTokens.has(c.ptcgoCode.toLowerCase());
     if (ownSet) { score += 0.15; why.push('set-name'); }
-    else if (otherSets.some((n) => n !== setName && !setName.includes(n) && titleNorm.includes(n))) { score -= 0.3; why.push('other-set'); }
+    else if (otherSets.some((n) => n !== setName && !setName.includes(n) && hasPhrase(titleNorm, n))) { score -= 0.3; why.push('other-set'); }
     else if (ownCode) { score += 0.1; why.push('set-code-as-set'); }
     if (ownCode) { score += 0.05; why.push('set-code'); }
+    // "Vaporeon … Black Star Promo 168": a promo, not this set's card
+    if (/\bblack ?star promos?\b/.test(titleNorm) && !setName.includes('promo')) { score -= 0.3; why.push('promo'); }
     // slab-label style "2023 POKEMON 151 #199 CHARIZARD EX": a hashed number plus the set is as good as "199/165"
     if ((ownSet || ownCode) && !pair && nums.hashed.includes(c.numberNormalized)) { score += 0.1; why.push('hash+set'); }
     // "2022 Silver Tempest 186 Lugia V": a bare number counts next to the set's name or code
