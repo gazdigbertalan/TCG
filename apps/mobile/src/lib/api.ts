@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppAuth } from './auth';
 import { API_URL } from './config';
 import { usePrefs } from './prefs';
-import type { AlertsResponse, CardDetail, CardHistory, CollectionInput, CollectionResponse, ScanMatch, CardSummary, HotDealsResponse, ListingFilter, ListingsResponse, Me, PriceCheckInput, PriceCheckResult, Product, ProductKind, ProductsResponse, WatchesResponse, WatchInput } from './types';
+import type { AlertsResponse, CardDetail, CardHistory, CollectionInput, CollectionResponse, ScanMatch, CardSummary, HotDealsResponse, Listing, ListingFilter, ListingsResponse, Me, PriceCheckInput, PriceCheckResult, Product, ProductKind, ProductsResponse, WatchesResponse, WatchInput } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -100,6 +100,26 @@ export function useCardListings(cardId: string, f: ListingFilter) {
     /** stored listings are showing while the marketplace is being checked */
     updating: !!early && live.isFetching,
   };
+}
+
+/** The listings a median ask was taken from (stored listings of the card or product, nothing re-fetched from eBay). */
+export function useAskSample(listing: Listing, enabled: boolean) {
+  const api = useApi();
+  const { currency, country } = usePrefs();
+  const ids = listing.deal?.reference.sampleIds ?? [];
+  const path = listing.product
+    ? `/v1/products/${listing.product.id}/listings?${new URLSearchParams({ currency, country, sort: 'price', refresh: 'never' })}`
+    : `/v1/cards/${listing.card.id}/listings?${new URLSearchParams({ currency, country, grading: 'all', sort: 'price', refresh: 'never', limit: '200' })}`;
+  return useQuery({
+    queryKey: ['askSample', path, ids.join(',')],
+    queryFn: async () => {
+      const r = await api<ListingsResponse>(path);
+      const want = new Set(ids);
+      return r.items.filter((l) => want.has(l.id));
+    },
+    enabled: enabled && ids.length > 0,
+    staleTime: 2 * 60_000,
+  });
 }
 
 export function useProducts(q: string, kind: ProductKind | null) {

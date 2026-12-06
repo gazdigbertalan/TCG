@@ -1,10 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as WebBrowser from 'expo-web-browser';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useT } from '../i18n';
 import { formatMoney, timeLeft } from '../lib/format';
 import { radius, space, type as tx, useColors } from '../lib/theme';
 import type { Listing } from '../lib/types';
+import { AskSampleSheet } from './AskSampleSheet';
 import { DealBadge } from './DealBadge';
 import { PressableScale } from './ui/PressableScale';
 import { CardImage, lowRes } from './CardImage';
@@ -48,10 +50,13 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
   const kind = auction ? null : listing.listingType === 'best_offer' ? t('listing.bestOffer') : null;
   const ref = listing.deal?.reference;
   const asks = ref?.priceType === 'ask_median';
+  const canShowSample = asks && !!ref?.sampleIds?.length;
+  const [sampleOpen, setSampleOpen] = useState(false);
   const card = listing.card;
   const cardLine = `${card.name} · ${card.setName} ${card.setOfficialCount ? `${card.number}/${card.setOfficialCount}` : card.number}`;
 
   return (
+    <>
     <PressableScale
       onPress={() => WebBrowser.openBrowserAsync(listing.url)}
       style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}
@@ -102,17 +107,28 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
                 <Text style={{ color: c.muted }}>  {deliveredNote(listing, t)}</Text>
               </Text>
             )}
-            {ref && (
+            {ref && !canShowSample && (
               <Text style={[tx.caption, { color: c.muted }]} numberOfLines={1}>
                 {asks
                   ? t('listing.medianAsk', { price: formatMoney(ref.displayValue, ref.displayCurrency), count: ref.sampleSize ?? '' })
                   : t('listing.market', { price: formatMoney(ref.displayValue, ref.displayCurrency), source: REF_SOURCE[ref.source] ?? ref.source })}
               </Text>
             )}
+            {ref && canShowSample && (
+              // tap to see every listing behind the median
+              <Pressable onPress={() => setSampleOpen(true)} hitSlop={6} accessibilityRole="button" style={styles.sampleLink}>
+                <Text style={[tx.caption, { color: c.accent, fontWeight: '700', flexShrink: 1 }]} numberOfLines={1}>
+                  {t('listing.medianAsk', { price: formatMoney(ref.displayValue, ref.displayCurrency), count: ref.sampleSize ?? '' })}
+                </Text>
+                <Ionicons name="chevron-forward" size={12} color={c.accent} />
+              </Pressable>
+            )}
           </View>
         )}
       </View>
     </PressableScale>
+    {canShowSample && sampleOpen && <AskSampleSheet listing={listing} visible onClose={() => setSampleOpen(false)} />}
+    </>
   );
 }
 
@@ -126,5 +142,6 @@ const styles = StyleSheet.create({
   card: { fontSize: 14, fontWeight: '700' },
   bottom: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   right: { alignItems: 'flex-end', gap: 2 },
+  sampleLink: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start' },
   footer: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6, gap: 2 },
 });

@@ -54,6 +54,12 @@ describe('sealed product routes', () => {
       expect(v.converted.currency).toBe('HUF');
       expect(typeof v.hotDeal).toBe('boolean');
     }
+    // a median of asks names its listings, and they are among the ones returned
+    const rated = body.items.find((v: { deal: { reference: { priceType: string } } | null }) => v.deal?.reference.priceType === 'ask_median');
+    expect(rated).toBeTruthy();
+    const ids = new Set(body.items.map((v: { id: string }) => v.id));
+    expect(rated.deal.reference.sampleIds).toHaveLength(rated.deal.reference.sampleSize);
+    for (const id of rated.deal.reference.sampleIds) expect(ids.has(id)).toBe(true);
     const list = (await app.inject({ url: '/v1/products?q=prodtest&kind=booster_box&currency=HUF' })).json();
     expect(list.items[0].listingCount).toBeGreaterThan(0);
     expect(list.items[0].lowestAsk).toBeGreaterThan(1000);

@@ -512,7 +512,7 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
   const refs = await loadReferences(db, [...new Set(views.map((v) => v.card.id))].filter((id) => cardIds.includes(id)));
   // asking prices only: a current bid is not an ask, a worn raw card is not a Near Mint ask
   const askItems = views.filter((v) => v.listingType !== 'auction' && !(v.gradeKey === 'raw' && rawCondition(v.title) === 'worn')).map((v) => ({
-    cardId: v.card.id, gradeKey: v.gradeKey,
+    id: v.id, cardId: v.card.id, gradeKey: v.gradeKey,
     eur: v.shipping != null ? convert(v.price + v.shipping, v.currency, 'EUR', rates) : null,
   }));
   const asks = askMedians(askItems);

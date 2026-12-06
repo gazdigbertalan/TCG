@@ -13,6 +13,8 @@ export interface MarketReference {
   variant: string | null;
   sampleSize: number | null;
   asOfDate: string | null;
+  /** median of asks: the listings it was taken from, so the app can show them */
+  sampleIds?: string[];
 }
 
 /** Latest stored reference prices of each card (one row per variant/grade/source/type), optionally as of a past date. */
@@ -88,19 +90,21 @@ export const ASK_MEDIAN_MIN = 4;
  * Fallback reference from current asking prices (item + shipping, EUR) per card and grade.
  * Asks run above sold prices, so this flags only clear outliers; it is labelled as such in the app.
  */
-export function askMedians(items: { cardId: string; gradeKey: string; eur: number | null }[]): Map<string, MarketReference> {
-  const groups = new Map<string, number[]>();
+export function askMedians(items: { cardId: string; gradeKey: string; eur: number | null; id?: string }[]): Map<string, MarketReference> {
+  const groups = new Map<string, { eur: number; id?: string }[]>();
   for (const i of items) {
     if (i.eur == null || i.gradeKey === 'unknown') continue;
     const k = `${i.cardId}|${i.gradeKey}`;
-    groups.set(k, [...(groups.get(k) ?? []), i.eur]);
+    groups.set(k, [...(groups.get(k) ?? []), { eur: i.eur, id: i.id }]);
   }
   const out = new Map<string, MarketReference>();
   for (const [k, vals] of groups) {
     if (vals.length < ASK_MEDIAN_MIN) continue;
+    const ids = vals.flatMap((v) => (v.id ? [v.id] : []));
     out.set(k, {
-      value: Math.round(median(vals)! * 100) / 100, currency: 'EUR', source: 'listings', priceType: 'ask_median',
+      value: Math.round(median(vals.map((v) => v.eur))! * 100) / 100, currency: 'EUR', source: 'listings', priceType: 'ask_median',
       gradeKey: k.split('|')[1]!, variant: null, sampleSize: vals.length, asOfDate: null,
+      ...(ids.length === vals.length ? { sampleIds: ids } : {}),
     });
   }
   return out;

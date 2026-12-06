@@ -84,6 +84,8 @@ export interface Deal {
     sampleSize: number | null;
     displayValue: number;
     displayCurrency: string;
+    /** median of asks: the listings it was taken from */
+    sampleIds?: string[];
   };
 }
 
