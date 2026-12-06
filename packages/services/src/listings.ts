@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   classifyListing, convert, isUnknownGrade, roundMoney, type FxRates, matchListing, normalizeName, titleSetNames, parseGrading,
-  type GradingAspects, type MatchCandidate, landedCost, type LandedConfig, type LandedCost, rateDeal, rawCondition, type DealLabel,
+  type GradingAspects, type MatchCandidate, landedCost, type LandedConfig, type LandedCost, rateDeal, rawCondition, titlePrinting, MIN_RAW_REFERENCE_EUR, type DealLabel,
 } from '@tcg/core';
 import { askMedians, loadReferences, pickReference, type MarketReference } from './reference.js';
 import type { ListingSource, MarketplaceId, RawListing } from '@tcg/connectors';
@@ -526,12 +526,18 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
     if (v.gradeKey !== 'raw' && (v.gradeConfidence ?? 0) < DEAL_MIN_GRADE_CONFIDENCE) continue;
     // references describe Near Mint copies: a worn raw card is cheap for a reason
     if (v.gradeKey === 'raw' && rawCondition(v.title) === 'worn') continue;
-    const ref = pickReference(refs.get(v.card.id) ?? [], v.gradeKey) ?? asks.get(`${v.card.id}|${v.gradeKey}`) ?? null;
+    // a reverse holo or a Master Ball / stamped printing is priced apart from the plain card
+    const printing = v.gradeKey === 'raw' ? titlePrinting(v.title, v.card.name) : null;
+    if (printing === 'special') continue;
+    const ref = pickReference(refs.get(v.card.id) ?? [], v.gradeKey, printing)
+      ?? (printing ? null : asks.get(`${v.card.id}|${v.gradeKey}`)) ?? null;
     if (!ref) continue;
     const itemEur = convert(v.total ?? v.price, v.currency, 'EUR', rates);
     const refEur = convert(ref.value, ref.currency, 'EUR', rates);
     const refDisplay = convert(ref.value, ref.currency, to, rates);
     if (itemEur == null || refEur == null || refDisplay == null) continue;
+    // a few-cent card: the listing price is mostly postage, a percentage against the market means nothing
+    if (v.gradeKey === 'raw' && refEur < MIN_RAW_REFERENCE_EUR) continue;
     const r = rateDeal(itemEur, refEur);
     if (!r) continue;
     v.deal = { ...r, reference: { ...ref, displayValue: roundMoney(refDisplay, to), displayCurrency: to }, gapToNextPct: gapToNext(askLists.get(`${v.card.id}|${v.gradeKey}`), itemEur) };

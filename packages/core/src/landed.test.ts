@@ -91,3 +91,17 @@ describe('home currency and plain money', () => {
     expect(formatPlain(12.5, 'PLN', 'pl').replace(/\s/g, ' ')).toBe('12,50 zł');
   });
 });
+
+import { titlePrinting } from './deal.js';
+describe('titlePrinting', () => {
+  it('finds reverse holos and special printings', () => {
+    expect(titlePrinting('Eevee 074/131 Reverse Holo Prismatic Evolutions NM')).toBe('reverse');
+    expect(titlePrinting('Eevee 074/131 Master Ball Pattern Prismatic Evolutions')).toBe('special');
+    expect(titlePrinting('Eevee 074/131 Poke Ball Reverse Holo')).toBe('special');
+    expect(titlePrinting('Pikachu 025/165 Pokemon 151 stamped promo')).toBe('special');
+    expect(titlePrinting('Eevee 133/165 Pokemon 151 Near Mint')).toBeNull();
+  });
+  it('does not take the trainer card "Master Ball" for a printing', () => {
+    expect(titlePrinting('Master Ball 153/165 Pokemon 151 NM', 'Master Ball')).toBeNull();
+  });
+});

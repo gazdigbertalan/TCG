@@ -39,3 +39,24 @@ export function rawCondition(title: string): RawCondition {
   if (NM.test(title)) return 'nm';
   return null;
 }
+
+/**
+ * Printing the title names. Cardmarket prices the main printing and the reverse holo; special printings
+ * (Poké Ball / Master Ball patterns, stamped, staff, prerelease, cosmos holo …) are separate products
+ * priced far apart, so a listing of one must not be rated against the plain card.
+ */
+export type TitlePrinting = 'reverse' | 'special' | null;
+
+const SPECIAL_PRINTING = /\b(master ?ball|pok[eé] ?ball|love ?ball|quick ?ball|dusk ?ball|friend ?ball|energy symbol pattern|stamp(?:ed)?|staff|pre-?release|cosmos|cracked ice|league|championship|world ?championships?|jumbo|oversized?|error|misprint|mis-?cut|1st ed(?:ition)?|first edition|shadowless)\b/i;
+const REVERSE_PRINTING = /\b(rev(?:erse)?[ -]?holo(?:foil)?|reverse(?: foil)?|rh)\b/i;
+
+export function titlePrinting(title: string, cardName?: string): TitlePrinting {
+  // the trainer cards "Poké Ball", "Master Ball" … are not a printing
+  const t = cardName ? title.toLowerCase().split(cardName.toLowerCase()).join(' ') : title;
+  if (SPECIAL_PRINTING.test(t)) return 'special';
+  if (REVERSE_PRINTING.test(t)) return 'reverse';
+  return null;
+}
+
+/** Below this a raw card's price is mostly postage and handling: percentages against the market say nothing. */
+export const MIN_RAW_REFERENCE_EUR = 2;

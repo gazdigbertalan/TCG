@@ -1,4 +1,4 @@
-import { median, parseGradeKey } from '@tcg/core';
+import { median, parseGradeKey, type TitlePrinting } from '@tcg/core';
 import { sql, type Db } from '@tcg/db';
 
 /** A market price a listing is compared with. */
@@ -59,11 +59,14 @@ const variantRank = (v: string | null) => {
  * raw → Cardmarket trend (EU), else TCGplayer market; main printing first (normal/holo before reverse).
  * graded → sold-price reference for that exact grade (e.g. PriceCharting PSA 10), else the any-grader
  * grade ('G:9') which sold-price sources publish for most grades.
+ * `printing` is what a listing title names: a reverse holo is rated against the reverse-holo price only,
+ * a special printing (Master Ball, stamped …) has no raw reference here.
  */
-export function pickReference(refs: MarketReference[], gradeKey: string): MarketReference | null {
+export function pickReference(refs: MarketReference[], gradeKey: string, printing: TitlePrinting = null): MarketReference | null {
   if (gradeKey === 'raw') {
+    if (printing === 'special') return null;
     for (const [source, type] of RAW_PREFS) {
-      const c = refs.filter((r) => r.gradeKey === 'raw' && r.source === source && r.priceType === type)
+      const c = refs.filter((r) => r.gradeKey === 'raw' && r.source === source && r.priceType === type && (printing !== 'reverse' || r.variant === 'reverse'))
         .sort((a, b) => variantRank(a.variant) - variantRank(b.variant));
       if (c[0]) return c[0];
     }
