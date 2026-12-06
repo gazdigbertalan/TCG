@@ -167,8 +167,10 @@ describe('refreshCardListings + getCardListings', () => {
     expect(byId('auc-soon').deal).toMatchObject({ label: 'underpriced', diffPct: -71 });
     // 30 + 10 USD = 32 EUR (−36%) leads although the ending auction is further under market
     expect(items[0]!.externalId).toBe('svc-test-bin');
-    const buyNow = await getCardListings(db, cardId, { grading: 'raw', buyNow: true });
+    const buyNow = await getCardListings(db, cardId, { grading: 'raw', type: 'buyNow' });
     expect(buyNow.some((l) => l.listingType === 'auction')).toBe(false);
     expect(buyNow.length).toBeGreaterThan(0);
+    const ending = await getCardListings(db, cardId, { grading: 'raw', type: 'auction', sort: 'ending' });
+    expect(ending.map((l) => l.externalId)).toEqual(['svc-test-auc-soon', 'svc-test-auc-late']);
   });
 });

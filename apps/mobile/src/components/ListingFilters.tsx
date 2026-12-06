@@ -6,7 +6,7 @@ import { Chips } from './Chips';
 
 type Kind = 'all' | 'raw' | 'PSA' | 'BGS' | 'CGC' | 'SGC';
 
-export const DEFAULT_FILTER: ListingFilter = { grading: 'all', grader: null, minGrade: null, sort: 'price', buyNow: false };
+export const DEFAULT_FILTER: ListingFilter = { grading: 'all', grader: null, minGrade: null, sort: 'price', type: 'all' };
 
 export function ListingFilters({ value, onChange, inset = 0 }: { value: ListingFilter; onChange: (f: ListingFilter) => void; inset?: number }) {
   const kind: Kind = value.grading === 'raw' ? 'raw' : (value.grader as Kind | null) ?? 'all';
@@ -15,8 +15,17 @@ export function ListingFilters({ value, onChange, inset = 0 }: { value: ListingF
     else if (k === 'raw') onChange({ ...value, grading: 'raw', grader: null, minGrade: null });
     else onChange({ ...value, grading: 'graded', grader: k });
   };
+  // auctions: soonest-ending first by default; leaving auctions drops that order
+  const setType = (type: ListingFilter['type']) =>
+    onChange({ ...value, type, sort: type === 'auction' ? 'ending' : value.sort === 'ending' ? 'price' : value.sort });
   return (
     <View style={{ gap: 8 }}>
+      <Chips<ListingFilter['type']>
+        inset={inset}
+        value={value.type}
+        onChange={setType}
+        options={[{ label: 'Any type', value: 'all' }, { label: 'Buy now', value: 'buyNow' }, { label: 'Auctions', value: 'auction' }]}
+      />
       <Chips<Kind>
         inset={inset}
         value={kind}
@@ -41,39 +50,37 @@ export function ListingFilters({ value, onChange, inset = 0 }: { value: ListingF
   );
 }
 
-/** Compact "Buy It Now only" + sort switches for a section header. */
+const SORTS: Record<ListingFilter['type'], ListingFilter['sort'][]> = {
+  all: ['price', 'deal'], buyNow: ['price', 'deal'], auction: ['ending', 'price', 'deal'],
+};
+const SORT_UI: Record<ListingFilter['sort'], { label: string; icon: keyof typeof Ionicons.glyphMap }> = {
+  price: { label: 'Cheapest', icon: 'swap-vertical' },
+  deal: { label: 'Best deal', icon: 'flame' },
+  ending: { label: 'Ending soon', icon: 'time-outline' },
+};
+
+/** Compact sort switch for a section header: tap to cycle through the orders that fit the listing type. */
 export function SortToggle({ value, onChange }: { value: ListingFilter; onChange: (f: ListingFilter) => void }) {
   const c = useColors();
-  const deal = value.sort === 'deal';
-  const bin = value.buyNow;
+  const options = SORTS[value.type];
+  const current = options.includes(value.sort) ? value.sort : options[0]!;
+  const next = options[(options.indexOf(current) + 1) % options.length]!;
+  const on = current !== 'price';
+  const ui = SORT_UI[current];
   return (
-    <View style={styles.pills}>
     <Pressable
-      onPress={() => onChange({ ...value, buyNow: !bin })}
+      onPress={() => onChange({ ...value, sort: next })}
       hitSlop={8}
-      style={({ pressed }) => [styles.sort, { backgroundColor: bin ? c.accentSoft : c.card, borderColor: bin ? c.accent : c.outline, opacity: pressed ? 0.7 : 1 }]}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: bin }}
-      accessibilityLabel="Buy It Now only, hide auctions"
+      style={({ pressed }) => [styles.sort, { backgroundColor: on ? c.accentSoft : c.card, borderColor: on ? c.accent : c.outline, opacity: pressed ? 0.7 : 1 }]}
+      accessibilityLabel={`Sort: ${ui.label}. Tap for ${SORT_UI[next].label}`}
     >
-      <Ionicons name={bin ? 'checkmark' : 'pricetag-outline'} size={14} color={bin ? c.accent : c.text} />
-      <Text style={[styles.sortText, { color: c.text }]}>Buy now</Text>
+      <Ionicons name={ui.icon} size={14} color={on ? c.accent : c.text} />
+      <Text style={[styles.sortText, { color: c.text }]}>{ui.label}</Text>
     </Pressable>
-    <Pressable
-      onPress={() => onChange({ ...value, sort: deal ? 'price' : 'deal' })}
-      hitSlop={8}
-      style={({ pressed }) => [styles.sort, { backgroundColor: deal ? c.accentSoft : c.card, borderColor: deal ? c.accent : c.outline, opacity: pressed ? 0.7 : 1 }]}
-      accessibilityLabel={`Sort: ${deal ? 'best deal' : 'cheapest'} first`}
-    >
-      <Ionicons name={deal ? 'flame' : 'swap-vertical'} size={14} color={deal ? c.accent : c.text} />
-      <Text style={[styles.sortText, { color: c.text }]}>{deal ? 'Best deal' : 'Cheapest'}</Text>
-    </Pressable>
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  pills: { flexDirection: 'row', gap: 6 },
   sort: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, height: 30, borderRadius: radius.pill, borderWidth: 1 },
   sortText: { fontSize: 13, fontWeight: '700' },
 });

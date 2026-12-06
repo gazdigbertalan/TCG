@@ -221,8 +221,8 @@ export interface ListingFilters {
   minGrade?: number;
   maxGrade?: number;
   marketplaces?: string[];
-  /** Fixed-price listings only (no auctions) */
-  buyNow?: boolean;
+  /** 'buyNow': fixed-price listings only · 'auction': auctions only */
+  type?: 'all' | 'buyNow' | 'auction';
   limit?: number;
   /** Convert prices to this currency (needs FX rates) and sort by the converted total */
   displayCurrency?: string;
@@ -230,8 +230,8 @@ export interface ListingFilters {
   /** Buyer's country for the landed-cost estimate (ISO-2), e.g. 'HU' */
   deliveryCountry?: string;
   landed?: LandedConfig;
-  /** 'price' (default): cheapest converted total first; 'deal': furthest under market first */
-  sort?: 'price' | 'deal';
+  /** 'price' (default): cheapest converted total first; 'deal': furthest under market first; 'ending': soonest end first */
+  sort?: 'price' | 'deal' | 'ending';
 }
 
 export interface DealView {
@@ -295,7 +295,8 @@ export async function getListings(db: Db, cardIds: string[], f: ListingFilters =
   if (f.graders?.length) conds.push(sql`l.grader in (${sql.join(f.graders.map((g) => sql`${g}`), sql`, `)})`);
   if (f.minGrade != null) conds.push(sql`l.grade >= ${f.minGrade}`);
   if (f.maxGrade != null) conds.push(sql`l.grade <= ${f.maxGrade}`);
-  if (f.buyNow) conds.push(sql`l.listing_type <> 'auction'`);
+  if (f.type === 'buyNow') conds.push(sql`l.listing_type <> 'auction'`);
+  if (f.type === 'auction') conds.push(sql`l.listing_type = 'auction'`);
   if (f.marketplaces?.length) conds.push(sql`l.marketplace_id in (${sql.join(f.marketplaces.map((m) => sql`${m}`), sql`, `)})`);
 
   const r = await db.execute<Record<string, unknown>>(sql`
@@ -376,6 +377,11 @@ export async function getListings(db: Db, cardIds: string[], f: ListingFilters =
     // a current bid is not a price: auctions never lead "best deal", even when ending soon
     const rank = (v: ListingView) => (v.deal ? (v.listingType === 'auction' ? 1 : 0) : 2);
     unique.sort((a, b) => rank(a) - rank(b) || (a.deal?.diffPct ?? 0) - (b.deal?.diffPct ?? 0));
+  }
+  if (f.sort === 'ending') {
+    // soonest-ending auctions first; listings without an end time (fixed price) after them, cheapest first
+    const end = (v: ListingView) => (v.endsAt ? new Date(v.endsAt).getTime() : Infinity);
+    unique.sort((a, b) => end(a) - end(b));
   }
   return unique.slice(0, f.limit ?? 100);
 }

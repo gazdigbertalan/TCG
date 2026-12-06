@@ -13,7 +13,8 @@ Launch: Android first, Hungarian collector community, English UI.
 ## Polish ✅
 
 - [x] Auctions: "Current bid · Xd left" badge; a deal rating only in the last 3 hours (shown as "Bid −X%"), never at the
-      top of "Best deal", not in the median of asks or the card's "Lowest now" / "Best deal" stats; "Buy now" filter
+      top of "Best deal", not in the median of asks or the card's "Lowest now" / "Best deal" stats
+- [x] Listing type filter: Any type / Buy now / Auctions; auctions sort "Ending soon" first (switchable to cheapest / best deal)
 - [x] "Below asks" label when the reference is the median of asking prices; "Under market" only for real market data
 - [x] Card back placeholder for missing art, memory + disk image cache, high → low image fallback
 
