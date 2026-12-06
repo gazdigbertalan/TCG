@@ -32,7 +32,7 @@ const source: ListingSource = {
   },
 };
 const cfg = { source, marketplaces: ['ebay_us' as const], deliveryCountry: 'HU', maxAgeMinutes: 0, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
-const hot = { minPct: 99, maxPct: 100, minReferenceEur: 1e9, minMatchConfidence: 1, minSellerFeedbackPct: 100, minAskSample: 99, minGapPct: 100 };
+const hot = { minPct: 99, maxPct: 100, minReferenceEur: 1e9, minMatchConfidence: 1, minSellerFeedbackPct: 100, minAskSample: 99, minGapPct: 100, sealedMinPct: 100, sealedMinSellerFeedbackPct: 100 };
 let cardId = '';
 let user = '';
 let today = '';

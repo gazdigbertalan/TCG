@@ -50,6 +50,10 @@ export interface Listing {
   endsAt: string | null;
   demo: boolean;
   card: { id: string; name: string; number: string; setName: string; setOfficialCount: number | null; imageUrl: string | null };
+  /** Set for sealed product listings (then `card` describes the product) */
+  product?: { id: string; kind: ProductKind; name: string } | null;
+  /** Sealed only: a lone box well under the other asks */
+  hotDeal?: boolean;
   converted: { currency: string; price: number; shipping: number | null; total: number | null } | null;
   landed: LandedCost | null;
   deal: Deal | null;
@@ -210,4 +214,26 @@ export interface ScanMatch {
   parsed: { number?: string; setTotal?: number; setCode?: string; names: string[] };
   candidates: ScanCandidate[];
   confident: boolean;
+}
+
+export type ProductKind = 'booster_box' | 'etb' | 'booster_bundle' | 'booster_pack';
+
+export interface Product {
+  id: string;
+  kind: ProductKind;
+  name: string;
+  setId: string;
+  setName: string;
+  series: string | null;
+  releaseDate: string | null;
+  logoUrl: string | null;
+  symbolUrl: string | null;
+  /** Cheapest stored buy-now offer incl. shipping, in the requested currency */
+  lowestAsk?: number | null;
+  listingCount?: number;
+}
+
+export interface ProductsResponse {
+  currency: string;
+  items: Product[];
 }

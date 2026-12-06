@@ -11,6 +11,7 @@ import { meRoutes } from './routes/me.js';
 import { watchRoutes } from './routes/watches.js';
 import { alertRoutes } from './routes/alerts.js';
 import { collectionRoutes } from './routes/collection.js';
+import { productRoutes } from './routes/products.js';
 
 export async function buildApp(db: Db, opts: { logger?: boolean; listings?: ListingsConfig; auth?: AuthConfig } = {}) {
   const authCfg = opts.auth ?? await authConfigFromEnv();
@@ -37,6 +38,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; listings?: List
     await watchRoutes(v1, db, auth, listingsCfg);
     await alertRoutes(v1, db, auth, listingsCfg);
     await collectionRoutes(v1, db, auth);
+    await productRoutes(v1, db, listingsCfg);
   }, { prefix: '/v1' });
   return app;
 }

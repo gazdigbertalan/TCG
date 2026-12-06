@@ -35,6 +35,7 @@ export const fi: Translation = {
     demoBanner: 'Demodata: esimerkki-ilmoituksia, ei oikeita eBay-tuloksia.', noImage: 'Ei kuvaa',
   },
   deal: { underMarket: 'Alle markkinan', overMarket: 'Yli markkinan', fair: 'Kohtuullinen', belowAsks: 'Alle pyyntien', aboveAsks: 'Yli pyyntien', bid: 'Tarjous {pct}' },
+  sealed: { tab: 'Sinetöidyt', placeholder: 'Sarja tai tuote, esim. 151 ETB', all: 'Kaikki', latest: 'Uusimmat sarjat', noResults: 'Tuotteita ei löytynyt', noResultsBody: 'Kokeile sarjan nimeä, esim. ”Surging Sparks”.', from: 'alkaen {price}', typicalAsk: 'Tyypillinen hinta', hotDeal: 'Löytö', notChecked: 'ei vielä tarkistettu', footnote: 'Tuote + toimitus maahan {country}, EKP:n kurssit {date}. Näytämme vain yksittäiset, sinetöidyt, englanninkieliset tuotteet: tyhjät laatikot, erät, kuljetuslaatikot, Pokémon Center -versiot ja avatut tuotteet jätetään pois. Löytöjä verrataan muiden osta heti -ilmoitusten mediaaniin.' },
   card: {
     notFound: 'Korttia ei löytynyt', illustrator: 'Kuvitus {name}', rawMarket: 'Raw-hinta', cardmarketTrend: 'Cardmarket-trendi', noData: 'ei dataa',
     lowestNow: 'Halvin', bestDeal: 'Paras löytö', vsMarket: 'vs markkina', liveListings: 'Ajantasaiset ilmoitukset',

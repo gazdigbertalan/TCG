@@ -57,6 +57,13 @@
       "when": 1796600004000,
       "tag": "0007_no_seller_names",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796600005000,
+      "tag": "0008_sealed_products",
+      "breakpoints": true
     }
   ]
 }

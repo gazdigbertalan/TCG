@@ -35,6 +35,7 @@ export const sv: Translation = {
     demoBanner: 'Demodata: exempelannonser, inte riktiga eBay-resultat.', noImage: 'Ingen bild',
   },
   deal: { underMarket: 'Under marknad', overMarket: 'Över marknad', fair: 'Rimligt', belowAsks: 'Under annonserna', aboveAsks: 'Över annonserna', bid: 'Bud {pct}' },
+  sealed: { tab: 'Förseglat', placeholder: 'Set eller produkt, t.ex. 151 ETB', all: 'Alla', latest: 'Nyaste seten', noResults: 'Inga produkter hittades', noResultsBody: 'Prova setets namn, t.ex. ”Surging Sparks”.', from: 'från {price}', typicalAsk: 'Typiskt pris', hotDeal: 'Fynd', notChecked: 'inte kontrollerat än', footnote: 'Vara + frakt till {country}, ECB-kurser från {date}. Endast enstaka, förseglade, engelska produkter visas: tomma lådor, partier, kartonger, Pokémon Center-utgåvor och öppnade produkter utesluts. Fynd jämförs med medianen av de andra köp nu-annonserna.' },
   card: {
     notFound: 'Kortet hittades inte', illustrator: 'Illus. {name}', rawMarket: 'Raw-pris', cardmarketTrend: 'Cardmarket-trend', noData: 'ingen data',
     lowestNow: 'Billigast', bestDeal: 'Bästa fynd', vsMarket: 'mot marknad', liveListings: 'Aktuella annonser',

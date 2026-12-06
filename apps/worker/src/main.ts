@@ -9,7 +9,7 @@
  */
 import { TcgdexCatalogSource } from '@tcg/connectors';
 import { createDb } from '@tcg/db';
-import { listingsConfigFromEnv, syncFxRates } from '@tcg/services';
+import { listingsConfigFromEnv, syncFxRates, syncProducts } from '@tcg/services';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { env, log } from './env.js';
@@ -22,7 +22,8 @@ const listingsCfg = listingsConfigFromEnv();
 if (listingsCfg.source.id === 'ebay-demo') log.warn('no eBay keys: alerts run on DEMO listings');
 
 const jobs: Record<string, () => Promise<unknown>> = {
-  'sync-sets': () => syncSets(db, catalogSource, log),
+  // new sets bring new sealed products
+  'sync-sets': async () => ({ ...(await syncSets(db, catalogSource, log)), newProducts: await syncProducts(db) }),
   enrich: () => enrichCards(db, catalogSource, log, { limit: env.enrichBatch }),
   fx: () => syncFxRates(db).then((fx) => ({ date: fx.date, currencies: Object.keys(fx.rates).length })),
   alerts: () => alertsJob(db, listingsCfg, log),
@@ -42,6 +43,9 @@ async function redisAvailable(url: string): Promise<boolean> {
     probe.disconnect();
   }
 }
+
+// sealed products derive from the stored sets: cheap, so on every start
+log.info({ newProducts: await syncProducts(db) }, 'sealed products synced');
 
 const closers: (() => Promise<unknown>)[] = [];
 

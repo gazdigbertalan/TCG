@@ -35,6 +35,7 @@ export const lv: Translation = {
     demoBanner: 'Demo dati: parauga sludinājumi, nevis īsti eBay rezultāti.', noImage: 'Nav attēla',
   },
   deal: { underMarket: 'Zem tirgus', overMarket: 'Virs tirgus', fair: 'Godīga', belowAsks: 'Zem sludinājumiem', aboveAsks: 'Virs sludinājumiem', bid: 'Likme {pct}' },
+  sealed: { tab: 'Aizzīmogoti', placeholder: 'Komplekts vai produkts, piem. 151 ETB', all: 'Visi', latest: 'Jaunākie komplekti', noResults: 'Produkti nav atrasti', noResultsBody: 'Mēģini komplekta nosaukumu, piem. “Surging Sparks”.', from: 'no {price}', typicalAsk: 'Ierastā cena', hotDeal: 'Izdevīgi', notChecked: 'vēl nav pārbaudīts', footnote: 'Prece + piegāde uz {country}, ECB kursi {date}. Rādām tikai atsevišķus, aizzīmogotus, angļu valodas produktus: tukšas kastes, loti, kastes pa vairākām, Pokémon Center izdevumi un atvērti produkti netiek rādīti. Izdevīgumu salīdzinām ar citu “Pirkt tūlīt” sludinājumu mediānu.' },
   card: {
     notFound: 'Kārts nav atrasta', illustrator: 'Ilustr. {name}', rawMarket: 'Raw cena', cardmarketTrend: 'Cardmarket tendence', noData: 'nav datu',
     lowestNow: 'Lētākā', bestDeal: 'Top pirkums', vsMarket: 'pret tirgu', liveListings: 'Aktuālie sludinājumi',

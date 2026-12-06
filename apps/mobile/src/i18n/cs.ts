@@ -35,6 +35,7 @@ export const cs: Translation = {
     demoBanner: 'Ukázková data: vzorové nabídky, ne skutečné výsledky z eBay.', noImage: 'Bez obrázku',
   },
   deal: { underMarket: 'Pod trhem', overMarket: 'Nad trhem', fair: 'Férová', belowAsks: 'Pod nabídkami', aboveAsks: 'Nad nabídkami', bid: 'Příhoz {pct}' },
+  sealed: { tab: 'Sealed', placeholder: 'Edice nebo produkt, např. 151 ETB', all: 'Vše', latest: 'Nejnovější edice', noResults: 'Žádné produkty', noResultsBody: 'Zkus název edice, např. „Surging Sparks“.', from: 'od {price}', typicalAsk: 'Obvyklá cena', hotDeal: 'Výhodná nabídka', notChecked: 'zatím nezkontrolováno', footnote: 'Zboží + doprava do {country}, kurzy ECB z {date}. Zobrazujeme jen jednotlivé, zapečetěné, anglické produkty: prázdné krabice, loty, kartony, edice Pokémon Center a otevřené produkty vynecháváme. Výhodnost porovnáváme s mediánem ostatních nabídek Kup teď.' },
   card: {
     notFound: 'Karta nenalezena', illustrator: 'Ilustr. {name}', rawMarket: 'Cena raw', cardmarketTrend: 'Trend Cardmarket', noData: 'bez dat',
     lowestNow: 'Nejlevnější', bestDeal: 'Top koupě', vsMarket: 'vs trh', liveListings: 'Aktuální nabídky',

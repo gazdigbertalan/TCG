@@ -72,6 +72,8 @@ export async function loadSetNames(db: Db): Promise<string[]> {
 export interface ProcessedListing {
   raw: RawListing;
   cardId: string | null;
+  /** Sealed product the listing is for (sealed searches only) */
+  productId?: string | null;
   matchConfidence: number;
   grader: string | null;
   grade: number | null;
@@ -121,6 +123,7 @@ function listingValues(p: ProcessedListing) {
     marketplaceId: r.marketplaceId,
     externalId: r.externalId,
     cardId: p.cardId,
+    productId: p.productId ?? null,
     matchConfidence: p.matchConfidence,
     title: r.title,
     url: r.url,
@@ -155,7 +158,7 @@ function listingValues(p: ProcessedListing) {
  * `searched`: the cards this search was for. A listing they no longer match loses its old match
  * (matching rules improve); a listing found by another search keeps a confident match it had.
  */
-export async function saveListings(db: Db, items: ProcessedListing[], searched: string[] = []) {
+export async function saveListings(db: Db, items: ProcessedListing[], searched: string[] = [], searchedProducts: string[] = []) {
   // one row per listing: ON CONFLICT cannot touch the same row twice in one statement
   const unique = new Map<string, ReturnType<typeof listingValues>>();
   for (const p of items) {
@@ -171,6 +174,9 @@ export async function saveListings(db: Db, items: ProcessedListing[], searched: 
   );
   const searchedIds = searched.length ? sql`array[${sql.join(searched.map((id) => sql`${id}`), sql`, `)}]::uuid[]` : sql`array[]::uuid[]`;
   const keepOld = sql`excluded.card_id is null and ${listing.matchConfidence} >= ${MATCH_THRESHOLD} and ${listing.cardId} <> all(${searchedIds})`;
+  // same for sealed products: a card search never unlinks an ETB found by its product search
+  const productIds = searchedProducts.length ? sql`array[${sql.join(searchedProducts.map((id) => sql`${id}`), sql`, `)}]::uuid[]` : sql`array[]::uuid[]`;
+  const keepProduct = sql`excluded.product_id is null and ${listing.productId} is not null and ${listing.productId} <> all(${productIds})`;
   for (let i = 0; i < rows.length; i += 100) {
     const chunk = rows.slice(i, i + 100);
     const saved = await db.insert(listing).values(chunk).onConflictDoUpdate({
@@ -180,6 +186,7 @@ export async function saveListings(db: Db, items: ProcessedListing[], searched: 
         // keep an existing confident match if this pass was less sure (e.g. other search query)
         cardId: sql`case when ${keepOld} then ${listing.cardId} else excluded.card_id end`,
         matchConfidence: sql`case when ${keepOld} then ${listing.matchConfidence} else excluded.match_confidence end`,
+        productId: sql`case when ${keepProduct} then ${listing.productId} else excluded.product_id end`,
         lastSeenAt: sql`now()`,
         endedAt: null,
       },
@@ -202,6 +209,15 @@ export async function saveListings(db: Db, items: ProcessedListing[], searched: 
 const inflight = new Map<string, Promise<void>>();
 const hash = (s: string) => createHash('sha1').update(s).digest('hex').slice(0, 20);
 
+export interface RefreshOptions {
+  force?: boolean;
+  rawPriceHintEur?: number;
+  /** Search sealed products: eBay category, processing and the products this search was for */
+  sealed?: 'packs' | 'boxes';
+  processSealed?: (raw: RawListing) => ProcessedListing;
+  searchedProducts?: string[];
+}
+
 export interface RefreshResult { marketplace: MarketplaceId; fetched: number; matched: number; cached: boolean; error?: string }
 
 /**
@@ -209,10 +225,10 @@ export interface RefreshResult { marketplace: MarketplaceId; fetched: number; ma
  * Concurrent calls for the same query share one marketplace request.
  */
 export async function refreshQuery(
-  db: Db, cfg: ListingsConfig, q: string, candidates: MatchCandidate[], opts: { force?: boolean; rawPriceHintEur?: number } = {},
+  db: Db, cfg: ListingsConfig, q: string, candidates: MatchCandidate[], opts: RefreshOptions = {},
 ): Promise<RefreshResult[]> {
   const source: ListingSource = cfg.source;
-  const queryHash = hash(`${source.id}|${q.toLowerCase()}|${cfg.deliveryCountry}`);
+  const queryHash = hash(`${source.id}|${q.toLowerCase()}|${cfg.deliveryCountry}${opts.sealed ? `|sealed:${opts.sealed}` : ''}`);
   const fresh = await db.execute<{ marketplace_id: string }>(sql`
     select marketplace_id from ${listingFetch}
     where query_hash = ${queryHash} and error is null
@@ -227,12 +243,18 @@ export async function refreshQuery(
       let error: string | null = null;
       let count = 0;
       try {
-        const raws = await source.search({ marketplace, q, limit: 200, deliveryCountry: cfg.deliveryCountry, rawPriceHintEur: opts.rawPriceHintEur });
-        const setNames = await loadSetNames(db);
-        const processed = raws.map((r) => processListing(r, candidates, {}, setNames));
-        await saveListings(db, processed, candidates.map((c) => c.id));
+        const raws = await source.search({ marketplace, q, limit: 200, deliveryCountry: cfg.deliveryCountry, rawPriceHintEur: opts.rawPriceHintEur, sealed: opts.sealed });
+        let processed: ProcessedListing[];
+        if (opts.sealed) {
+          processed = raws.map(opts.processSealed!);
+          await saveListings(db, processed, [], opts.searchedProducts ?? []);
+        } else {
+          const setNames = await loadSetNames(db);
+          processed = raws.map((r) => processListing(r, candidates, {}, setNames));
+          await saveListings(db, processed, candidates.map((c) => c.id));
+        }
         count = raws.length;
-        result = { marketplace, fetched: raws.length, matched: processed.filter((p) => p.cardId).length, cached: false };
+        result = { marketplace, fetched: raws.length, matched: processed.filter((p) => p.cardId || p.productId).length, cached: false };
       } catch (e) {
         error = e instanceof Error ? e.message : String(e);
         result = { marketplace, fetched: 0, matched: 0, cached: false, error };
@@ -321,7 +343,10 @@ export interface ListingView {
   endsAt: string | null;
   demo: boolean;
   lastSeenAt: string;
+  /** The matched card; for a sealed product: the product (number empty, image = set logo) */
   card: { id: string; name: string; number: string; setName: string; setOfficialCount: number | null; imageUrl: string | null };
+  /** Set when the listing is a sealed product */
+  product: { id: string; kind: string; name: string } | null;
   /** Prices converted to the requested display currency (null if no rate) */
   converted: { currency: string; price: number; shipping: number | null; total: number | null } | null;
   /** Estimated cost delivered to the buyer incl. import VAT, in the display currency */
@@ -336,11 +361,23 @@ export function getCardListings(db: Db, cardId: string, f: ListingFilters = {}):
 }
 
 /** Active listings of any of the given cards, cheapest first, with the matched card attached. */
-export async function getListings(db: Db, cardIds: string[], f: ListingFilters = {}): Promise<ListingView[]> {
-  if (!cardIds.length) return [];
+export function getListings(db: Db, cardIds: string[], f: ListingFilters = {}): Promise<ListingView[]> {
+  return queryListings(db, 'card', cardIds, f);
+}
+
+/** Active listings of one sealed product, cheapest first. */
+export function getProductListings(db: Db, productId: string, f: ListingFilters = {}): Promise<ListingView[]> {
+  return queryListings(db, 'product', [productId], { ...f, grading: 'all', graders: undefined, minGrade: undefined, maxGrade: undefined });
+}
+
+async function queryListings(db: Db, by: 'card' | 'product', ids: string[], f: ListingFilters): Promise<ListingView[]> {
+  if (!ids.length) return [];
+  const idList = sql.join(ids.map((id) => sql`${id}`), sql`, `);
+  const cardIds = by === 'card' ? ids : [];
   const conds = [
-    sql`l.card_id in (${sql.join(cardIds.map((id) => sql`${id}`), sql`, `)})`,
-    sql`l.exclusion is null`,
+    by === 'card' ? sql`l.card_id in (${idList})` : sql`l.product_id in (${idList})`,
+    // a card search may later mark a product listing 'sealed': its product link is what counts
+    by === 'card' ? sql`l.exclusion is null` : sql`true`,
     sql`l.ended_at is null`,
     sql`l.last_seen_at > now() - interval '24 hours'`,
     sql`(l.ends_at is null or l.ends_at > now())`,
@@ -354,10 +391,18 @@ export async function getListings(db: Db, cardIds: string[], f: ListingFilters =
   if (f.type === 'auction') conds.push(sql`l.listing_type = 'auction'`);
   if (f.marketplaces?.length) conds.push(sql`l.marketplace_id in (${sql.join(f.marketplaces.map((m) => sql`${m}`), sql`, `)})`);
 
-  const r = await db.execute<Record<string, unknown>>(sql`
+  const r = await db.execute<Record<string, unknown>>(by === 'card' ? sql`
     select l.*, (l.price + l.shipping) as total,
-           c.name as card_name, c.number as card_number, c.image_url as card_image, s.name as set_name, s.official_count
+           c.name as card_name, c.number as card_number, c.image_url as card_image, s.name as set_name, s.official_count,
+           null as product_kind
     from ${listing} l join card c on c.id = l.card_id join card_set s on s.id = c.set_id
+    where ${sql.join(conds, sql` and `)}
+    order by coalesce(l.price + l.shipping, l.price) asc
+    limit 1000` : sql`
+    select l.*, (l.price + l.shipping) as total, l.product_id as card_id,
+           p.name as card_name, '' as card_number, s.logo_url as card_image, s.name as set_name, null as official_count,
+           p.kind as product_kind
+    from ${listing} l join product p on p.id = l.product_id join card_set s on s.id = p.set_id
     where ${sql.join(conds, sql` and `)}
     order by coalesce(l.price + l.shipping, l.price) asc
     limit 1000`);
@@ -393,6 +438,7 @@ export async function getListings(db: Db, cardIds: string[], f: ListingFilters =
       setOfficialCount: (l.official_count as number) ?? null,
       imageUrl: (l.card_image as string) ?? null,
     },
+    product: l.product_kind ? { id: l.product_id as string, kind: l.product_kind as string, name: l.card_name as string } : null,
     converted: null,
     landed: null,
     deal: null,

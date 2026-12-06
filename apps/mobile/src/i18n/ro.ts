@@ -35,6 +35,7 @@ export const ro: Translation = {
     demoBanner: 'Date demo: anunțuri exemplu, nu rezultate reale eBay.', noImage: 'Fără imagine',
   },
   deal: { underMarket: 'Sub piață', overMarket: 'Peste piață', fair: 'Corect', belowAsks: 'Sub anunțuri', aboveAsks: 'Peste anunțuri', bid: 'Licitație {pct}' },
+  sealed: { tab: 'Sigilate', placeholder: 'Set sau produs, ex. 151 ETB', all: 'Toate', latest: 'Cele mai noi seturi', noResults: 'Niciun produs găsit', noResultsBody: 'Încearcă numele setului, ex. „Surging Sparks”.', from: 'de la {price}', typicalAsk: 'Preț obișnuit', hotDeal: 'Chilipir', notChecked: 'încă neverificat', footnote: 'Articol + livrare în {country}, cursuri BCE din {date}. Afișăm doar produse individuale, sigilate, în engleză: cutiile goale, loturile, baxurile, edițiile Pokémon Center și produsele deschise sunt excluse. Ofertele sunt comparate cu mediana celorlalte anunțuri cumpără acum.' },
   card: {
     notFound: 'Carte negăsită', illustrator: 'Ilustr. {name}', rawMarket: 'Preț raw', cardmarketTrend: 'Trend Cardmarket', noData: 'fără date',
     lowestNow: 'Cea mai ieftină', bestDeal: 'Top ofertă', vsMarket: 'vs piață', liveListings: 'Anunțuri active',

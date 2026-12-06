@@ -35,6 +35,7 @@ export const et: Translation = {
     demoBanner: 'Demoandmed: näidiskuulutused, mitte päris eBay tulemused.', noImage: 'Pilt puudub',
   },
   deal: { underMarket: 'Alla turu', overMarket: 'Üle turu', fair: 'Õiglane', belowAsks: 'Alla kuulutuste', aboveAsks: 'Üle kuulutuste', bid: 'Pakkumine {pct}' },
+  sealed: { tab: 'Avamata', placeholder: 'Komplekt või toode, nt 151 ETB', all: 'Kõik', latest: 'Uusimad komplektid', noResults: 'Tooteid ei leitud', noResultsBody: 'Proovi komplekti nime, nt „Surging Sparks“.', from: 'alates {price}', typicalAsk: 'Tavaline hind', hotDeal: 'Soodne', notChecked: 'veel kontrollimata', footnote: 'Toode + saatmine riiki {country}, EKP kursid {date}. Näitame ainult üksikuid, avamata, ingliskeelseid tooteid: tühjad karbid, partiid, kastid, Pokémon Centeri väljaanded ja avatud tooted jäetakse välja. Soodsust võrreldakse teiste osta kohe kuulutuste mediaaniga.' },
   card: {
     notFound: 'Kaarti ei leitud', illustrator: 'Illustr. {name}', rawMarket: 'Raw hind', cardmarketTrend: 'Cardmarketi trend', noData: 'andmed puuduvad',
     lowestNow: 'Odavaim', bestDeal: 'Top ost', vsMarket: 'vs turg', liveListings: 'Jooksvad kuulutused',

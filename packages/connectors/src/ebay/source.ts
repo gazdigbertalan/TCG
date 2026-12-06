@@ -14,6 +14,8 @@ export interface EbayConfig {
 }
 
 const DEFAULT_CATEGORY = '183454';
+/** 183456 = "CCG Sealed Packs", 261044 = "CCG Sealed Boxes" */
+export const SEALED_CATEGORY = { packs: '183456', boxes: '261044' } as const;
 /** Trading-card condition ids: 2750 = Graded, 4000 = Ungraded */
 export const EBAY_CONDITION = { graded: '2750', ungraded: '4000' } as const;
 
@@ -58,7 +60,7 @@ export class EbayListingSource implements ListingSource {
   buildSearchUrl(q: ListingQuery): string {
     const params = new URLSearchParams({
       q: q.q,
-      category_ids: this.cfg.categoryIds?.[q.marketplace] ?? DEFAULT_CATEGORY,
+      category_ids: q.sealed ? SEALED_CATEGORY[q.sealed] : (this.cfg.categoryIds?.[q.marketplace] ?? DEFAULT_CATEGORY),
       limit: String(Math.min(q.limit ?? 100, 200)),
     });
     const filters = ['buyingOptions:{FIXED_PRICE|AUCTION|BEST_OFFER}'];

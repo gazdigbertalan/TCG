@@ -1,5 +1,5 @@
 import { words } from './messages.js';
-import { convert, formatPlain, rawCondition, type FxRates } from '@tcg/core';
+import { BOXED_KINDS, convert, formatPlain, rawCondition, type FxRates, type ProductKind } from '@tcg/core';
 import { alertEvent, appUser, cardScan, hotDeal, notification, sql, type Db } from '@tcg/db';
 import type { ListingsConfig } from './config.js';
 import { getLatestRates } from './fx.js';
@@ -85,10 +85,14 @@ export interface HotDealConfig {
   minAskSample: number;
   /** with a reference made of asking prices: % the listing must undercut the next-cheapest ask */
   minGapPct: number;
+  /** sealed boxes trade close to their price: a smaller discount is already a deal */
+  sealedMinPct: number;
+  /** sealed boxes are resealed and weighed by bad sellers: ask more of the seller */
+  sealedMinSellerFeedbackPct: number;
 }
 
 export const DEFAULT_HOT_DEAL: HotDealConfig = {
-  minPct: 35, maxPct: 85, minReferenceEur: 25, minMatchConfidence: 0.85, minSellerFeedbackPct: 95, minAskSample: 6, minGapPct: 20,
+  minPct: 35, maxPct: 85, minReferenceEur: 25, minMatchConfidence: 0.85, minSellerFeedbackPct: 95, minAskSample: 6, minGapPct: 20, sealedMinPct: 25, sealedMinSellerFeedbackPct: 98,
 };
 
 export function hotDealConfigFromEnv(env: NodeJS.ProcessEnv = process.env): HotDealConfig {
@@ -108,7 +112,9 @@ export function isHotDeal(v: ListingView, cfg: HotDealConfig = DEFAULT_HOT_DEAL)
   const d = v.deal;
   if (!d || d.reference.displayCurrency !== 'EUR') return false;
   if (v.listingType === 'auction' || v.shipping == null) return false;
-  if (-d.diffPct < cfg.minPct || -d.diffPct > cfg.maxPct) return false;
+  // sealed: boxes only (single packs are weighed and searched), and no condition words to check
+  if (v.product && !BOXED_KINDS.includes(v.product.kind as ProductKind)) return false;
+  if (-d.diffPct < (v.product ? cfg.sealedMinPct : cfg.minPct) || -d.diffPct > cfg.maxPct) return false;
   if (d.reference.displayValue < cfg.minReferenceEur) return false;
   if (d.reference.source === 'listings') {
     if ((d.reference.sampleSize ?? 0) < cfg.minAskSample) return false;
@@ -116,8 +122,8 @@ export function isHotDeal(v: ListingView, cfg: HotDealConfig = DEFAULT_HOT_DEAL)
     if (d.gapToNextPct == null || d.gapToNextPct < cfg.minGapPct) return false;
   }
   if ((v.matchConfidence ?? 0) < cfg.minMatchConfidence) return false;
-  if (v.sellerFeedbackPct != null && v.sellerFeedbackPct < cfg.minSellerFeedbackPct) return false;
-  if (v.gradeKey === 'raw' && rawCondition(v.title) !== 'nm') return false;
+  if (v.sellerFeedbackPct != null && v.sellerFeedbackPct < (v.product ? cfg.sealedMinSellerFeedbackPct : cfg.minSellerFeedbackPct)) return false;
+  if (!v.product && v.gradeKey === 'raw' && rawCondition(v.title) !== 'nm') return false;
   return true;
 }
 

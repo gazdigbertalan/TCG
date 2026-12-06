@@ -62,13 +62,17 @@ Scan a card → current price, live sellers, estimated sale price, price trend; 
 
 Booster packs, booster bundles, Elite Trainer Boxes, booster boxes.
 
-- [ ] `product` table + catalog generator from the TCGdex set list (English Scarlet & Violet / Mega sets, 4 product types per set; no vintage)
-- [ ] Title recognition: product type + set; language filter (English only at first — JP/CN prices differ a lot)
-- [ ] Decoy filter: resealed, weighed, searched, empty, opened, loose, art set, code card, proxy, box/case/sleeve only
-- [ ] Reference = median of asking prices (identical items, no condition/grade) → "Below asks" label
-- [ ] Hot deals only for factory-sealed boxed products (never single packs: weighed-pack risk), seller feedback ≥ 98%
-- [ ] Demo listings for products
-- [ ] App: Cards / Sealed switch in search, product screen, products on the watchlist
+- [x] `product` table + catalog generator from the TCGdex set list (Sun & Moon → Mega Evolution; booster box only for main sets,
+      booster bundle since Sword & Shield; promos, energy and sub-sets have none) — synced on API and worker start
+- [x] Title recognition: product type + set (a specific set wins over the era name; two sets in one title = no match); English only
+- [x] Decoy filter: resealed, weighed, searched, empty, opened, loose, art card, code card, proxy, box only, lots, cases,
+      tins/blisters/collection boxes, Pokémon Center ETBs (another product at another price)
+- [x] eBay categories: 183456 sealed packs, 261044 sealed boxes
+- [x] Reference = median of asking prices → "Below asks" label
+- [x] Hot deals only for boxed products (never single packs), ≥25 % under the other asks and ≥20 % under the next one, seller ≥ 98 %
+- [x] Demo listings for products (with decoys)
+- [x] App: Cards / Sealed / Listings switch in search, kind chips, product screen
+- [ ] Products on the watchlist + push for sealed hot deals (the alert pipeline is card-only today)
 - [ ] Validate recognition accuracy once the live eBay key is in
 
 ## "Is this a good price?" — share to TCG Radar

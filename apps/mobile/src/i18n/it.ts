@@ -74,6 +74,7 @@ export const it: Translation = {
     aboveAsks: 'Sopra le offerte',
     bid: 'Offerta {pct}',
   },
+  sealed: { tab: 'Sigillati', placeholder: 'Set o prodotto, es. 151 ETB', all: 'Tutti', latest: 'Set più recenti', noResults: 'Nessun prodotto trovato', noResultsBody: 'Prova il nome del set, es. “Surging Sparks”.', from: 'da {price}', typicalAsk: 'Prezzo tipico', hotDeal: 'Affare', notChecked: 'non ancora controllato', footnote: 'Articolo + spedizione in {country}, cambi BCE del {date}. Mostriamo solo prodotti singoli, sigillati e in inglese: box vuoti, lotti, case, edizioni Pokémon Center e prodotti aperti sono esclusi. Gli affari sono confrontati con la mediana degli altri annunci compralo subito.' },
   card: {
     notFound: 'Carta non trovata',
     illustrator: 'Illus. {name}',

@@ -35,6 +35,7 @@ export const da: Translation = {
     demoBanner: 'Demodata: eksempelannoncer, ikke rigtige eBay-resultater.', noImage: 'Intet billede',
   },
   deal: { underMarket: 'Under markedet', overMarket: 'Over markedet', fair: 'Fair', belowAsks: 'Under udbuddet', aboveAsks: 'Over udbuddet', bid: 'Bud {pct}' },
+  sealed: { tab: 'Forseglet', placeholder: 'Sæt eller produkt, f.eks. 151 ETB', all: 'Alle', latest: 'Nyeste sæt', noResults: 'Ingen produkter fundet', noResultsBody: 'Prøv sættets navn, f.eks. “Surging Sparks”.', from: 'fra {price}', typicalAsk: 'Typisk pris', hotDeal: 'Godt tilbud', notChecked: 'ikke tjekket endnu', footnote: 'Vare + fragt til {country}, ECB-kurser fra {date}. Kun enkelte, forseglede, engelske produkter vises: tomme æsker, partier, kasser, Pokémon Center-udgaver og åbnede produkter udelades. Tilbud sammenlignes med medianen af de andre køb nu-annoncer.' },
   card: {
     notFound: 'Kortet blev ikke fundet', illustrator: 'Illus. {name}', rawMarket: 'Raw-pris', cardmarketTrend: 'Cardmarket-trend', noData: 'ingen data',
     lowestNow: 'Billigste', bestDeal: 'Bedste køb', vsMarket: 'mod markedet', liveListings: 'Aktuelle annoncer',

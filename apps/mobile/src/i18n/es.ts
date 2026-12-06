@@ -74,6 +74,7 @@ export const es: Translation = {
     aboveAsks: 'Sobre los anuncios',
     bid: 'Puja {pct}',
   },
+  sealed: { tab: 'Sellados', placeholder: 'Expansión o producto, p. ej. 151 ETB', all: 'Todo', latest: 'Expansiones recientes', noResults: 'No se encontraron productos', noResultsBody: 'Prueba con el nombre de la expansión, p. ej. «Surging Sparks».', from: 'desde {price}', typicalAsk: 'Precio habitual', hotDeal: 'Chollo', notChecked: 'aún sin comprobar', footnote: 'Artículo + envío a {country}, tipos del BCE del {date}. Solo productos individuales, sellados y en inglés: se excluyen cajas vacías, lotes, cajas master, ediciones Pokémon Center y productos abiertos. Los chollos se comparan con la mediana de los demás anuncios cómpralo ya.' },
   card: {
     notFound: 'Carta no encontrada',
     illustrator: 'Ilus. {name}',

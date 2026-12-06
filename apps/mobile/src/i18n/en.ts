@@ -77,6 +77,7 @@ export const en = {
     aboveAsks: 'Above asks',
     bid: 'Bid {pct}',
   },
+  sealed: { tab: 'Sealed', placeholder: 'Set or product, e.g. 151 ETB', all: 'All', latest: 'Newest sets', noResults: 'No products found', noResultsBody: 'Try the set name, e.g. “Surging Sparks”.', from: 'from {price}', typicalAsk: 'Typical ask', hotDeal: 'Hot deal', notChecked: 'not checked yet', footnote: 'Item + shipping to {country}, ECB rates of {date}. Only single, sealed, English products are shown: empty boxes, lots, cases, Pokémon Center editions and opened products are left out. Deals compare with the median of the other buy-now listings.' },
   card: {
     notFound: 'Card not found',
     illustrator: 'Illus. {name}',

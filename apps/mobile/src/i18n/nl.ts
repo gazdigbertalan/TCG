@@ -74,6 +74,7 @@ export const nl: Translation = {
     aboveAsks: 'Boven vraagprijzen',
     bid: 'Bod {pct}',
   },
+  sealed: { tab: 'Sealed', placeholder: 'Set of product, bijv. 151 ETB', all: 'Alles', latest: 'Nieuwste sets', noResults: 'Geen producten gevonden', noResultsBody: 'Probeer de setnaam, bijv. ‘Surging Sparks’.', from: 'vanaf {price}', typicalAsk: 'Gangbare prijs', hotDeal: 'Topdeal', notChecked: 'nog niet gecontroleerd', footnote: 'Artikel + verzending naar {country}, ECB-koersen van {date}. Alleen losse, verzegelde, Engelse producten: lege dozen, partijen, cases, Pokémon Center-edities en geopende producten worden weggelaten. Deals worden vergeleken met de mediaan van de andere direct-kopen-advertenties.' },
   card: {
     notFound: 'Kaart niet gevonden',
     illustrator: 'Illus. {name}',

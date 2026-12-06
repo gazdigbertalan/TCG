@@ -35,6 +35,7 @@ export const lt: Translation = {
     demoBanner: 'Demonstraciniai duomenys: pavyzdiniai skelbimai, ne tikri „eBay“ rezultatai.', noImage: 'Nėra vaizdo',
   },
   deal: { underMarket: 'Žemiau rinkos', overMarket: 'Virš rinkos', fair: 'Sąžininga', belowAsks: 'Žemiau skelbimų', aboveAsks: 'Virš skelbimų', bid: 'Statymas {pct}' },
+  sealed: { tab: 'Užantspauduoti', placeholder: 'Rinkinys ar produktas, pvz. 151 ETB', all: 'Visi', latest: 'Naujausi rinkiniai', noResults: 'Produktų nerasta', noResultsBody: 'Pabandyk rinkinio pavadinimą, pvz. „Surging Sparks“.', from: 'nuo {price}', typicalAsk: 'Įprasta kaina', hotDeal: 'Pigu', notChecked: 'dar nepatikrinta', footnote: 'Prekė + siuntimas į {country}, ECB kursai {date}. Rodomi tik pavieniai, užantspauduoti, angliški produktai: tuščios dėžės, rinkiniai, dėžės po kelias, Pokémon Center leidimai ir atidaryti produktai praleidžiami. Pasiūlymai lyginami su kitų „Pirkti dabar“ skelbimų mediana.' },
   card: {
     notFound: 'Kortelė nerasta', illustrator: 'Iliustr. {name}', rawMarket: 'Raw kaina', cardmarketTrend: 'Cardmarket tendencija', noData: 'nėra duomenų',
     lowestNow: 'Pigiausia', bestDeal: 'Top pirkinys', vsMarket: 'vs rinka', liveListings: 'Aktualūs skelbimai',

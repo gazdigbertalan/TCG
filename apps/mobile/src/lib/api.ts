@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppAuth } from './auth';
 import { API_URL } from './config';
 import { usePrefs } from './prefs';
-import type { AlertsResponse, CardDetail, CardHistory, CollectionInput, CollectionResponse, ScanMatch, CardSummary, HotDealsResponse, ListingFilter, ListingsResponse, Me, WatchesResponse, WatchInput } from './types';
+import type { AlertsResponse, CardDetail, CardHistory, CollectionInput, CollectionResponse, ScanMatch, CardSummary, HotDealsResponse, ListingFilter, ListingsResponse, Me, Product, ProductKind, ProductsResponse, WatchesResponse, WatchInput } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -99,6 +99,53 @@ export function useCardListings(cardId: string, f: ListingFilter) {
     error: live.data || early ? null : live.error,
     /** stored listings are showing while the marketplace is being checked */
     updating: !!early && live.isFetching,
+  };
+}
+
+export function useProducts(q: string, kind: ProductKind | null) {
+  const api = useApi();
+  const { currency } = usePrefs();
+  const query = q.trim();
+  return useQuery({
+    queryKey: ['products', query, kind, currency],
+    queryFn: () => {
+      const p = new URLSearchParams({ currency, limit: '80' });
+      if (query) p.set('q', query);
+      if (kind) p.set('kind', kind);
+      return api<ProductsResponse>(`/v1/products?${p}`);
+    },
+    staleTime: 2 * 60_000,
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useProduct(id: string) {
+  const api = useApi();
+  return useQuery({ queryKey: ['products', 'one', id], queryFn: () => api<Product>(`/v1/products/${id}`), staleTime: 60 * 60_000 });
+}
+
+/** Like useCardListings: stored listings at once, the marketplace check alongside. */
+export function useProductListings(productId: string, f: ListingFilter) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const { currency, country } = usePrefs();
+  const key = ['listings', 'product', productId, f.type, f.sort, currency, country];
+  const params = (refresh?: string) => {
+    const p = new URLSearchParams({ currency, sort: f.sort, type: f.type });
+    if (country) p.set('country', country);
+    if (refresh) p.set('refresh', refresh);
+    return `/v1/products/${productId}/listings?${p}`;
+  };
+  const live = useQuery({ queryKey: key, queryFn: () => api<ListingsResponse>(params()), staleTime: 2 * 60_000, placeholderData: (prev) => prev });
+  const stored = useQuery({ queryKey: [...key, 'stored'], queryFn: () => api<ListingsResponse>(params('never')), staleTime: 2 * 60_000, enabled: !live.data });
+  const early = !live.data && stored.data?.items.length ? stored.data : undefined;
+  return {
+    data: live.data ?? early,
+    isLoading: !live.data && !early && live.isLoading,
+    error: live.data || early ? null : live.error,
+    updating: !!early && live.isFetching,
+    /** pull-to-refresh: skip the server cache */
+    forceRefresh: async () => qc.setQueryData(key, await api<ListingsResponse>(params('force'))),
   };
 }
 

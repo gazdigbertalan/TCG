@@ -35,6 +35,7 @@ export const pt: Translation = {
     demoBanner: 'Dados de demonstração: anúncios de exemplo, não resultados reais do eBay.', noImage: 'Sem imagem',
   },
   deal: { underMarket: 'Abaixo do mercado', overMarket: 'Acima do mercado', fair: 'Justo', belowAsks: 'Abaixo dos anúncios', aboveAsks: 'Acima dos anúncios', bid: 'Licitação {pct}' },
+  sealed: { tab: 'Selados', placeholder: 'Coleção ou produto, ex. 151 ETB', all: 'Todos', latest: 'Coleções mais recentes', noResults: 'Nenhum produto encontrado', noResultsBody: 'Tenta o nome da coleção, ex. «Surging Sparks».', from: 'desde {price}', typicalAsk: 'Preço habitual', hotDeal: 'Pechincha', notChecked: 'ainda não verificado', footnote: 'Artigo + envio para {country}, taxas do BCE de {date}. Só produtos individuais, selados e em inglês: caixas vazias, lotes, caixas de distribuidor, edições Pokémon Center e produtos abertos ficam de fora. As pechinchas comparam com a mediana dos outros anúncios de compra imediata.' },
   card: {
     notFound: 'Carta não encontrada', illustrator: 'Ilus. {name}', rawMarket: 'Preço raw', cardmarketTrend: 'Tendência Cardmarket', noData: 'sem dados',
     lowestNow: 'Mais barata', bestDeal: 'Top negócio', vsMarket: 'vs mercado', liveListings: 'Anúncios ativos',

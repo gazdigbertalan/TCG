@@ -26,6 +26,12 @@ export class DemoListingSource implements ListingSource {
   }
 
   async search(q: ListingQuery): Promise<RawListing[]> {
+    if (q.sealed) {
+      return generateDemoSealed(q.q, q.marketplace).slice(0, q.limit ?? 100)
+        .map((it) => mapItemSummary(q.marketplace, it))
+        .filter((x): x is RawListing => x !== null)
+        .map((x) => ({ ...x, demo: true }));
+    }
     const words = q.q.toLowerCase();
     const hasNumber = /\d/.test(words);
     const fixtures = Object.entries(this.data.queries);
@@ -113,6 +119,61 @@ export function generateDemoItems(query: string, marketplace: MarketplaceId, raw
       condition: p.graded ? 'Graded' : 'Ungraded',
       conditionId: p.graded ? EBAY_CONDITION.graded : EBAY_CONDITION.ungraded,
       buyingOptions: auction ? ['AUCTION'] : r() < 0.25 ? ['FIXED_PRICE', 'BEST_OFFER'] : ['FIXED_PRICE'],
+      itemLocation: { country: m.country },
+      shippingOptions: [{ shippingCostType: 'FIXED', shippingCost: money(shipEur) }],
+      ...(auction ? { itemEndDate: new Date(Date.now() + (2 + r() * 120) * 3_600_000).toISOString() } : {}),
+    });
+  }
+  return items;
+}
+
+// ───────────── generated sealed demo listings ─────────────
+
+/** Typical EUR price of each product kind (a set's popularity moves it ×0.7 – ×2.5). */
+const SEALED_BASE_EUR: [RegExp, number][] = [
+  [/booster box/, 150], [/elite trainer box/, 55], [/booster bundle/, 32], [/booster pack/, 5.5],
+];
+/** How sellers word a product, plus decoys the app must ignore. */
+const SEALED_TITLES = [
+  (p: string) => `${p} Factory Sealed`,
+  (p: string) => `Pokemon TCG ${p} - Brand New Sealed English`,
+  (p: string) => `${p} NEW SEALED`,
+  (p: string) => `${p} Sealed English In Hand`,
+  (p: string) => `${p} EMPTY box only no cards`,
+  (p: string) => `2x ${p} Sealed`,
+];
+
+export function generateDemoSealed(query: string, marketplace: MarketplaceId): EbayItemSummary[] {
+  const m = MARKETPLACES[marketplace];
+  const q = query.toLowerCase();
+  const product = query.replace(/^pokemon /i, '').replace(/\b\w/g, (c) => c.toUpperCase());
+  const base = SEALED_BASE_EUR.find(([re]) => re.test(q))?.[1] ?? 30;
+  const popularity = 0.7 + rng(q)() * 1.8;
+  const r = rng(`${q}|${marketplace}`);
+  const [lo, hi] = COUNT[marketplace];
+  const n = lo + 2 + Math.floor(r() * (hi - lo + 2));
+  const items: EbayItemSummary[] = [];
+  for (let i = 0; i < n; i++) {
+    const t = Math.floor(r() * SEALED_TITLES.length);
+    const title = SEALED_TITLES[t]!(product);
+    const decoy = t === 4 ? 0.15 : t === 5 ? 2 : 1;
+    const noise = r() < 0.1 ? 0.6 + r() * 0.1 : r() < 0.15 ? 1.3 + r() * 0.4 : 0.9 + r() * 0.25;
+    const eur = Math.max(2.5, base * popularity * noise * decoy);
+    const fx = EUR_TO[m.currency] ?? 1;
+    const [sLo, sHi] = SHIPPING_EUR[m.country] ?? [4, 14];
+    const shipEur = sLo + r() * (sHi - sLo);
+    const auction = r() < 0.12;
+    const money = (v: number) => ({ value: (Math.round(v * fx * 100) / 100).toFixed(2), currency: m.currency });
+    items.push({
+      itemId: `v1|demo-sealed-${createHash('sha1').update(`${q}|${marketplace}|${i}`).digest('hex').slice(0, 12)}|0`,
+      title,
+      price: money(eur),
+      ...(auction ? { currentBidPrice: money(eur * 0.8) } : {}),
+      itemWebUrl: `https://www.${DOMAIN[marketplace]}/sch/i.html?_nkw=${encodeURIComponent(title)}`,
+      seller: { username: `demo_seller_${Math.floor(r() * 90) + 10}`, feedbackPercentage: (97 + r() * 3).toFixed(1), feedbackScore: Math.floor(r() * 5000) },
+      condition: 'New',
+      conditionId: '1000',
+      buyingOptions: auction ? ['AUCTION'] : ['FIXED_PRICE'],
       itemLocation: { country: m.country },
       shippingOptions: [{ shippingCostType: 'FIXED', shippingCost: money(shipEur) }],
       ...(auction ? { itemEndDate: new Date(Date.now() + (2 + r() * 120) * 3_600_000).toISOString() } : {}),

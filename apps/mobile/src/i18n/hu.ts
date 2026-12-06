@@ -74,6 +74,7 @@ export const hu: Translation = {
     aboveAsks: 'Az ajánlatok felett',
     bid: 'Licit {pct}',
   },
+  sealed: { tab: 'Sealed', placeholder: 'Szett vagy termék, pl. 151 ETB', all: 'Mind', latest: 'Legújabb szettek', noResults: 'Nincs ilyen termék', noResultsBody: 'Próbáld a szett nevével, pl. „Surging Sparks”.', from: '{price}-tól', typicalAsk: 'Jellemző ár', hotDeal: 'Hot deal', notChecked: 'még nincs ellenőrizve', footnote: 'Termék + szállítás ide: {country}, EKB-árfolyam: {date}. Csak egyedi, bontatlan, angol nyelvű termékek szerepelnek: az üres dobozokat, tételeket, karton dobozokat (case), Pokémon Center kiadásokat és bontott termékeket kihagyjuk. Az akciót a többi azonnali vételes hirdetés mediánjához mérjük.' },
   card: {
     notFound: 'A lap nem található',
     illustrator: 'Illusztráció: {name}',

@@ -35,6 +35,7 @@ export const el: Translation = {
     demoBanner: 'Δοκιμαστικά δεδομένα: ενδεικτικές αγγελίες, όχι πραγματικά αποτελέσματα eBay.', noImage: 'Χωρίς εικόνα',
   },
   deal: { underMarket: 'Κάτω από αγορά', overMarket: 'Πάνω από αγορά', fair: 'Δίκαιη', belowAsks: 'Κάτω από αγγελίες', aboveAsks: 'Πάνω από αγγελίες', bid: 'Προσφορά {pct}' },
+  sealed: { tab: 'Σφραγισμένα', placeholder: 'Σετ ή προϊόν, π.χ. 151 ETB', all: 'Όλα', latest: 'Νεότερα σετ', noResults: 'Δεν βρέθηκαν προϊόντα', noResultsBody: 'Δοκίμασε το όνομα του σετ, π.χ. «Surging Sparks».', from: 'από {price}', typicalAsk: 'Συνήθης τιμή', hotDeal: 'Ευκαιρία', notChecked: 'δεν ελέγχθηκε ακόμη', footnote: 'Προϊόν + αποστολή σε {country}, ισοτιμίες ΕΚΤ της {date}. Εμφανίζονται μόνο μεμονωμένα, σφραγισμένα, αγγλικά προϊόντα: άδεια κουτιά, παρτίδες, κιβώτια, εκδόσεις Pokémon Center και ανοιγμένα προϊόντα εξαιρούνται. Οι ευκαιρίες συγκρίνονται με τη διάμεσο των άλλων αγγελιών άμεσης αγοράς.' },
   card: {
     notFound: 'Η κάρτα δεν βρέθηκε', illustrator: 'Εικον. {name}', rawMarket: 'Τιμή raw', cardmarketTrend: 'Τάση Cardmarket', noData: 'χωρίς δεδομένα',
     lowestNow: 'Φθηνότερη', bestDeal: 'Top ευκαιρία', vsMarket: 'vs αγορά', liveListings: 'Ενεργές αγγελίες',

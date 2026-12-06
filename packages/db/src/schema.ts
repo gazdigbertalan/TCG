@@ -68,6 +68,25 @@ export const card = pgTable('card', {
   index('card_enriched_idx').on(t.enrichedAt),
 ]);
 
+/** Sealed products we price; one row per set and kind. */
+export const productKind = pgEnum('product_kind', ['booster_box', 'etb', 'booster_bundle', 'booster_pack']);
+
+export const product = pgTable('product', {
+  id: id(),
+  gameId: text('game_id').notNull().references(() => game.id),
+  setId: uuid('set_id').notNull().references(() => cardSet.id, { onDelete: 'cascade' }),
+  kind: productKind('kind').notNull(),
+  /** e.g. 'Prismatic Evolutions Elite Trainer Box' */
+  name: text('name').notNull(),
+  nameNormalized: text('name_normalized').notNull(),
+  /** e.g. 'sealed:sv08.5:etb' */
+  catalogKey: text('catalog_key').notNull().unique(),
+  createdAt: createdAt(),
+}, (t) => [
+  index('product_set_idx').on(t.setId),
+  index('product_name_trgm_idx').using('gin', sql`${t.nameNormalized} gin_trgm_ops`),
+]);
+
 // ───────────────────────── Marketplaces & listings ─────────────────────────
 
 export const marketplace = pgTable('marketplace', {
@@ -84,6 +103,8 @@ export const listing = pgTable('listing', {
   marketplaceId: text('marketplace_id').notNull().references(() => marketplace.id),
   externalId: text('external_id').notNull(),
   cardId: uuid('card_id').references(() => card.id, { onDelete: 'set null' }),
+  /** Sealed product the listing is for (card_id is then null) */
+  productId: uuid('product_id').references(() => product.id, { onDelete: 'set null' }),
   matchConfidence: doublePrecision('match_confidence'),
   title: text('title').notNull(),
   url: text('url').notNull(),
@@ -118,6 +139,7 @@ export const listing = pgTable('listing', {
 }, (t) => [
   uniqueIndex('listing_market_ext_uq').on(t.marketplaceId, t.externalId),
   index('listing_card_grade_idx').on(t.cardId, t.gradeKey),
+  index('listing_product_idx').on(t.productId),
   index('listing_active_idx').on(t.endedAt),
 ]);
 

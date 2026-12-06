@@ -6,18 +6,22 @@ import { CardTile } from '../../components/CardTile';
 import { DemoBanner } from '../../components/DemoBanner';
 import { DEFAULT_FILTER, ListingFilters, SortToggle } from '../../components/ListingFilters';
 import { ListingRow } from '../../components/ListingRow';
+import { KIND_LABEL, ProductRow } from '../../components/ProductRow';
+import { Chips } from '../../components/Chips';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LargeHeader } from '../../components/ui/LargeHeader';
 import { SearchBar } from '../../components/ui/SearchBar';
 import { Segmented } from '../../components/ui/Segmented';
 import { CardTileSkeleton, ListingSkeleton } from '../../components/ui/Skeleton';
-import { useCardSearch, useListingSearch } from '../../lib/api';
+import { useCardSearch, useListingSearch, useProducts } from '../../lib/api';
+import { usePrefs } from '../../lib/prefs';
+import type { ProductKind } from '../../lib/types';
 import { useDebounced } from '../../lib/format';
 import { useRecentSearches } from '../../lib/recent';
 import { radius, space, type as tx, useColors } from '../../lib/theme';
 import { useT } from '../../i18n';
 
-type Mode = 'cards' | 'listings';
+type Mode = 'cards' | 'listings' | 'sealed';
 const POPULAR = ['Charizard', 'Pikachu', 'Umbreon', 'Mewtwo', 'Gengar', 'Lugia', 'Rayquaza', 'Eevee'];
 const PAD = space.lg;
 
@@ -35,6 +39,10 @@ export default function SearchScreen() {
   const active = debounced.trim().length >= 2;
   const cards = useCardSearch(mode === 'cards' ? debounced : '');
   const listings = useListingSearch(mode === 'listings' ? debounced : '', filter);
+  const [kind, setKind] = useState<ProductKind | null>(null);
+  const { currency } = usePrefs();
+  // sealed: the newest products show before anything is typed
+  const products = useProducts(mode === 'sealed' ? debounced : '', kind);
   const current = mode === 'cards' ? cards : listings;
   const loadingFirst = active && current.isFetching && !current.data;
 
@@ -93,12 +101,40 @@ export default function SearchScreen() {
           value={q}
           onChangeText={setQ}
           onSubmitEditing={() => recent.add(q)}
-          placeholder={t(mode === 'cards' ? 'search.placeholderCards' : 'search.placeholderListings')}
+          placeholder={t(mode === 'cards' ? 'search.placeholderCards' : mode === 'sealed' ? 'sealed.placeholder' : 'search.placeholderListings')}
         />
-        <Segmented<Mode> value={mode} onChange={setMode} options={[{ label: t('search.cards'), value: 'cards' }, { label: t('search.listings'), value: 'listings' }]} />
+        <Segmented<Mode> value={mode} onChange={setMode} options={[{ label: t('search.cards'), value: 'cards' }, { label: t('sealed.tab'), value: 'sealed' }, { label: t('search.listings'), value: 'listings' }]} />
       </LargeHeader>
 
-      {mode === 'cards' ? (
+      {mode === 'sealed' ? (
+        <FlatList
+          key="sealed"
+          data={products.data?.items ?? []}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => <ProductRow product={item} currency={products.data?.currency ?? currency} />}
+          ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
+          contentContainerStyle={styles.list}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          refreshControl={<RefreshControl refreshing={products.isRefetching} onRefresh={() => { void products.refetch(); }} tintColor={c.muted} />}
+          ListHeaderComponent={
+            <View style={styles.listHead}>
+              <Chips<ProductKind | null>
+                inset={PAD}
+                value={kind}
+                onChange={setKind}
+                options={[{ label: t('sealed.all'), value: null }, ...(Object.keys(KIND_LABEL) as ProductKind[]).map((k) => ({ label: KIND_LABEL[k], value: k }))]}
+              />
+              {!active && <Text style={[tx.label, { color: c.muted, paddingHorizontal: space.xs }]}>{t('sealed.latest')}</Text>}
+            </View>
+          }
+          ListEmptyComponent={
+            products.isLoading ? <View style={{ gap: space.sm }}><ListingSkeleton /><ListingSkeleton /></View>
+              : products.error ? <EmptyState icon="cloud-offline-outline" title={t('common.serverDown')} body={t('common.serverDownBody')} />
+              : <EmptyState icon="cube-outline" title={t('sealed.noResults')} body={t('sealed.noResultsBody')} />
+          }
+        />
+      ) : mode === 'cards' ? (
         <FlatList
           key="cards"
           data={active ? cards.data?.items ?? [] : []}

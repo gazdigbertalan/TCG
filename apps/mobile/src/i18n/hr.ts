@@ -35,6 +35,7 @@ export const hr: Translation = {
     demoBanner: 'Demo podaci: primjeri oglasa, ne stvarni rezultati s eBaya.', noImage: 'Nema slike',
   },
   deal: { underMarket: 'Ispod tržišta', overMarket: 'Iznad tržišta', fair: 'Poštena', belowAsks: 'Ispod oglasa', aboveAsks: 'Iznad oglasa', bid: 'Ponuda {pct}' },
+  sealed: { tab: 'Zapečaćeno', placeholder: 'Set ili proizvod, npr. 151 ETB', all: 'Sve', latest: 'Najnoviji setovi', noResults: 'Nema pronađenih proizvoda', noResultsBody: 'Pokušaj naziv seta, npr. „Surging Sparks”.', from: 'od {price}', typicalAsk: 'Uobičajena cijena', hotDeal: 'Povoljno', notChecked: 'još nije provjereno', footnote: 'Artikl + dostava u {country}, tečajevi ESB-a od {date}. Prikazujemo samo pojedinačne, zapečaćene, engleske proizvode: prazne kutije, lotovi, kartoni, izdanja Pokémon Centra i otvoreni proizvodi su izostavljeni. Povoljne ponude uspoređujemo s medijanom ostalih oglasa kupi odmah.' },
   card: {
     notFound: 'Karta nije pronađena', illustrator: 'Ilustr. {name}', rawMarket: 'Raw cijena', cardmarketTrend: 'Cardmarket trend', noData: 'nema podataka',
     lowestNow: 'Najjeftinije', bestDeal: 'Top kupnja', vsMarket: 'vs tržište', liveListings: 'Aktualni oglasi',

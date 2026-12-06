@@ -74,6 +74,7 @@ export const pl: Translation = {
     aboveAsks: 'Powyżej ofert',
     bid: 'Licytacja {pct}',
   },
+  sealed: { tab: 'Zafoliowane', placeholder: 'Zestaw lub produkt, np. 151 ETB', all: 'Wszystkie', latest: 'Najnowsze zestawy', noResults: 'Nie znaleziono produktów', noResultsBody: 'Spróbuj nazwy zestawu, np. „Surging Sparks”.', from: 'od {price}', typicalAsk: 'Typowa cena', hotDeal: 'Okazja', notChecked: 'jeszcze nie sprawdzono', footnote: 'Przedmiot + wysyłka do {country}, kursy EBC z {date}. Pokazujemy tylko pojedyncze, zafoliowane, angielskie produkty: puste pudełka, zestawy hurtowe, kartony, edycje Pokémon Center i otwarte produkty są pomijane. Okazje porównujemy z medianą pozostałych ofert kup teraz.' },
   card: {
     notFound: 'Nie znaleziono karty',
     illustrator: 'Ilustr. {name}',

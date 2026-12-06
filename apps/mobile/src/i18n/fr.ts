@@ -74,6 +74,7 @@ export const fr: Translation = {
     aboveAsks: 'Au-dessus des annonces',
     bid: 'Enchère {pct}',
   },
+  sealed: { tab: 'Scellé', placeholder: 'Extension ou produit, ex. 151 ETB', all: 'Tout', latest: 'Extensions récentes', noResults: 'Aucun produit trouvé', noResultsBody: 'Essaie le nom de l’extension, ex. « Surging Sparks ».', from: 'dès {price}', typicalAsk: 'Prix habituel', hotDeal: 'Bonne affaire', notChecked: 'pas encore vérifié', footnote: 'Article + livraison vers {country}, taux BCE du {date}. Seuls les produits uniques, scellés et en anglais sont affichés : boîtes vides, lots, cartons, éditions Pokémon Center et produits ouverts sont exclus. Les affaires sont comparées à la médiane des autres annonces achat immédiat.' },
   card: {
     notFound: 'Carte introuvable',
     illustrator: 'Illus. {name}',

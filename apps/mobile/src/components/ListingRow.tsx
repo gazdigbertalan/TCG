@@ -62,7 +62,12 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
       <CardImage sources={[listing.imageUrl, lowRes(card.imageUrl)]} style={[styles.thumb, { backgroundColor: c.fill }]} transition={150} recyclingKey={listing.id} />
       <View style={styles.info}>
         <View style={styles.badges}>
-          <GradeBadge listing={listing} />
+          {listing.product ? null : <GradeBadge listing={listing} />}
+          {listing.hotDeal && (
+            <View style={[styles.badge, { borderColor: c.good, backgroundColor: c.goodBg }]}>
+              <Text style={[styles.badgeText, { color: c.good }]}><Ionicons name="flame" size={11} color={c.good} /> {t('sealed.hotDeal')}</Text>
+            </View>
+          )}
           {auction && (
             // a current bid is not a price: no "under market" until the last hours, and then labelled as a bid
             <View style={[styles.badge, { borderColor: c.accent, backgroundColor: c.accentSoft }]}>

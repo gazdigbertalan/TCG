@@ -35,6 +35,7 @@ export const bg: Translation = {
     demoBanner: 'Демо данни: примерни обяви, не реални резултати от eBay.', noImage: 'Няма изображение',
   },
   deal: { underMarket: 'Под пазара', overMarket: 'Над пазара', fair: 'Честна', belowAsks: 'Под обявите', aboveAsks: 'Над обявите', bid: 'Наддаване {pct}' },
+  sealed: { tab: 'Запечатани', placeholder: 'Сет или продукт, напр. 151 ETB', all: 'Всички', latest: 'Най-нови сетове', noResults: 'Няма намерени продукти', noResultsBody: 'Опитай името на сета, напр. „Surging Sparks“.', from: 'от {price}', typicalAsk: 'Обичайна цена', hotDeal: 'Изгодно', notChecked: 'още не е проверено', footnote: 'Артикул + доставка до {country}, курсове на ЕЦБ от {date}. Показваме само единични, запечатани, английски продукти: празни кутии, лотове, кашони, издания Pokémon Center и отворени продукти се пропускат. Изгодните оферти се сравняват с медианата на другите обяви „Купи сега“.' },
   card: {
     notFound: 'Картата не е намерена', illustrator: 'Илюстр. {name}', rawMarket: 'Raw цена', cardmarketTrend: 'Тренд Cardmarket', noData: 'няма данни',
     lowestNow: 'Най-евтина', bestDeal: 'Топ сделка', vsMarket: 'спрямо пазара', liveListings: 'Актуални обяви',

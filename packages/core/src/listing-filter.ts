@@ -35,10 +35,16 @@ export interface ListingClassification {
   language: ListingLanguage;
 }
 
+/** Title upper-cased with brackets and separators as spaces, padded with a space on both ends. */
+export const titleForRules = (title: string) => ` ${title.toUpperCase().replace(/[|,;()[\]{}!*~]+/g, ' ').replace(/\s+/g, ' ')} `;
+
+/** Language the title names; "English" explicitly mentioned wins over e.g. "Japanese art". Expects `titleForRules`. */
+export function titleLanguage(t: string): ListingLanguage {
+  return /\b(ENGLISH|ENG|ENGLISCH|ANGLAIS|INGLESE|INGLES|INGLÉS)\b/.test(t) ? 'en' : (LANGS.find(([, re]) => re.test(t))?.[0] ?? 'en');
+}
+
 export function classifyListing(title: string): ListingClassification {
-  const t = ` ${title.toUpperCase().replace(/[|,;()[\]{}!*~]+/g, ' ').replace(/\s+/g, ' ')} `;
+  const t = titleForRules(title);
   const exclusion = RULES.find(([, re]) => re.test(t))?.[0] ?? null;
-  // "English" explicitly mentioned wins over e.g. "Japanese art"
-  const language = /\b(ENGLISH|ENG|ENGLISCH|ANGLAIS|INGLESE|INGLES|INGLÉS)\b/.test(t) ? 'en' : (LANGS.find(([, re]) => re.test(t))?.[0] ?? 'en');
-  return { isSingle: exclusion === null, exclusion, language };
+  return { isSingle: exclusion === null, exclusion, language: titleLanguage(t) };
 }

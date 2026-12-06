@@ -29,6 +29,8 @@ export interface ListingQuery {
   q: string;
   /** true = graded only, false = ungraded only, undefined = both */
   graded?: boolean;
+  /** Search sealed products instead of single cards: eBay keeps packs and boxes in their own categories */
+  sealed?: 'packs' | 'boxes';
   limit?: number;
   /** ISO country the buyer is in: shipping costs are quoted to it (e.g. 'HU') */
   deliveryCountry?: string;

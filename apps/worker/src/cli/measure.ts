@@ -6,11 +6,14 @@
  *   pnpm --filter @tcg/worker measure            # 50 cards
  *   pnpm --filter @tcg/worker measure -- 20      # 20 cards
  *
- * Costs one eBay call per card per marketplace (50 cards × 7 sites = 350 of the 5 000 daily calls).
+ * Then the boxed sealed products (booster box, ETB, bundle) of the newest sets: 12 products.
+ *
+ * Costs one eBay call per card or product per marketplace (62 × 3 sites ≈ 190 of the 5 000 daily calls).
  */
 import { createDb, sql } from '@tcg/db';
 import {
-  getCardListings, getLatestRates, hotDealConfigFromEnv, isHotDeal, listingsConfigFromEnv, refreshCardListings, type ListingView,
+  getCardListings, getLatestRates, getProductListings, hotDealConfigFromEnv, isHotDeal, listingsConfigFromEnv, listProducts,
+  refreshCardListings, refreshProductListings, type ListingView,
 } from '@tcg/services';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -117,6 +120,41 @@ try {
   const eur = (v: number | null | undefined) => (v == null ? '—' : `€${v.toFixed(2)}`);
   const seededSample = [...allViews].sort((a, b) => a.id.localeCompare(b.id)).filter((_, i) => i % Math.max(1, Math.floor(allViews.length / 60)) === 0).slice(0, 60);
 
+  // ── sealed: boxed products of the newest sets ──
+  const sealedStart = new Date();
+  const boxed = (await listProducts(db, { limit: 200 })).filter((p) => p.kind !== 'booster_pack').slice(0, 12);
+  const sealedRows: { name: string; fetched: number; kept: number; auctions: number; typical: number | null; lowest: number | null; hot: number; errors: string[] }[] = [];
+  const sealedHot: ListingView[] = [];
+  const sealedKept: ListingView[] = [];
+  for (const [i, p] of boxed.entries()) {
+    const row = { name: p.name, fetched: 0, kept: 0, auctions: 0, typical: null as number | null, lowest: null as number | null, hot: 0, errors: [] as string[] };
+    try {
+      for (const r of (await refreshProductListings(db, cfg, p.id, { force: true })) ?? []) {
+        row.fetched += r.fetched;
+        if (r.error) row.errors.push(`${r.marketplace}: ${r.error.slice(0, 120)}`);
+      }
+      const views = await getProductListings(db, p.id, { displayCurrency: 'EUR', rates: fx.rates, deliveryCountry: cfg.deliveryCountry, landed: cfg.landed });
+      row.kept = views.length;
+      row.auctions = views.filter((v) => v.listingType === 'auction').length;
+      row.typical = views.find((v) => v.deal)?.deal?.reference.displayValue ?? null;
+      const buy = views.filter((v) => v.listingType !== 'auction' && v.converted?.total != null);
+      row.lowest = buy.length ? Math.min(...buy.map((v) => v.converted!.total!)) : null;
+      for (const v of views) if (isHotDeal(v, hot)) { row.hot++; sealedHot.push(v); }
+      sealedKept.push(...views);
+    } catch (e) {
+      row.errors.push(e instanceof Error ? e.message.slice(0, 160) : String(e));
+    }
+    sealedRows.push(row);
+    log.info({ n: `${i + 1}/${boxed.length}`, product: p.name, fetched: row.fetched, kept: row.kept, hot: row.hot }, 'measure: sealed');
+  }
+  const sealedOut = await db.execute<{ exclusion: string | null; language: string; n: number }>(sql`
+    select exclusion, language, count(*)::int as n from listing
+    where demo = false and last_seen_at >= ${sealedStart} and product_id is null group by exclusion, language`);
+  const sealedOutSample = await db.execute<{ title: string; exclusion: string | null; language: string }>(sql`
+    select title, exclusion, language from listing where demo = false and last_seen_at >= ${sealedStart} and product_id is null
+    order by md5(id::text) limit 40`);
+  const sealedSample = [...sealedKept].sort((a, b) => a.id.localeCompare(b.id)).filter((_, i) => i % Math.max(1, Math.floor(sealedKept.length / 30)) === 0).slice(0, 30);
+
   const lines = [
     `# TCG Radar live eBay measurement`,
     ``,
@@ -160,9 +198,36 @@ try {
     ``,
     ...unmatched.rows.map((u) => `- ${md(u.title)} (${u.marketplace_id})`),
     ``,
+    `## Sealed products (boxed, newest sets)`,
+    ``,
+    `Hot deal rule for sealed: boxes only, ≥${hot.sealedMinPct}% under the median of the other buy-now asks and ≥${hot.minGapPct}% under the next-cheapest ask, seller ≥ ${hot.sealedMinSellerFeedbackPct}%.`,
+    ``,
+    `| product | fetched | kept | auctions | typical ask | lowest | hot |`,
+    `|---|---|---|---|---|---|---|`,
+    ...sealedRows.map((r) => `| ${md(r.name)} | ${r.fetched} | ${r.kept} | ${r.auctions} | ${eur(r.typical)} | ${eur(r.lowest)} | ${r.hot} |`),
+    ``,
+    `Left out: ${sealedOut.rows.map((r) => `${r.exclusion ?? (r.language !== 'en' ? `lang ${r.language}` : 'other')} ${r.n}`).join(', ') || '0'}`,
+    ``,
+    `### Sealed hot deals (check: real, damaged, fake, wrong product?)`,
+    ``,
+    `| product | title | total | typical | diff | gap to next ask | site |`,
+    `|---|---|---|---|---|---|---|`,
+    ...sealedHot.map((v) => `| ${md(v.card.name)} | ${md(v.title)} | ${eur(v.converted?.total)} | ${eur(v.deal?.reference.displayValue)} | ${v.deal?.diffPct}% | ${v.deal?.gapToNextPct ?? '—'}% | ${v.marketplace} |`),
+    ``,
+    `### Sample of kept sealed listings (check: right product, single, sealed, English?)`,
+    ``,
+    `| our product | title | total | site |`,
+    `|---|---|---|---|`,
+    ...sealedSample.map((v) => `| ${md(v.card.name)} | ${md(v.title)} | ${eur(v.converted?.total ?? v.converted?.price)} | ${v.marketplace} |`),
+    ``,
+    `### Sample of sealed listings left out (check: should any have been kept?)`,
+    ``,
+    ...sealedOutSample.rows.map((u) => `- [${u.exclusion ?? (u.language !== 'en' ? u.language : '?')}] ${md(u.title)}`),
+    ``,
     `## Errors`,
     ``,
     ...rows.flatMap((r) => r.errors.map((e) => `- ${md(r.card)}: ${md(e)}`)),
+    ...sealedRows.flatMap((r) => r.errors.map((e) => `- ${md(r.name)}: ${md(e)}`)),
     ``,
   ];
   writeFileSync(OUT, lines.join('\n'));

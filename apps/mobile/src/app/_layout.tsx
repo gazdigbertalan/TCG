@@ -26,6 +26,7 @@ function RootNavigator() {
       <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="card/[id]" options={{ title: '' }} />
+        <Stack.Screen name="product/[id]" options={{ title: '' }} />
         <Stack.Screen name="watch/[cardId]" options={{ presentation: 'modal', title: t('watch.titleNew') }} />
         <Stack.Screen name="collect/[cardId]" options={{ presentation: 'modal', title: t('collect.titleNew') }} />
         <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', headerShown: false, animation: 'slide_from_bottom' }} />
