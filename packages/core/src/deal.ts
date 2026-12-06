@@ -49,8 +49,10 @@ export type TitlePrinting = 'reverse' | 'special' | null;
 
 // [group, pattern]; the first that matches names the group
 const PRINTINGS: [string, RegExp][] = [
-  ['1st-edition', /\b(1st ed(?:ition)?|first edition|1st ed\.)/],
+  ['1st-edition', /\b(1st ed(?:ition)?|first edition|1\. ?(?:edition|auflage)|erstauflage|1(?:ere|ère) [eé]dition|premi[eè]re [eé]dition|prima edizione)\b/],
   ['shadowless', /\bshadowless\b/],
+  // Base Set's 1999-2000 "4th print" (UK) sells apart from the unlimited print
+  ['4th-print', /\b(4th print(?:ing)?|1999-2000|uk print)\b/],
   ['master-ball', /\bmaster ?ball\b/],
   ['poke-ball', /\bpok[eé] ?ball\b/],
   ['love-ball', /\blove ?ball\b/], ['quick-ball', /\bquick ?ball\b/], ['dusk-ball', /\bdusk ?ball\b/], ['friend-ball', /\bfriend ?ball\b/],
@@ -71,6 +73,18 @@ export function printingGroup(title: string, cardName?: string): string {
   let t = title.toLowerCase();
   if (cardName) t = t.split(cardName.toLowerCase()).join(' ');
   return PRINTINGS.find(([, re]) => re.test(t))?.[0] ?? '';
+}
+
+/**
+ * Slab labels that sell apart from the plain grade: BGS Black Label 10, CGC / BGS Pristine 10, and PSA's
+ * qualifiers (OC off-center, MC miscut, ST stain, PD print defect, OF out of focus, MK marks), which sell lower.
+ */
+export function slabGroup(title: string): string {
+  const t = title.toUpperCase();
+  if (/\bBLACK ?LABEL\b/.test(t)) return 'black-label';
+  if (/\bPRISTINE\b/.test(t)) return 'pristine';
+  if (/\bPSA[ :#-]*(?:GEM ?(?:MINT|MT)|MINT|NM-MT|NM|EX-MT|VG-EX)?[ :#-]*\d{1,2}(?:\.5)?[ (]*(OC|MC|ST|PD|OF|MK)\b/.test(t)) return 'qualified';
+  return '';
 }
 
 export function titlePrinting(title: string, cardName?: string): TitlePrinting {

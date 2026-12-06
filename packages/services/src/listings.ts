@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   classifyListing, convert, isUnknownGrade, roundMoney, type FxRates, matchListing, normalizeName, titleSetNames, parseGrading,
-  type GradingAspects, type MatchCandidate, landedCost, type LandedConfig, type LandedCost, rateDeal, rawCondition, printingGroup, MIN_RAW_REFERENCE_EUR, type DealLabel,
+  type GradingAspects, type MatchCandidate, landedCost, type LandedConfig, type LandedCost, rateDeal, rawCondition, printingGroup, slabGroup, MIN_RAW_REFERENCE_EUR, type DealLabel,
 } from '@tcg/core';
 import { askMedians, loadReferences, pickReference, type MarketReference } from './reference.js';
 import type { ListingSource, MarketplaceId, RawListing } from '@tcg/connectors';
@@ -515,7 +515,8 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
   // asking prices only: a current bid is not an ask, a worn raw card is not a Near Mint ask
   // listings are compared within their printing: a 1st Edition, a Master Ball pattern or a reverse holo is
   // priced apart from the plain card, and a median of asks is taken over the same printing only
-  const group = (v: ListingView) => `${v.card.id}#${printingGroup(v.title, v.card.name)}`;
+  const slab = (v: ListingView) => (v.gradeKey === 'raw' ? '' : slabGroup(v.title));
+  const group = (v: ListingView) => `${v.card.id}#${printingGroup(v.title, v.card.name)}#${slab(v)}`;
   const askItems = views.filter((v) => v.listingType !== 'auction' && !(v.gradeKey === 'raw' && rawCondition(v.title) === 'worn')).map((v) => ({
     id: v.id, cardId: group(v), gradeKey: v.gradeKey,
     eur: v.shipping != null ? convert(v.price + v.shipping, v.currency, 'EUR', rates) : null,
@@ -533,7 +534,7 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
     if (v.gradeKey === 'raw' && rawCondition(v.title) === 'worn') continue;
     const printing = printingGroup(v.title, v.card.name);
     // catalog prices cover the plain card and (raw) its reverse holo; other printings only have their own asks
-    const catalogRef = printing === '' ? pickReference(refs.get(v.card.id) ?? [], v.gradeKey)
+    const catalogRef = printing === '' && slab(v) === '' ? pickReference(refs.get(v.card.id) ?? [], v.gradeKey)
       : printing === 'reverse' && v.gradeKey === 'raw' ? pickReference(refs.get(v.card.id) ?? [], 'raw', 'reverse')
       : null;
     const ref = catalogRef ?? asks.get(`${group(v)}|${v.gradeKey}`) ?? null;

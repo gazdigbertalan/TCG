@@ -92,7 +92,7 @@ describe('home currency and plain money', () => {
   });
 });
 
-import { printingGroup, titlePrinting } from './deal.js';
+import { printingGroup, slabGroup, titlePrinting } from './deal.js';
 describe('titlePrinting', () => {
   it('finds reverse holos and special printings', () => {
     expect(titlePrinting('Eevee 074/131 Reverse Holo Prismatic Evolutions NM')).toBe('reverse');
@@ -104,10 +104,20 @@ describe('titlePrinting', () => {
   it('groups listings by printing', () => {
     expect(printingGroup('1999 Pokemon Base Set 1st Edition Charizard 4/102 PSA 9')).toBe('1st-edition');
     expect(printingGroup('Charizard 4/102 Shadowless Holo PSA 8')).toBe('shadowless');
+    expect(printingGroup('Glurak 4/102 1. Edition Base Set PSA 8')).toBe('1st-edition');
+    expect(printingGroup('Charizard 4/102 Base Set 4th Print 1999-2000 PSA 9')).toBe('4th-print');
     expect(printingGroup('Charizard 4/102 Base Set Unlimited PSA 9')).toBe('');
     expect(printingGroup('Eevee 074/131 Master Ball Prismatic PSA 10')).toBe('master-ball');
     expect(printingGroup('Eevee 074/131 Pokeball Pattern')).toBe('poke-ball');
     expect(printingGroup('Pikachu 025/165 reverse holo')).toBe('reverse');
+  });
+  it('tells slab labels and PSA qualifiers apart', () => {
+    expect(slabGroup('Charizard VMAX BGS 10 Black Label')).toBe('black-label');
+    expect(slabGroup('Umbreon CGC Pristine 10')).toBe('pristine');
+    expect(slabGroup('Charizard 4/102 PSA 9 (OC) Base Set')).toBe('qualified');
+    expect(slabGroup('Charizard 4/102 PSA 9 OC')).toBe('qualified');
+    expect(slabGroup('Charizard 4/102 PSA 9 Mint')).toBe('');
+    expect(slabGroup('Charizard PSA 10 GEM MINT')).toBe('');
   });
   it('does not take the trainer card "Master Ball" for a printing', () => {
     expect(titlePrinting('Master Ball 153/165 Pokemon 151 NM', 'Master Ball')).toBeNull();

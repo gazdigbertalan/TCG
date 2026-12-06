@@ -11,7 +11,8 @@
     "typecheck": "tsc -p .",
     "sync:fx": "tsx src/cli/sync-fx.ts",
     "user:plan": "tsx src/cli/set-plan.ts",
-    "measure": "tsx src/cli/measure.ts"
+    "measure": "tsx src/cli/measure.ts",
+    "group-audit": "tsx src/cli/group-audit.ts"
   },
   "dependencies": {
     "@tcg/core": "workspace:*",
