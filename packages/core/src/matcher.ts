@@ -21,7 +21,8 @@ export interface TitleNumbers {
 export function extractNumbers(title: string): TitleNumbers {
   const t = normalizeName(title);
   const pairs: TitleNumbers['pairs'] = [];
-  for (const m of t.matchAll(/(?:^|[\s#(])([a-z]{0,4}\d{1,4}[a-z]?)\s*\/\s*([a-z]{0,4})(\d{1,4})(?=[\s),.]|$)/g)) {
+  // any non-alphanumeric around the pair: "[PBL - 114/084]NM", "114/103- Delta", "137/103🔥SIR"
+  for (const m of t.matchAll(/(?:^|[^a-z0-9/])([a-z]{0,4}\d{1,4}[a-z]?)\s*\/\s*([a-z]{0,4})(\d{1,4})(?![0-9/])/g)) {
     pairs.push({ number: normalizeNumber(m[1]!), total: m[2] ? null : Number(m[3]) });
   }
   const hashed: string[] = [];
@@ -39,6 +40,18 @@ export interface MatchResult {
 
 const tokenize = (s: string) => normalizeName(s).replace(/[^a-z0-9δ'\s-]/g, ' ').split(/[\s-]+/).filter(Boolean);
 
+/** Mechanic suffixes that make a different card of the same Pokémon. */
+const VARIANT_SUFFIX = new Set(['v', 'vmax', 'vstar', 'gx', 'ex', 'break', 'lv', 'prime', 'legend']);
+
+/** The title token right after the card's name tokens (in order), if the name appears as a run. */
+function tokenAfterName(title: string[], name: string[]): string | undefined {
+  if (!name.length) return undefined;
+  for (let i = 0; i + name.length <= title.length; i++) {
+    if (name.every((tk, j) => title[i + j] === tk)) return title[i + name.length];
+  }
+  return undefined;
+}
+
 /**
  * Pick the catalog card a listing title refers to, from a candidate list
  * (usually: cards whose name appears in the search query that produced the listing).
@@ -46,7 +59,8 @@ const tokenize = (s: string) => normalizeName(s).replace(/[^a-z0-9δ'\s-]/g, ' '
  */
 export function matchListing(title: string, candidates: MatchCandidate[]): MatchResult {
   if (!candidates.length) return { candidate: null, confidence: 0, reason: 'no candidates' };
-  const titleTokens = new Set(tokenize(title));
+  const titleList = tokenize(title);
+  const titleTokens = new Set(titleList);
   const titleNorm = normalizeName(title);
   const nums = extractNumbers(title);
 
@@ -73,6 +87,10 @@ export function matchListing(title: string, candidates: MatchCandidate[]): Match
       // title has a different card number → almost certainly another card
       score -= 0.4; why.push('number-mismatch');
     }
+
+    // "Charizard V 001/030" is not the card "Charizard": a mechanic suffix right after the name that the name lacks
+    const after = tokenAfterName(titleList, nameTokens);
+    if (after && VARIANT_SUFFIX.has(after) && !nameTokens.includes(after)) { score -= 0.5; why.push(`variant-${after}`); }
 
     const setName = normalizeName(c.setName);
     if (setName.length > 2 && titleNorm.includes(setName)) { score += 0.15; why.push('set-name'); }

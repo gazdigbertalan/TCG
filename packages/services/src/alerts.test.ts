@@ -84,7 +84,7 @@ describe('rules', () => {
 
 describe('evaluateCard', () => {
   it('alerts the watcher and tells premium users about the hot deal, once', async () => {
-    const hot = { minPct: 35, maxPct: 85, minReferenceEur: 25, minMatchConfidence: 0.85, minSellerFeedbackPct: 95, minAskSample: 6 };
+    const hot = { minPct: 35, maxPct: 85, minReferenceEur: 25, minMatchConfidence: 0.85, minSellerFeedbackPct: 95, minAskSample: 6, minGapPct: 20 };
     const first = await evaluateCard(db, cardId, rates, 'HU', cfg, hot);
     expect(first).toMatchObject({ alerts: 1, hotDeals: 1 });
     const again = await evaluateCard(db, cardId, rates, 'HU', cfg, hot);

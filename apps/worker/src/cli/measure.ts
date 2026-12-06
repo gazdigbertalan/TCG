@@ -43,7 +43,7 @@ try {
       order by card_id, as_of_date desc
     ), ranked as (
       (select card_id, value from latest order by value desc limit ${top})
-      union all
+      union -- a card can be in both groups: measure it once
       (select card_id, value from latest where value between 15 and 80 order by md5(card_id::text) limit ${N - top})
     )
     select c.id, c.name, c.number, s.name as set_name, s.official_count, r.value
@@ -99,9 +99,17 @@ try {
   const unmatchedCount = (await db.execute<{ n: number }>(sql`
     select count(*)::int as n from listing where card_id is null and demo = false and last_seen_at >= ${start}`)).rows[0]!.n;
 
-  const sum = (f: (r: Row) => number) => rows.reduce((s, r) => s + f(r), 0);
+  // exclusions and other languages never get a card, so count them over everything this run fetched
+  const byClass = await db.execute<{ exclusion: string | null; language: string | null; n: number }>(sql`
+    select exclusion, language, count(*)::int as n from listing
+    where demo = false and last_seen_at >= ${start} group by exclusion, language`);
   const excludedTotal: Record<string, number> = {};
-  for (const r of rows) for (const [k, n] of Object.entries(r.excluded)) excludedTotal[k] = (excludedTotal[k] ?? 0) + n;
+  const languages: Record<string, number> = {};
+  for (const e of byClass.rows) {
+    if (e.exclusion) excludedTotal[e.exclusion] = (excludedTotal[e.exclusion] ?? 0) + e.n;
+    else if (e.language && e.language !== 'en') languages[e.language] = (languages[e.language] ?? 0) + e.n;
+  }
+  const sum = (f: (r: Row) => number) => rows.reduce((s, r) => s + f(r), 0);
   const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 1000) / 10}%` : '—');
   const fetched = sum((r) => r.fetched);
   const active = sum((r) => r.active);
@@ -113,19 +121,19 @@ try {
     `# TCG Radar live eBay measurement`,
     ``,
     `${start.toISOString().slice(0, 16).replace('T', ' ')} UTC · ${rows.length} cards · marketplaces: ${cfg.marketplaces.join(', ')} · delivery ${cfg.deliveryCountry}`,
-    `Hot deal rule: ≥${hot.minPct}% under market, reference ≥ €${hot.minReferenceEur}, seller ≥ ${hot.minSellerFeedbackPct}%, match ≥ ${hot.minMatchConfidence}`,
+    `Hot deal rule: ≥${hot.minPct}% under market, reference ≥ €${hot.minReferenceEur}, seller ≥ ${hot.minSellerFeedbackPct}%, match ≥ ${hot.minMatchConfidence}; against other asks also ≥${hot.minGapPct}% under the next-cheapest ask`,
     ``,
     `## Summary`,
     ``,
     `| | |`, `|---|---|`,
     `| eBay results fetched | ${fetched} |`,
-    `| matched to the right card | ${sum((r) => r.matched)} (${pct(sum((r) => r.matched), fetched)}) |`,
+    `| tied to a catalog card (any of the searched cards) | ${sum((r) => r.matched)} (${pct(sum((r) => r.matched), fetched)}) |`,
     `| not tied to any card (this run) | ${unmatchedCount} |`,
     `| excluded (lots, sealed, fakes, …) | ${Object.entries(excludedTotal).map(([k, n]) => `${k} ${n}`).join(', ') || '0'} |`,
     `| active comparable listings | ${active} |`,
     `| raw / graded / grade unknown | ${sum((r) => r.raw)} / ${sum((r) => r.graded)} / ${sum((r) => r.unknownGrade)} |`,
     `| auctions | ${sum((r) => r.auctions)} (${pct(sum((r) => r.auctions), active)}) |`,
-    `| non-English listings | ${sum((r) => r.nonEnglish)} |`,
+    `| other languages (not compared) | ${Object.entries(languages).map(([k, n]) => `${k} ${n}`).join(', ') || '0'} |`,
     `| "under market" listings | ${sum((r) => r.deals)} |`,
     `| **hot deals right now** | **${sum((r) => r.hot)}** |`,
     `| cards with errors | ${rows.filter((r) => r.errors.length).length} |`,
@@ -138,9 +146,9 @@ try {
     ``,
     `## Hot deals (check each: real deal, wrong card, wrong grade, damaged, fake?)`,
     ``,
-    `| card | grade | title | total | market | diff | site |`,
-    `|---|---|---|---|---|---|---|`,
-    ...hotViews.map((v) => `| ${md(v.card.name)} ${v.card.number} | ${v.gradeKey} | ${md(v.title)} | ${eur(v.converted?.total)} | ${eur(v.deal?.reference.displayValue)} (${v.deal?.reference.source}) | ${v.deal?.diffPct}% | ${v.marketplace} |`),
+    `| card | grade | title | total | market | diff | gap to next ask | site |`,
+    `|---|---|---|---|---|---|---|---|`,
+    ...hotViews.map((v) => `| ${md(v.card.name)} ${v.card.number} | ${v.gradeKey} | ${md(v.title)} | ${eur(v.converted?.total)} | ${eur(v.deal?.reference.displayValue)} (${v.deal?.reference.source}) | ${v.deal?.diffPct}% | ${v.deal?.gapToNextPct ?? '—'}% | ${v.marketplace} |`),
     ``,
     `## Sample of matched listings (check: right card? right grade?)`,
     ``,

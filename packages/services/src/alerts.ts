@@ -83,10 +83,12 @@ export interface HotDealConfig {
   minSellerFeedbackPct: number;
   /** a median of asks needs this many listings to be trusted */
   minAskSample: number;
+  /** with a reference made of asking prices: % the listing must undercut the next-cheapest ask */
+  minGapPct: number;
 }
 
 export const DEFAULT_HOT_DEAL: HotDealConfig = {
-  minPct: 35, maxPct: 85, minReferenceEur: 25, minMatchConfidence: 0.85, minSellerFeedbackPct: 95, minAskSample: 6,
+  minPct: 35, maxPct: 85, minReferenceEur: 25, minMatchConfidence: 0.85, minSellerFeedbackPct: 95, minAskSample: 6, minGapPct: 20,
 };
 
 export function hotDealConfigFromEnv(env: NodeJS.ProcessEnv = process.env): HotDealConfig {
@@ -108,7 +110,11 @@ export function isHotDeal(v: ListingView, cfg: HotDealConfig = DEFAULT_HOT_DEAL)
   if (v.listingType === 'auction' || v.shipping == null) return false;
   if (-d.diffPct < cfg.minPct || -d.diffPct > cfg.maxPct) return false;
   if (d.reference.displayValue < cfg.minReferenceEur) return false;
-  if (d.reference.source === 'listings' && (d.reference.sampleSize ?? 0) < cfg.minAskSample) return false;
+  if (d.reference.source === 'listings') {
+    if ((d.reference.sampleSize ?? 0) < cfg.minAskSample) return false;
+    // asking prices run above what cards sell for: several copies near one price is that price, not a deal
+    if (d.gapToNextPct == null || d.gapToNextPct < cfg.minGapPct) return false;
+  }
   if ((v.matchConfidence ?? 0) < cfg.minMatchConfidence) return false;
   if (v.sellerFeedbackPct != null && v.sellerFeedbackPct < cfg.minSellerFeedbackPct) return false;
   if (v.gradeKey === 'raw' && rawCondition(v.title) !== 'nm') return false;

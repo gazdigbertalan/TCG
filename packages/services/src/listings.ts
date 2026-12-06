@@ -276,6 +276,8 @@ export interface DealView {
   /** -23 = 23 % under the reference */
   diffPct: number;
   reference: MarketReference & { displayValue: number; displayCurrency: string };
+  /** 20 = 20 % cheaper than the cheapest other buy-now ask of this card and grade (null: no other ask) */
+  gapToNextPct?: number | null;
 }
 
 export interface ListingView {
@@ -435,13 +437,27 @@ export const auctionEndingSoon = (v: Pick<ListingView, 'listingType' | 'endsAt'>
 /** Minimum grade confidence to compare a slab with its grade's market price. */
 const DEAL_MIN_GRADE_CONFIDENCE = 0.8;
 
+/** How much cheaper `eur` is than the cheapest other ask in `sorted` (its own ask, if listed, is skipped once). */
+export function gapToNext(sorted: number[] | undefined, eur: number): number | null {
+  if (!sorted) return null;
+  const own = sorted.findIndex((x) => Math.abs(x - eur) < 0.005);
+  const others = own >= 0 ? [...sorted.slice(0, own), ...sorted.slice(own + 1)] : sorted;
+  if (!others.length) return null;
+  return Math.round((1 - eur / others[0]!) * 1000) / 10;
+}
+
 async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: string, rates: FxRates) {
   const refs = await loadReferences(db, [...new Set(views.map((v) => v.card.id))].filter((id) => cardIds.includes(id)));
   // asking prices only: a current bid is not an ask, a worn raw card is not a Near Mint ask
-  const asks = askMedians(views.filter((v) => v.listingType !== 'auction' && !(v.gradeKey === 'raw' && rawCondition(v.title) === 'worn')).map((v) => ({
+  const askItems = views.filter((v) => v.listingType !== 'auction' && !(v.gradeKey === 'raw' && rawCondition(v.title) === 'worn')).map((v) => ({
     cardId: v.card.id, gradeKey: v.gradeKey,
     eur: v.shipping != null ? convert(v.price + v.shipping, v.currency, 'EUR', rates) : null,
-  })));
+  }));
+  const asks = askMedians(askItems);
+  // every buy-now ask per card and grade, cheapest first: a real mispricing stands apart from the next ask
+  const askLists = new Map<string, number[]>();
+  for (const a of askItems) if (a.eur != null) askLists.set(`${a.cardId}|${a.gradeKey}`, [...(askLists.get(`${a.cardId}|${a.gradeKey}`) ?? []), a.eur]);
+  for (const l of askLists.values()) l.sort((a, b) => a - b);
   for (const v of views) {
     if (v.gradeKey === 'unknown') continue;
     if (v.listingType === 'auction' && !auctionEndingSoon(v)) continue;
@@ -456,6 +472,6 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
     if (itemEur == null || refEur == null || refDisplay == null) continue;
     const r = rateDeal(itemEur, refEur);
     if (!r) continue;
-    v.deal = { ...r, reference: { ...ref, displayValue: roundMoney(refDisplay, to), displayCurrency: to } };
+    v.deal = { ...r, reference: { ...ref, displayValue: roundMoney(refDisplay, to), displayCurrency: to }, gapToNextPct: gapToNext(askLists.get(`${v.card.id}|${v.gradeKey}`), itemEur) };
   }
 }

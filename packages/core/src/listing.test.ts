@@ -82,3 +82,30 @@ describe('matchListing', () => {
     expect(matchListing('Blastoise 2/102 Base Set', charizards).candidate).toBeNull();
   });
 });
+
+describe('live eBay title formats (measurement 2026-12)', () => {
+  const live: MatchCandidate[] = [
+    { id: 'cc-1', name: 'Charizard', numberNormalized: '1', setName: '30th Classic Collection', setOfficialCount: 30 },
+    { id: 'pbl-114', name: 'Mega Zeraora ex', numberNormalized: '114', setName: 'Pitch Black', setOfficialCount: 84, ptcgoCode: 'PBL' },
+    { id: 'dr-114', name: 'Eevee', numberNormalized: '114', setName: 'Delta Reign', setOfficialCount: 103 },
+    { id: 'dr-137', name: 'Mega Golurk ex', numberNormalized: '137', setName: 'Delta Reign', setOfficialCount: 103 },
+  ];
+
+  it('reads numbers in brackets, before dashes and next to emoji', () => {
+    expect(matchListing('Mega Zeraora ex Holofoil [PBL - 114/084]NM', live).candidate?.id).toBe('pbl-114');
+    expect(matchListing('Pokemon- Eevee - 114/103- Delta Reign Illustration Rare', live).confidence).toBeGreaterThanOrEqual(0.85);
+    expect(matchListing('Mega Golurk ex 137/103🔥SIR🔥Delta Reign Pokemon Holo ENG', live).confidence).toBeGreaterThanOrEqual(0.85);
+  });
+
+  it('does not take "Charizard V" for the card "Charizard"', () => {
+    const r = matchListing('Charizard V 001/030 MINT/NM Pokemon Cards Deck Promo 2', live);
+    expect(r.confidence).toBeLessThan(0.85);
+  });
+
+  it('knows language names as German/French/Italian sellers write them', () => {
+    expect(classifyListing('Charizard V 001/030 s0 Rayquaza Special Deck MINT HOLO/JAPANISCH').language).toBe('ja');
+    expect(classifyListing('Pikachu carte Pokémon japonais').language).toBe('ja');
+    expect(classifyListing('Sylveon ex 153/128 Full Art Englisch').language).toBe('en');
+    expect(classifyListing('Mew ex 151/128 carta italiana inglese').language).toBe('en');
+  });
+});

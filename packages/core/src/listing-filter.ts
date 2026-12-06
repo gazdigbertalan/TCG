@@ -18,14 +18,15 @@ const RULES: [ExclusionReason, RegExp][] = [
 export type ListingLanguage = 'en' | 'ja' | 'ko' | 'zh' | 'de' | 'fr' | 'it' | 'es' | 'pt';
 
 const LANGS: [ListingLanguage, RegExp][] = [
-  ['ja', /\b(JAPANESE|JAPAN|JPN|JP|JAP)\b|日本/],
-  ['ko', /\b(KOREAN|KOREA|KOR)\b/],
-  ['zh', /\b(CHINESE|S-?CHINESE|T-?CHINESE|SIMPLIFIED CHINESE|TRADITIONAL CHINESE)\b/],
-  ['de', /\b(GERMAN|DEUTSCH|DEUTSCHE)\b/],
-  ['fr', /\b(FRENCH|FRANCAIS|FRANÇAIS|FRANCAISE)\b/],
-  ['it', /\b(ITALIAN|ITALIANO)\b/],
-  ['es', /\b(SPANISH|ESPANOL|ESPAÑOL)\b/],
-  ['pt', /\b(PORTUGUESE|PORTUGUES)\b/],
+  // titles on eBay DE/FR/IT/ES name the language in the site's language too
+  ['ja', /\b(JAPANESE|JAPAN|JPN|JP|JAP|JAPANISCH|JAPANISCHE|JAPANISCHES|JAPONAIS|JAPONAISE|GIAPPONESE|JAPONES|JAPONESA)\b|日本/],
+  ['ko', /\b(KOREAN|KOREA|KOR|KOREANISCH|COREEN|CORÉEN|COREANO)\b|한국/],
+  ['zh', /\b(CHINESE|S-?CHINESE|T-?CHINESE|SIMPLIFIED CHINESE|TRADITIONAL CHINESE|CHINESISCH|CHINOIS|CINESE|CHINO)\b|中文/],
+  ['de', /\b(GERMAN|DEUTSCH|DEUTSCHE|ALLEMAND|TEDESCO|ALEMAN|ALEMÁN)\b/],
+  ['fr', /\b(FRENCH|FRANCAIS|FRANÇAIS|FRANCAISE|FRANZOSISCH|FRANZÖSISCH|FRANCESE|FRANCES|FRANCÉS)\b/],
+  ['it', /\b(ITALIAN|ITALIANO|ITALIENISCH|ITALIEN)\b/],
+  ['es', /\b(SPANISH|ESPANOL|ESPAÑOL|SPANISCH|ESPAGNOL|SPAGNOLO)\b/],
+  ['pt', /\b(PORTUGUESE|PORTUGUES|PORTUGIESISCH)\b/],
 ];
 
 export interface ListingClassification {
@@ -38,6 +39,6 @@ export function classifyListing(title: string): ListingClassification {
   const t = ` ${title.toUpperCase().replace(/[|,;()[\]{}!*~]+/g, ' ').replace(/\s+/g, ' ')} `;
   const exclusion = RULES.find(([, re]) => re.test(t))?.[0] ?? null;
   // "English" explicitly mentioned wins over e.g. "Japanese art"
-  const language = /\bENGLISH\b|\bENG\b/.test(t) ? 'en' : (LANGS.find(([, re]) => re.test(t))?.[0] ?? 'en');
+  const language = /\b(ENGLISH|ENG|ENGLISCH|ANGLAIS|INGLESE|INGLES|INGLÉS)\b/.test(t) ? 'en' : (LANGS.find(([, re]) => re.test(t))?.[0] ?? 'en');
   return { isSingle: exclusion === null, exclusion, language };
 }

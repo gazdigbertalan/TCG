@@ -32,7 +32,7 @@ const source: ListingSource = {
   },
 };
 const cfg = { source, marketplaces: ['ebay_us' as const], deliveryCountry: 'HU', maxAgeMinutes: 0, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
-const hot = { minPct: 99, maxPct: 100, minReferenceEur: 1e9, minMatchConfidence: 1, minSellerFeedbackPct: 100, minAskSample: 99 };
+const hot = { minPct: 99, maxPct: 100, minReferenceEur: 1e9, minMatchConfidence: 1, minSellerFeedbackPct: 100, minAskSample: 99, minGapPct: 100 };
 let cardId = '';
 let user = '';
 let today = '';
@@ -147,5 +147,15 @@ describe('price-cut alerts', () => {
     const m = buildMessage('price_drop', v, 'HUF', rates, 'hu', 55);
     expect(m.title).toBe('✂️ Árcsökkentés −18%: Raw Histozard 4/102');
     expect(m.body).toMatch(/Ft szállítással \(korábban 20\s000\sFt\)/);
+  });
+});
+
+describe('gapToNext', () => {
+  it('measures how far a listing undercuts the next ask', async () => {
+    const { gapToNext } = await import('./listings.js');
+    expect(gapToNext([255, 258, 273, 297, 320, 540, 600], 255)).toBeCloseTo(1.2, 1); // a crowd at one price: no outlier
+    expect(gapToNext([160, 240, 250, 260, 280], 160)).toBeCloseTo(33.3, 1); // stands alone
+    expect(gapToNext([300], 300)).toBeNull();
+    expect(gapToNext(undefined, 10)).toBeNull();
   });
 });
