@@ -41,6 +41,12 @@ export interface MatchResult {
 const tokenize = (s: string) => normalizeName(s).replace(/[^a-z0-9δ'\s-]/g, ' ').split(/[\s-]+/).filter(Boolean);
 
 /** Mechanic suffixes that make a different card of the same Pokémon. */
+/**
+ * Reprints that copy an older card's number: Celebrations' Classic Collection reprints Base Set Charizard as
+ * "4/102". A title naming one is never the original printing.
+ */
+const REPRINT = /\b(celebrations?|classic collection|25th anniversary|25 anniversary)\b/;
+
 const VARIANT_SUFFIX = new Set(['v', 'vmax', 'vstar', 'gx', 'ex', 'break', 'lv', 'prime', 'legend']);
 
 /** The title token right after the card's name tokens (in order), if the name appears as a run. */
@@ -107,6 +113,7 @@ export function matchListing(title: string, candidates: MatchCandidate[], opts: 
     if (after && VARIANT_SUFFIX.has(after) && !nameTokens.includes(after)) { score -= 0.5; why.push(`variant-${after}`); }
 
     const setName = normalizeName(c.setName);
+    if (REPRINT.test(titleNorm) && !REPRINT.test(setName)) return { c, score: 0, why: 'reprint' };
     const ownSet = setName.length > 2 && titleNorm.includes(setName);
     if (ownSet) { score += 0.15; why.push('set-name'); }
     else if (otherSets.some((n) => n !== setName && !setName.includes(n) && titleNorm.includes(n))) { score -= 0.3; why.push('other-set'); }

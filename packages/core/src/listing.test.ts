@@ -81,6 +81,14 @@ describe('matchListing', () => {
   it('does not match when the name is missing', () => {
     expect(matchListing('Blastoise 2/102 Base Set', charizards).candidate).toBeNull();
   });
+
+  it('never takes a Celebrations Classic Collection reprint for the Base Set original', () => {
+    for (const t of [
+      'Pokemon Charizard Celebrations Classic Coll.-Base Set Holo #4 PSA 9',
+      'PSA 9 Charizard 4/102 Pokemon Celebrations Classic Collection Holo',
+      'Charizard 4/102 Base Set 25th Anniversary reprint PSA 10',
+    ]) expect(matchListing(t, charizards).candidate?.id).not.toBe('base1-4');
+  });
 });
 
 describe('live eBay title formats (measurement 2026-12)', () => {

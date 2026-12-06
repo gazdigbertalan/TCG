@@ -496,6 +496,9 @@ export const AUCTION_DEAL_WINDOW_H = 3;
 export const auctionEndingSoon = (v: Pick<ListingView, 'listingType' | 'endsAt'>, now = Date.now()) =>
   v.listingType === 'auction' && v.endsAt != null && new Date(v.endsAt).getTime() - now <= AUCTION_DEAL_WINDOW_H * 3_600_000;
 
+/** A discount this deep means the listing is almost certainly not the card the reference prices. */
+export const IMPLAUSIBLE_DISCOUNT_PCT = 80;
+
 /** Minimum grade confidence to compare a slab with its grade's market price. */
 const DEAL_MIN_GRADE_CONFIDENCE = 0.8;
 
@@ -540,6 +543,8 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
     if (v.gradeKey === 'raw' && refEur < MIN_RAW_REFERENCE_EUR) continue;
     const r = rateDeal(itemEur, refEur);
     if (!r) continue;
+    // "92 % under" is almost never a bargain: it is another card (a reprint, a proxy, a wrong match). Say nothing.
+    if (r.diffPct <= -IMPLAUSIBLE_DISCOUNT_PCT) continue;
     v.deal = { ...r, reference: { ...ref, displayValue: roundMoney(refDisplay, to), displayCurrency: to }, gapToNextPct: gapToNext(askLists.get(`${v.card.id}|${v.gradeKey}`), itemEur) };
   }
 }
