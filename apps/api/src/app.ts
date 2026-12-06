@@ -15,7 +15,8 @@ export async function buildApp(db: Db, opts: { logger?: boolean; listings?: List
   const authCfg = opts.auth ?? await authConfigFromEnv();
   const listingsCfg = opts.listings ?? listingsConfigFromEnv();
   const app = Fastify({ logger: opts.logger ?? true });
-  await app.register(cors, { origin: true });
+  // browsers (web preview) preflight PATCH / DELETE; the native app is not subject to CORS
+  await app.register(cors, { origin: true, methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'] });
 
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof ZodError) return reply.status(400).send({ error: 'invalid_request', issues: err.issues });

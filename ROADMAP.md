@@ -25,8 +25,8 @@ Launch: Android first, Hungarian collector community, English UI.
 - [x] Round 1: Hungarian, German, French, Italian, Spanish, Dutch, Polish; prices in the language's number format
 - [x] Push notifications in the user's language (app_user.locale, sent by the app)
 - [x] `pnpm --filter @tcg/mobile i18n:check`: every language has every text with the same {placeholders}
-- [ ] Round 2: Portuguese, Czech, Slovak, Romanian, Swedish, Danish, Finnish, Norwegian, Greek, Croatian, Slovenian,
-      Bulgarian, Lithuanian, Latvian, Estonian (only new files in apps/mobile/src/i18n + push wording)
+- [x] Round 2: Portuguese, Czech, Slovak, Romanian, Swedish, Danish, Finnish, Norwegian, Greek, Croatian, Slovenian,
+      Bulgarian, Lithuanian, Latvian, Estonian (23 languages in all, CLDR plural forms, push wording for each)
 - [ ] Native speakers check the translations (Hungarian first)
 
 ## Card scanner + collection

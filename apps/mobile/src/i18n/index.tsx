@@ -9,6 +9,21 @@ import { hu } from './hu';
 import { it } from './it';
 import { nl } from './nl';
 import { pl } from './pl';
+import { pt } from './pt';
+import { cs } from './cs';
+import { sk } from './sk';
+import { ro } from './ro';
+import { sv } from './sv';
+import { da } from './da';
+import { fi } from './fi';
+import { nb } from './nb';
+import { el } from './el';
+import { hr } from './hr';
+import { sl } from './sl';
+import { bg } from './bg';
+import { lt } from './lt';
+import { lv } from './lv';
+import { et } from './et';
 
 /** UI languages, named in their own language. English is the default and the fallback for missing keys. */
 export const LANGUAGES = [
@@ -20,10 +35,25 @@ export const LANGUAGES = [
   { code: 'es', name: 'Español', locale: 'es-ES' },
   { code: 'nl', name: 'Nederlands', locale: 'nl-NL' },
   { code: 'pl', name: 'Polski', locale: 'pl-PL' },
+  { code: 'pt', name: 'Português', locale: 'pt-PT' },
+  { code: 'cs', name: 'Čeština', locale: 'cs-CZ' },
+  { code: 'sk', name: 'Slovenčina', locale: 'sk-SK' },
+  { code: 'ro', name: 'Română', locale: 'ro-RO' },
+  { code: 'sv', name: 'Svenska', locale: 'sv-SE' },
+  { code: 'da', name: 'Dansk', locale: 'da-DK' },
+  { code: 'fi', name: 'Suomi', locale: 'fi-FI' },
+  { code: 'nb', name: 'Norsk', locale: 'nb-NO' },
+  { code: 'el', name: 'Ελληνικά', locale: 'el-GR' },
+  { code: 'hr', name: 'Hrvatski', locale: 'hr-HR' },
+  { code: 'sl', name: 'Slovenščina', locale: 'sl-SI' },
+  { code: 'bg', name: 'Български', locale: 'bg-BG' },
+  { code: 'lt', name: 'Lietuvių', locale: 'lt-LT' },
+  { code: 'lv', name: 'Latviešu', locale: 'lv-LV' },
+  { code: 'et', name: 'Eesti', locale: 'et-EE' },
 ] as const;
 export type Lang = (typeof LANGUAGES)[number]['code'];
 
-const DICTS: Record<Lang, Translation> = { en, hu, de, fr, it, es, nl, pl };
+const DICTS: Record<Lang, Translation> = { en, hu, de, fr, it, es, nl, pl, pt, cs, sk, ro, sv, da, fi, nb, el, hr, sl, bg, lt, lv, et };
 
 type Leaves<T, P extends string = ''> = {
   [K in keyof T & string]: T[K] extends string | Plural ? `${P}${K}` : Leaves<T[K], `${P}${K}.`>
@@ -53,7 +83,9 @@ export function deviceLocale(): string {
 
 /** Best supported UI language for a locale; anything unsupported → English. */
 export function pickLang(locale: string): Lang {
-  const code = locale.toLowerCase().split(/[-_]/)[0];
+  let code = locale.toLowerCase().split(/[-_]/)[0];
+  // Norwegian phones report nb, no or nn
+  if (code === 'no' || code === 'nn') code = 'nb';
   return (LANGUAGES.find((l) => l.code === code)?.code ?? 'en') as Lang;
 }
 
@@ -75,14 +107,32 @@ function pluralCategory(lang: Lang, n: number): keyof Plural {
   try {
     return new Intl.PluralRules(lang).select(n) as keyof Plural;
   } catch {
-    // engines without Intl.PluralRules: one/other is right for most of our languages
-    if (lang === 'pl') {
-      const m10 = n % 10, m100 = n % 100;
-      if (n === 1) return 'one';
-      return m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'few' : 'many';
+    // engines without Intl.PluralRules: CLDR rules for whole numbers
+    const m10 = n % 10, m100 = n % 100;
+    switch (lang) {
+      case 'pl':
+        if (n === 1) return 'one';
+        return m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'few' : 'many';
+      case 'cs': case 'sk':
+        return n === 1 ? 'one' : n >= 2 && n <= 4 ? 'few' : 'other';
+      case 'hr':
+        if (m10 === 1 && m100 !== 11) return 'one';
+        return m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'few' : 'other';
+      case 'sl':
+        return m100 === 1 ? 'one' : m100 === 2 ? 'two' : m100 === 3 || m100 === 4 ? 'few' : 'other';
+      case 'lt':
+        if (m10 === 1 && (m100 < 11 || m100 > 19)) return 'one';
+        return m10 >= 2 && (m100 < 11 || m100 > 19) ? 'few' : 'other';
+      case 'lv':
+        if (m10 === 0 || (m100 >= 11 && m100 <= 19)) return 'zero';
+        return m10 === 1 && m100 !== 11 ? 'one' : 'other';
+      case 'ro':
+        return n === 1 ? 'one' : n === 0 || (m100 >= 2 && m100 <= 19) ? 'few' : 'other';
+      case 'fr': case 'pt':
+        return n === 0 || n === 1 ? 'one' : 'other';
+      default:
+        return n === 1 ? 'one' : 'other';
     }
-    if (lang === 'fr') return n === 0 || n === 1 ? 'one' : 'other';
-    return n === 1 ? 'one' : 'other';
   }
 }
 
