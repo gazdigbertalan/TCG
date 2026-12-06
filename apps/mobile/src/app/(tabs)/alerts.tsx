@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -15,6 +14,7 @@ import { useAlerts, useHotDeals, useMarkRead, useMe } from '../../lib/api';
 import { timeAgo } from '../../lib/format';
 import { radius, space, type as t, useColors } from '../../lib/theme';
 import type { AlertItem } from '../../lib/types';
+import { CardImage } from '../../components/CardImage';
 
 type Tab = 'mine' | 'hot';
 
@@ -24,7 +24,7 @@ function AlertRow({ a, onOpen }: { a: AlertItem; onOpen: (a: AlertItem) => void 
   return (
     <PressableScale onPress={() => onOpen(a)} style={[styles.alert, { backgroundColor: c.card, borderColor: a.read ? c.border : hot ? c.brass : c.outline }]}>
       <View style={[styles.alertThumb, { backgroundColor: c.fill }]}>
-        {a.data.imageUrl ? <Image source={a.data.imageUrl} style={StyleSheet.absoluteFill} contentFit="cover" /> : (
+        {a.data.imageUrl ? <CardImage sources={[a.data.imageUrl as string]} style={StyleSheet.absoluteFill} /> : (
           <Ionicons name={hot ? 'flame' : 'notifications'} size={22} color={hot ? c.brass : c.muted} />
         )}
       </View>

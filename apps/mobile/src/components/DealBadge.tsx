@@ -4,16 +4,20 @@ import { useColors } from '../lib/theme';
 import type { Deal } from '../lib/types';
 
 const LABEL: Record<Deal['label'], string> = { underpriced: 'Under market', fair: 'Fair', overpriced: 'Over market' };
+// compared with other sellers' asking prices, not with what the card sells for
+const ASK_LABEL: Record<Deal['label'], string> = { underpriced: 'Below asks', fair: 'Fair', overpriced: 'Above asks' };
 
-export function DealBadge({ deal }: { deal: Deal }) {
+/** Price vs reference; for an auction ending soon it rates the current bid, not a price. */
+export function DealBadge({ deal, bid = false }: { deal: Deal; bid?: boolean }) {
   const c = useColors();
+  const label = (deal.reference.priceType === 'ask_median' ? ASK_LABEL : LABEL)[deal.label];
   const [fg, bg] = deal.label === 'underpriced' ? [c.good, c.goodBg] : deal.label === 'overpriced' ? [c.bad, c.badBg] : [c.muted, c.fill];
   const pct = `${deal.diffPct > 0 ? '+' : deal.diffPct < 0 ? '−' : '±'}${Math.abs(deal.diffPct)}%`;
   const icon = deal.label === 'underpriced' ? 'trending-down' : deal.label === 'overpriced' ? 'trending-up' : 'remove';
   return (
     <View style={[styles.badge, { backgroundColor: bg }]}>
       <Ionicons name={icon} size={12} color={fg} />
-      <Text style={[styles.text, { color: fg }]}>{pct} {LABEL[deal.label]}</Text>
+      <Text style={[styles.text, { color: fg }]}>{bid ? `Bid ${pct}` : `${pct} ${label}`}</Text>
     </View>
   );
 }

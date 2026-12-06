@@ -27,6 +27,8 @@ const Filters = z.object({
   /** Buyer's country for landed cost; defaults to the server's DELIVERY_COUNTRY */
   country: z.enum(EU_COUNTRIES).optional(),
   sort: z.enum(['price', 'deal']).default('price'),
+  /** '1' = fixed-price listings only */
+  buyNow: z.enum(['0', '1', 'true', 'false']).optional().transform((x) => x === '1' || x === 'true'),
 });
 
 const toFilters = (f: z.infer<typeof Filters>, rates: FxRates, cfg: ListingsConfig): ListingFilters => ({
@@ -34,7 +36,7 @@ const toFilters = (f: z.infer<typeof Filters>, rates: FxRates, cfg: ListingsConf
   deliveryCountry: f.country ?? cfg.deliveryCountry, landed: cfg.landed, sort: f.sort,
   // a grade filter implies graded listings
   grading: f.minGrade != null || f.maxGrade != null || f.graders?.length ? 'graded' : f.grading,
-  graders: f.graders, minGrade: f.minGrade, maxGrade: f.maxGrade, marketplaces: f.markets, limit: f.limit,
+  graders: f.graders, minGrade: f.minGrade, maxGrade: f.maxGrade, marketplaces: f.markets, buyNow: f.buyNow, limit: f.limit,
 });
 
 export async function listingRoutes(app: FastifyInstance, db: Db, cfg: ListingsConfig) {

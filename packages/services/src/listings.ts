@@ -221,6 +221,8 @@ export interface ListingFilters {
   minGrade?: number;
   maxGrade?: number;
   marketplaces?: string[];
+  /** Fixed-price listings only (no auctions) */
+  buyNow?: boolean;
   limit?: number;
   /** Convert prices to this currency (needs FX rates) and sort by the converted total */
   displayCurrency?: string;
@@ -293,6 +295,7 @@ export async function getListings(db: Db, cardIds: string[], f: ListingFilters =
   if (f.graders?.length) conds.push(sql`l.grader in (${sql.join(f.graders.map((g) => sql`${g}`), sql`, `)})`);
   if (f.minGrade != null) conds.push(sql`l.grade >= ${f.minGrade}`);
   if (f.maxGrade != null) conds.push(sql`l.grade <= ${f.maxGrade}`);
+  if (f.buyNow) conds.push(sql`l.listing_type <> 'auction'`);
   if (f.marketplaces?.length) conds.push(sql`l.marketplace_id in (${sql.join(f.marketplaces.map((m) => sql`${m}`), sql`, `)})`);
 
   const r = await db.execute<Record<string, unknown>>(sql`
@@ -369,21 +372,36 @@ export async function getListings(db: Db, cardIds: string[], f: ListingFilters =
     }
     await attachDeals(db, unique, cardIds, to, rates);
   }
-  if (f.sort === 'deal') unique.sort((a, b) => (a.deal?.diffPct ?? Infinity) - (b.deal?.diffPct ?? Infinity));
+  if (f.sort === 'deal') {
+    // a current bid is not a price: auctions never lead "best deal", even when ending soon
+    const rank = (v: ListingView) => (v.deal ? (v.listingType === 'auction' ? 1 : 0) : 2);
+    unique.sort((a, b) => rank(a) - rank(b) || (a.deal?.diffPct ?? 0) - (b.deal?.diffPct ?? 0));
+  }
   return unique.slice(0, f.limit ?? 100);
 }
+
+/**
+ * An auction's current bid says little about its final price until the last hours, so auctions get a deal
+ * rating only when they end within this window (the app shows it as a bid, not as a price).
+ */
+export const AUCTION_DEAL_WINDOW_H = 3;
+
+export const auctionEndingSoon = (v: Pick<ListingView, 'listingType' | 'endsAt'>, now = Date.now()) =>
+  v.listingType === 'auction' && v.endsAt != null && new Date(v.endsAt).getTime() - now <= AUCTION_DEAL_WINDOW_H * 3_600_000;
 
 /** Minimum grade confidence to compare a slab with its grade's market price. */
 const DEAL_MIN_GRADE_CONFIDENCE = 0.8;
 
 async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: string, rates: FxRates) {
   const refs = await loadReferences(db, [...new Set(views.map((v) => v.card.id))].filter((id) => cardIds.includes(id)));
-  const asks = askMedians(views.filter((v) => !(v.gradeKey === 'raw' && rawCondition(v.title) === 'worn')).map((v) => ({
+  // asking prices only: a current bid is not an ask, a worn raw card is not a Near Mint ask
+  const asks = askMedians(views.filter((v) => v.listingType !== 'auction' && !(v.gradeKey === 'raw' && rawCondition(v.title) === 'worn')).map((v) => ({
     cardId: v.card.id, gradeKey: v.gradeKey,
     eur: v.shipping != null ? convert(v.price + v.shipping, v.currency, 'EUR', rates) : null,
   })));
   for (const v of views) {
     if (v.gradeKey === 'unknown') continue;
+    if (v.listingType === 'auction' && !auctionEndingSoon(v)) continue;
     if (v.gradeKey !== 'raw' && (v.gradeConfidence ?? 0) < DEAL_MIN_GRADE_CONFIDENCE) continue;
     // references describe Near Mint copies: a worn raw card is cheap for a reason
     if (v.gradeKey === 'raw' && rawCondition(v.title) === 'worn') continue;

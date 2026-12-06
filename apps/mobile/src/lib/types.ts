@@ -95,6 +95,8 @@ export interface ListingFilter {
   grader: string | null;
   minGrade: number | null;
   sort: 'price' | 'deal';
+  /** fixed-price listings only (no auctions) */
+  buyNow: boolean;
 }
 
 export interface WatchQuery { grading: 'all' | 'raw' | 'graded'; grader: string | null; minGrade: number | null }

@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,6 +13,7 @@ import { useCard, useCardListings, useForceRefreshCard, useWatches } from '../..
 import { formatMoney } from '../../lib/format';
 import { radius, shadow, space, type as t, useColors } from '../../lib/theme';
 import type { CardDetail, ReferencePrice } from '../../lib/types';
+import { CardImage, highRes, lowRes } from '../../components/CardImage';
 
 const SOURCE_LABEL: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer', pricecharting: 'PriceCharting' };
 const TYPE_LABEL: Record<string, string> = { trend: 'Trend', avg30: '30-day avg', avg7: '7-day avg', market: 'Market', low: 'Lowest', sold_median: 'Sold median' };
@@ -83,8 +83,10 @@ export default function CardScreen() {
 
   const items = listings.data?.items ?? [];
   const trend = rawTrend(card);
-  const cheapest = items.length ? items.reduce((m, l) => ((l.converted?.total ?? l.converted?.price ?? Infinity) < (m.converted?.total ?? m.converted?.price ?? Infinity) ? l : m)) : null;
-  const best = items.filter((l) => l.deal).sort((a, b) => a.deal!.diffPct - b.deal!.diffPct)[0] ?? null;
+  // a current bid is not a price you can pay now: stats use fixed-price listings only
+  const buyable = items.filter((l) => l.listingType !== 'auction');
+  const cheapest = buyable.length ? buyable.reduce((m, l) => ((l.converted?.total ?? l.converted?.price ?? Infinity) < (m.converted?.total ?? m.converted?.price ?? Infinity) ? l : m)) : null;
+  const best = buyable.filter((l) => l.deal).sort((a, b) => a.deal!.diffPct - b.deal!.diffPct)[0] ?? null;
   const number = card.set.officialCount ? `${card.number}/${card.set.officialCount}` : card.number;
 
   const groups = new Map<string, ReferencePrice[]>();
@@ -105,10 +107,10 @@ export default function CardScreen() {
 
       {/* Hero: blurred art behind the card */}
       <View style={[styles.hero, { paddingTop: insets.top + 56, backgroundColor: c.chrome }]}>
-        {card.imageUrl && <Image source={card.imageUrl.replace('/high.webp', '/low.webp')} style={[StyleSheet.absoluteFill, { opacity: 0.55 }]} contentFit="cover" blurRadius={40} />}
+        <CardImage sources={[lowRes(card.imageUrl)]} style={[StyleSheet.absoluteFill, { opacity: 0.55 }]} blurRadius={40} transition={0} />
         <View style={[StyleSheet.absoluteFill, { backgroundColor: c.chrome, opacity: 0.55 }]} />
         <View style={[styles.heroCard, shadow(c, 2)]}>
-          <Image source={card.imageUrl} style={styles.heroImage} contentFit="contain" transition={250} />
+          <CardImage sources={[highRes(card.imageUrl), lowRes(card.imageUrl)]} placeholder={lowRes(card.imageUrl)} style={styles.heroImage} contentFit="contain" transition={250} label={card.name} />
         </View>
       </View>
 

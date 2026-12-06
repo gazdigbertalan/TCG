@@ -115,12 +115,14 @@ export function buildMessage(kind: 'hot_deal' | WatchRule, v: ListingView, curre
   const market = v.deal ? money(v.deal.reference.value, v.deal.reference.currency) : null;
   const pct = v.deal ? `${v.deal.diffPct}%` : '';
   const where = MARKET_NAME[v.marketplace] ?? v.marketplace;
+  // a median of current asking prices is not a market (sold) price: say so
+  const asks = v.deal?.reference.priceType === 'ask_median';
   const title = kind === 'hot_deal'
     ? `🔥 ${pct} ${gradeText(v)} ${cardText(v)}`
     : kind === 'target_price'
       ? `🎯 Target hit: ${gradeText(v)} ${cardText(v)}`
-      : `📉 Under market: ${gradeText(v)} ${cardText(v)} ${pct}`;
-  const body = [`${total} incl. shipping`, market && `market ${market}`, where].filter(Boolean).join(' · ');
+      : `📉 ${asks ? 'Below asks' : 'Under market'}: ${gradeText(v)} ${cardText(v)} ${pct}`;
+  const body = [`${total} incl. shipping`, market && `${asks ? 'median ask' : 'market'} ${market}`, where].filter(Boolean).join(' · ');
   return {
     title,
     body,

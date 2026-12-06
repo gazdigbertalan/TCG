@@ -91,7 +91,8 @@ describe('evaluateCard', () => {
     expect(again).toMatchObject({ alerts: 0, hotDeals: 0 });
 
     const notes = await db.execute<{ user_id: string; kind: string; title: string; body: string }>(sql`
-      select user_id, kind, title, body from notification where card_id = ${cardId} order by kind`);
+      select user_id, kind, title, body from notification
+      where card_id = ${cardId} and user_id in (${pro}, ${free}) order by kind`); // other premium users in the dev db get one too
     expect(notes.rows).toHaveLength(2);
     const proNote = notes.rows.find((n) => n.user_id === pro)!;
     expect(proNote.kind).toBe('hot_deal');

@@ -144,4 +144,31 @@ describe('refreshCardListings + getCardListings', () => {
     const items = await getCardListings(db, cardId, { graders: ['PSA'], minGrade: 7, maxGrade: 7 });
     expect(items.map((l) => l.externalId)).toEqual(['svc-test-multi']);
   });
+
+  it('rates an auction only when it ends soon, never ranks it first, and can leave auctions out', async () => {
+    const h = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
+    const auctions: ListingSource = {
+      id: 'svc-test',
+      async search() {
+        return [
+          raw('auc-late', 'Testazard 4/102 Base Set Holo', '4000', { price: 5, listingType: 'auction', endsAt: h(72) }),
+          raw('auc-soon', 'Testazard 4/102 Base Set Holo', '4000', { price: 8, listingType: 'auction', endsAt: h(1) }),
+          raw('bin', 'Testazard 4/102 Base Set Holo', '4000', { price: 30 }),
+        ];
+      },
+    };
+    await refreshCardListings(db, { ...cfg, source: auctions }, cardId, { force: true });
+    const rates = { EUR: 1, USD: 1.25, HUF: 400 };
+    const items = await getCardListings(db, cardId, { grading: 'raw', displayCurrency: 'EUR', rates, sort: 'deal' });
+    const byId = (id: string) => items.find((l) => l.externalId === `svc-test-${id}`)!;
+    // 3 days left: the bid of 5 + 10 USD says nothing yet
+    expect(byId('auc-late').deal).toBeNull();
+    // 1 hour left: 8 + 10 USD = 14.4 EUR vs 50 EUR trend
+    expect(byId('auc-soon').deal).toMatchObject({ label: 'underpriced', diffPct: -71 });
+    // 30 + 10 USD = 32 EUR (−36%) leads although the ending auction is further under market
+    expect(items[0]!.externalId).toBe('svc-test-bin');
+    const buyNow = await getCardListings(db, cardId, { grading: 'raw', buyNow: true });
+    expect(buyNow.some((l) => l.listingType === 'auction')).toBe(false);
+    expect(buyNow.length).toBeGreaterThan(0);
+  });
 });

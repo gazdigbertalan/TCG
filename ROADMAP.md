@@ -10,11 +10,20 @@ Launch: Android first, Hungarian collector community, English UI.
   gunmetal native UI, demo listings for every card
 - Week 4: watchlist, alerts, Expo push, hot deals sent to Pro/Dealer users even for cards they don't watch
 
-## Next: polish (parked)
+## Polish ✅
 
-- [ ] Auctions: "Current bid · Xd left" badge instead of a deal label, never at the top of "Best deal", "Buy It Now only" filter
-- [ ] "Below asks" label when the reference is the median of asking prices (not sold prices); keep "Under market" for real market data
-- [ ] Placeholder card image (gunmetal card back), disk image cache, low/high image fallback
+- [x] Auctions: "Current bid · Xd left" badge; a deal rating only in the last 3 hours (shown as "Bid −X%"), never at the
+      top of "Best deal", not in the median of asks or the card's "Lowest now" / "Best deal" stats; "Buy now" filter
+- [x] "Below asks" label when the reference is the median of asking prices; "Under market" only for real market data
+- [x] Card back placeholder for missing art, memory + disk image cache, high → low image fallback
+
+## Languages (before the beta)
+
+- [ ] English is the default and the fallback; the UI follows the phone's language (expo-localization)
+- [ ] European languages: Hungarian, German, French, Italian, Spanish, Dutch, Polish, Portuguese, Czech, Slovak,
+      Romanian, Swedish, Danish, Finnish, Greek, Croatian, Bulgarian…; prices and dates in the phone's locale format
+- [ ] Push notifications in the user's language (stored with the push token)
+- [ ] Native speakers check the Hungarian (and later the other) translations
 
 ## Card scanner + collection
 
@@ -66,6 +75,20 @@ and GDPR-risky, so we never collect them. Instead the user shares a post to the 
 
 - [ ] Seller bundles: "this seller has 3 cards from your watchlist — one shipping fee (and one €10 clearance fee), save X"
 - [ ] Risk flags on listings: new seller account, few ratings, price too good, graded slab shipped from CN, stock photo
+
+## Dealer plan (needs a clear extra to be worth €19)
+
+- [ ] Profit finder: a feed of listings whose landed price is well under what the card sells for on Cardmarket,
+      after selling fees and shipping → "buy for €58 delivered, sells for ~€75, you keep ~€12"
+- [ ] Custom radar rules: saved searches with own thresholds ("any PSA 10 from the SV era under €60", "−25% or more on
+      cards over €100"), pushed like hot deals
+- [ ] Faster checks for watched cards (every 5 min instead of 30)
+- [ ] Inventory: collection/stock export to CSV (bookkeeping, insurance), bulk import
+- [ ] More watches, more alerts per hour
+
+## Android widget
+
+- [ ] Home-screen widget: collection value and today's best deal (after the collection is built)
 
 ## Live eBay
 

@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -10,6 +9,7 @@ import { ApiError, useCard, useDeleteWatch, useSaveWatch, useWatches } from '../
 import { formatMoney } from '../../lib/format';
 import { usePrefs } from '../../lib/prefs';
 import { radius, space, type as t, useColors } from '../../lib/theme';
+import { CardImage, highRes, lowRes } from '../../components/CardImage';
 
 type Kind = 'all' | 'raw' | 'PSA' | 'BGS' | 'CGC' | 'SGC';
 
@@ -76,7 +76,7 @@ export default function WatchEditor() {
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]} keyboardShouldPersistTaps="handled">
         {d && (
           <View style={[styles.cardRow, { backgroundColor: c.card, borderColor: c.border }]}>
-            <Image source={d.imageUrl?.replace('/high.webp', '/low.webp')} style={styles.thumb} contentFit="cover" />
+            <CardImage sources={[lowRes(d.imageUrl), highRes(d.imageUrl)]} style={styles.thumb} />
             <View style={{ flex: 1 }}>
               <Text style={[t.headline, { color: c.text }]}>{d.name}</Text>
               <Text style={[t.callout, { color: c.muted }]}>{d.set.name} · #{d.set.officialCount ? `${d.number}/${d.set.officialCount}` : d.number}</Text>

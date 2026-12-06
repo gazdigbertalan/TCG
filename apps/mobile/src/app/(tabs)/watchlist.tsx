@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -10,6 +9,7 @@ import { useWatches } from '../../lib/api';
 import { formatMoney, gradeLabel } from '../../lib/format';
 import { radius, space, type as t, useColors } from '../../lib/theme';
 import type { Watch } from '../../lib/types';
+import { CardImage, highRes, lowRes } from '../../components/CardImage';
 
 function filterLabel(w: Watch): string {
   const q = w.query;
@@ -28,9 +28,7 @@ function WatchRow({ w }: { w: Watch }) {
       onPress={() => router.push({ pathname: '/card/[id]', params: { id: w.cardId } })}
       style={[styles.row, { backgroundColor: c.card, borderColor: hit ? c.good : c.border }]}
     >
-      <View style={[styles.thumb, { backgroundColor: c.fill }]}>
-        {w.card.imageUrl && <Image source={w.card.imageUrl.replace('/high.webp', '/low.webp')} style={StyleSheet.absoluteFill} contentFit="cover" />}
-      </View>
+      <CardImage sources={[lowRes(w.card.imageUrl), highRes(w.card.imageUrl)]} style={[styles.thumb, { backgroundColor: c.fill }]} />
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={[t.headline, { color: c.text }]} numberOfLines={1}>{w.card.name}</Text>
         <Text style={[t.caption, { color: c.muted }]} numberOfLines={1}>{w.card.setName} · {number}</Text>

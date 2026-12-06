@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatMoney } from '../lib/format';
@@ -7,6 +6,7 @@ import { radius, space, type as t, useColors } from '../lib/theme';
 import type { Listing } from '../lib/types';
 import { DealBadge } from './DealBadge';
 import { PressableScale } from './ui/PressableScale';
+import { CardImage, lowRes } from './CardImage';
 
 const MARKET: Record<string, { label: string; flag: string }> = {
   ebay_us: { label: 'eBay US', flag: '🇺🇸' }, ebay_gb: { label: 'eBay UK', flag: '🇬🇧' }, ebay_de: { label: 'eBay DE', flag: '🇩🇪' },
@@ -50,7 +50,11 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
   const price = conv ? formatMoney(conv.total ?? conv.price, conv.currency) : formatMoney(listing.total ?? listing.price, listing.currency);
   const landed = listing.landed && listing.landed.regime !== 'unknown' ? listing.landed : null;
   const market = MARKET[listing.marketplace] ?? { label: listing.marketplace, flag: '' };
-  const kind = listing.listingType === 'auction' ? `Auction · ${timeLeft(listing.endsAt) ?? ''}` : listing.listingType === 'best_offer' ? 'Best offer' : null;
+  const auction = listing.listingType === 'auction';
+  const left = timeLeft(listing.endsAt);
+  const kind = auction ? null : listing.listingType === 'best_offer' ? 'Best offer' : null;
+  const ref = listing.deal?.reference;
+  const asks = ref?.priceType === 'ask_median';
   const card = listing.card;
   const cardLine = `${card.name} · ${card.setName} ${card.setOfficialCount ? `${card.number}/${card.setOfficialCount}` : card.number}`;
 
@@ -61,13 +65,20 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
       accessibilityRole="link"
       accessibilityLabel={`${listing.title}, ${price}`}
     >
-      <View style={[styles.thumb, { backgroundColor: c.fill }]}>
-        {listing.imageUrl && <Image source={listing.imageUrl} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} recyclingKey={listing.id} />}
-      </View>
+      {/* seller's photo, else the catalog art, else a card back */}
+      <CardImage sources={[listing.imageUrl, lowRes(card.imageUrl)]} style={[styles.thumb, { backgroundColor: c.fill }]} transition={150} recyclingKey={listing.id} />
       <View style={styles.info}>
         <View style={styles.badges}>
           <GradeBadge listing={listing} />
-          {listing.deal && <DealBadge deal={listing.deal} />}
+          {auction && (
+            // a current bid is not a price: no "under market" until the last hours, and then labelled as a bid
+            <View style={[styles.badge, { borderColor: c.accent, backgroundColor: c.accentSoft }]}>
+              <Text style={[styles.badgeText, { color: c.accent }]}>
+                <Ionicons name="hammer-outline" size={11} color={c.accent} /> Current bid{left ? ` · ${left}` : ''}
+              </Text>
+            </View>
+          )}
+          {listing.deal && <DealBadge deal={listing.deal} bid={auction} />}
         </View>
         {showCard && <Text style={[styles.card, { color: c.text }]} numberOfLines={1}>{cardLine}</Text>}
         <Text style={[t.callout, { color: showCard ? c.muted : c.text }]} numberOfLines={2}>{listing.title}</Text>
@@ -76,12 +87,12 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
           <View style={{ flex: 1 }}>
             <Text style={[t.price, { color: c.text }]}>{price}</Text>
             <Text style={[t.caption, { color: c.muted }]} numberOfLines={1}>
-              {shipKnown ? 'incl. shipping' : '+ shipping'}{listing.currency !== conv?.currency ? ` · ${formatMoney(listing.price, listing.currency)}` : ''}
+              {auction ? (shipKnown ? 'bid incl. shipping' : 'bid + shipping') : shipKnown ? 'incl. shipping' : '+ shipping'}{listing.currency !== conv?.currency ? ` · ${formatMoney(listing.price, listing.currency)}` : ''}
             </Text>
           </View>
           <View style={styles.right}>
             <Text style={[t.caption, { color: c.muted }]}>{market.flag} {market.label}</Text>
-            {kind && <Text style={[t.caption, { color: listing.listingType === 'auction' ? c.accent : c.muted, fontWeight: '700' }]}>{kind}</Text>}
+            {kind && <Text style={[t.caption, { color: c.muted, fontWeight: '700' }]}>{kind}</Text>}
           </View>
         </View>
 
@@ -93,10 +104,11 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
                 <Text style={{ color: c.muted }}>  {deliveredNote(listing)}</Text>
               </Text>
             )}
-            {listing.deal && (
+            {ref && (
               <Text style={[t.caption, { color: c.muted }]} numberOfLines={1}>
-                Market {formatMoney(listing.deal.reference.displayValue, listing.deal.reference.displayCurrency)} · {REF_SOURCE[listing.deal.reference.source] ?? listing.deal.reference.source}
-                {listing.deal.reference.sampleSize ? ` (${listing.deal.reference.sampleSize})` : ''}
+                {asks
+                  ? `Median ask ${formatMoney(ref.displayValue, ref.displayCurrency)} · ${ref.sampleSize ?? ''} listings`
+                  : `Market ${formatMoney(ref.displayValue, ref.displayCurrency)} · ${REF_SOURCE[ref.source] ?? ref.source}`}
               </Text>
             )}
           </View>
