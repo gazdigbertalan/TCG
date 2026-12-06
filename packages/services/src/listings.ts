@@ -106,56 +106,80 @@ function withoutSeller(raw: unknown): object {
   return rest;
 }
 
+function listingValues(p: ProcessedListing) {
+  const r = p.raw;
+  const values = {
+    marketplaceId: r.marketplaceId,
+    externalId: r.externalId,
+    cardId: p.cardId,
+    matchConfidence: p.matchConfidence,
+    title: r.title,
+    url: r.url,
+    imageUrl: r.imageUrl,
+    seller: sellerKey(r.seller),
+    sellerFeedbackPct: r.sellerFeedbackPct,
+    itemCountry: r.itemCountry,
+    conditionRaw: r.condition,
+    grader: p.grader,
+    grade: p.grade != null ? String(p.grade) : null,
+    certNo: p.certNo,
+    gradeKey: p.gradeKey,
+    gradeConfidence: p.gradeConfidence,
+    language: p.language,
+    exclusion: p.exclusion,
+    demo: !!r.demo,
+    price: r.price.toFixed(2),
+    shipping: r.shipping != null ? r.shipping.toFixed(2) : null,
+    currency: r.currency,
+    listingType: r.listingType,
+    endsAt: r.endsAt ? new Date(r.endsAt) : null,
+    rawPayload: withoutSeller(r.raw),
+  };
+  return values;
+}
+
+/**
+ * Upsert listings in a few batched statements: one result page can hold 200 listings, and one
+ * round trip per row made a card page wait minutes on a remote database.
+ */
 export async function saveListings(db: Db, items: ProcessedListing[]) {
+  // one row per listing: ON CONFLICT cannot touch the same row twice in one statement
+  const unique = new Map<string, ReturnType<typeof listingValues>>();
   for (const p of items) {
-    const r = p.raw;
-    const values = {
-      marketplaceId: r.marketplaceId,
-      externalId: r.externalId,
-      cardId: p.cardId,
-      matchConfidence: p.matchConfidence,
-      title: r.title,
-      url: r.url,
-      imageUrl: r.imageUrl,
-      seller: sellerKey(r.seller),
-      sellerFeedbackPct: r.sellerFeedbackPct,
-      itemCountry: r.itemCountry,
-      conditionRaw: r.condition,
-      grader: p.grader,
-      grade: p.grade != null ? String(p.grade) : null,
-      certNo: p.certNo,
-      gradeKey: p.gradeKey,
-      gradeConfidence: p.gradeConfidence,
-      language: p.language,
-      exclusion: p.exclusion,
-      demo: !!r.demo,
-      price: r.price.toFixed(2),
-      shipping: r.shipping != null ? r.shipping.toFixed(2) : null,
-      currency: r.currency,
-      listingType: r.listingType,
-      endsAt: r.endsAt ? new Date(r.endsAt) : null,
-      rawPayload: withoutSeller(r.raw),
-    };
-    const [row] = await db.insert(listing).values(values).onConflictDoUpdate({
+    const v = listingValues(p);
+    unique.set(`${v.marketplaceId}|${v.externalId}`, v);
+  }
+  const rows = [...unique.values()];
+  const col = (k: keyof typeof listing._.columns) => sql.raw(`excluded.${listing[k].name}`);
+  const set = Object.fromEntries(
+    (Object.keys(rows[0] ?? {}) as (keyof typeof listing._.columns)[])
+      .filter((k) => k !== 'marketplaceId' && k !== 'externalId')
+      .map((k) => [k, col(k)]),
+  );
+  for (let i = 0; i < rows.length; i += 100) {
+    const chunk = rows.slice(i, i + 100);
+    const saved = await db.insert(listing).values(chunk).onConflictDoUpdate({
       target: [listing.marketplaceId, listing.externalId],
       set: {
-        ...values,
+        ...set,
         // keep an existing confident match if this pass was less sure (e.g. other search query)
         cardId: sql`case when excluded.card_id is null and ${listing.matchConfidence} >= ${MATCH_THRESHOLD} then ${listing.cardId} else excluded.card_id end`,
         matchConfidence: sql`case when excluded.card_id is null and ${listing.matchConfidence} >= ${MATCH_THRESHOLD} then ${listing.matchConfidence} else excluded.match_confidence end`,
         lastSeenAt: sql`now()`,
         endedAt: null,
       },
-    }).returning({ id: listing.id });
+    }).returning({ id: listing.id, price: listing.price, shipping: listing.shipping, currency: listing.currency });
+    if (!saved.length) continue;
 
     // price history: first sighting and every price/shipping change
+    const vals = sql.join(saved.map((r) => sql`(${r.id}::uuid, ${r.price}::numeric, ${r.shipping}::numeric, ${r.currency}::char(3))`), sql`, `);
     await db.execute(sql`
       insert into ${listingPriceSnapshot} (listing_id, observed_at, price, shipping, currency)
-      select ${row!.id}, now(), ${values.price}, ${values.shipping}, ${values.currency}
+      select v.id, now(), v.price, v.shipping, v.currency from (values ${vals}) as v(id, price, shipping, currency)
       where not exists (
         select 1 from (
-          select price, shipping from ${listingPriceSnapshot} where listing_id = ${row!.id} order by observed_at desc limit 1
-        ) last where last.price = ${values.price}::numeric and last.shipping is not distinct from ${values.shipping}::numeric
+          select s.price, s.shipping from ${listingPriceSnapshot} s where s.listing_id = v.id order by s.observed_at desc limit 1
+        ) last where last.price = v.price and last.shipping is not distinct from v.shipping
       )`);
   }
 }
