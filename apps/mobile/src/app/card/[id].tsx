@@ -10,7 +10,7 @@ import { PriceHistory } from '../../components/PriceHistory';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Row, Section } from '../../components/ui/Section';
 import { ListingSkeleton, Skeleton } from '../../components/ui/Skeleton';
-import { useCard, useCardListings, useForceRefreshCard, useWatches } from '../../lib/api';
+import { useCard, useCardListings, useCollection, useForceRefreshCard, useWatches } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { radius, shadow, space, type as tx, useColors } from '../../lib/theme';
 import type { CardDetail, ReferencePrice } from '../../lib/types';
@@ -34,7 +34,7 @@ function rawTrend(card: CardDetail): ReferencePrice | null {
 }
 
 export default function CardScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, scanned } = useLocalSearchParams<{ id: string; scanned?: string }>();
   const c = useColors();
   const t = useT();
   const typeLabel = (k: string) => (k in PRICE_TYPES ? t(`card.priceType.${k}` as TKey) : k);
@@ -46,6 +46,7 @@ export default function CardScreen() {
   const listings = useCardListings(id, filter);
   const router = useRouter();
   const watched = (useWatches(id).data?.items.length ?? 0) > 0;
+  const owned = (useCollection().data?.items ?? []).filter((i) => i.cardId === id).reduce((n, i) => n + i.quantity, 0);
   const forceRefresh = useForceRefreshCard(id, filter);
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = () => { setRefreshing(true); forceRefresh().catch(() => {}).finally(() => setRefreshing(false)); };
@@ -130,6 +131,23 @@ export default function CardScreen() {
           </Text>
         </View>
 
+        {/* Collection: after a scan this is the main action */}
+        <Pressable
+          onPress={() => router.push({ pathname: '/collect/[cardId]', params: { cardId: id } })}
+          style={({ pressed }) => [styles.collect, scanned
+            ? { backgroundColor: c.brass, borderColor: c.brass }
+            : { backgroundColor: c.card, borderColor: c.outline }, { opacity: pressed ? 0.8 : 1 }]}
+        >
+          <Ionicons name={owned ? 'albums' : 'add-circle-outline'} size={18} color={scanned ? c.onBrass : c.accent} />
+          <Text style={[styles.collectText, { color: scanned ? c.onBrass : c.text }]}>{t('collection.add')}</Text>
+          {owned > 0 && (
+            <View accessibilityLabel={t('collection.inCollection', { count: owned })}
+              style={[styles.ownedBadge, { backgroundColor: scanned ? c.onBrass : c.accentSoft }]}>
+              <Text style={{ color: scanned ? c.brass : c.accent, fontWeight: '800', fontSize: 12 }}>×{owned}</Text>
+            </View>
+          )}
+        </Pressable>
+
         {/* Key numbers */}
         <View style={styles.stats}>
           <Stat label={t('card.rawMarket')} value={trend ? refMoney(trend) : '—'} hint={t(trend ? 'card.cardmarketTrend' : 'card.noData')} />
@@ -204,6 +222,9 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
 }
 
 const styles = StyleSheet.create({
+  collect: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, height: 46, borderRadius: radius.lg, borderWidth: 1 },
+  collectText: { fontSize: 15, fontWeight: '800' },
+  ownedBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.pill },
   flex: { flex: 1 },
   heart: { width: 38, height: 38, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
   hero: { alignItems: 'center', paddingBottom: space.xl, overflow: 'hidden', borderBottomLeftRadius: radius.xl, borderBottomRightRadius: radius.xl, marginBottom: space.lg },

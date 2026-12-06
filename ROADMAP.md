@@ -37,19 +37,22 @@ Launch: Android first, Hungarian collector community, English UI.
 
 Scan a card → current price, live sellers, estimated sale price, price trend; save it to "My collection".
 
-- [ ] Camera scan with on-device OCR (Google ML Kit, free, no server): card name + collector number (`025/165`)
-- [ ] Match against the catalog (reuse the eBay title matcher); if unsure, offer the top 2–3 candidates to pick
+- [x] Camera scan with on-device OCR (Google ML Kit via expo-text-extractor, free, no server): card name, collector number
+      (`025/165`, `TG23/TG30`), set size and printed set code; photos never leave the phone; typing as a fallback
+- [x] Match against the catalog (number + name similarity + set size + set code); opens the card when sure, else 2–3 candidates
 - [ ] Graded slabs: read the PSA cert number from the label → PSA public cert API (card + grade); check licence terms
-- [ ] Condition picked by the user (NM / LP / Played), never guessed from the photo
-- [ ] Result screen:
+- [x] Condition picked by the user (NM / LP / Played), never guessed from the photo
+- [x] Result screen:
   - current price (Cardmarket / TCGplayer raw, median of asks for graded)
   - live EU eBay listings with landed cost
+  - ✅ card page after a scan: prices, live listings, history; "Add to collection" shows value and what an eBay sale leaves
   - estimated sale price, clearly marked as an estimate: Cardmarket trend + lowest asks, minus eBay fees (~13%) and shipping → "you'd keep about X"
   - (sold prices need eBay Marketplace Insights, restricted access)
   - price trend from the 1/7/30-day averages now; full chart with week 5
-- [ ] "My collection": total value and its change ("+4 300 Ft this week")
-- [ ] Plans: Free up to ~50 cards; Pro unlimited + value alerts ("your Charizard is up 20%")
-- [ ] New dev build/APK (camera + OCR are native modules)
+- [x] "My collection" tab: total value and its change ("+4 300 Ft this week"), raw by condition, slabs by grade, paid price, edit/remove
+- [x] Plans: Free up to 50 cards, Pro unlimited
+- [ ] Value alerts for Pro ("your Charizard is up 20%")
+- [ ] New dev build/APK (camera + OCR are native modules): `eas build --profile development --platform android`
 - [ ] Later: image-based recognition (match the photo against TCGdex images) for glare, old cards, promos, Japanese cards
 - [ ] "Worth grading?" calculator: raw value vs. PSA 9 / 10 value minus the full EU cost of grading
       (fee, shipping out and back, customs + VAT on return) → "+45 000 Ft at PSA 10, −3 000 Ft at PSA 9"

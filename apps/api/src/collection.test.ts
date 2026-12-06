@@ -34,7 +34,7 @@ beforeAll(async () => {
     { gameId: 'pokemon', setId: b!.id, catalogKey: 'col-test:b-63', name: 'Quillmora', nameNormalized: 'quillmora', number: '063', numberNormalized: '63' },
     { gameId: 'pokemon', setId: b!.id, catalogKey: 'col-test:b-12', name: 'Zorbachu', nameNormalized: 'zorbachu', number: '012', numberNormalized: '12' },
   ]).returning();
-  [ids.ex, ids.quill, ids.plain] = cards.map((c) => c.id);
+  ids.ex = cards[0]!.id; ids.quill = cards[1]!.id; ids.plain = cards[2]!.id;
   const ref = (cardId: string, gradeKey: string, source: string, priceType: string, value: string, asOfDate: string) =>
     ({ cardId, variant: 'normal', gradeKey, source, priceType, value, currency: 'EUR', asOfDate });
   await db.insert(referencePrice).values([

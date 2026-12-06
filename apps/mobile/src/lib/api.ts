@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppAuth } from './auth';
 import { API_URL } from './config';
 import { usePrefs } from './prefs';
-import type { AlertsResponse, CardDetail, CardHistory, CardSummary, HotDealsResponse, ListingFilter, ListingsResponse, Me, WatchesResponse, WatchInput } from './types';
+import type { AlertsResponse, CardDetail, CardHistory, CollectionInput, CollectionResponse, ScanMatch, CardSummary, HotDealsResponse, ListingFilter, ListingsResponse, Me, WatchesResponse, WatchInput } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -171,5 +171,43 @@ export function useHotDeals() {
     queryKey: ['hot-deals', currency],
     queryFn: () => api<HotDealsResponse>('/v1/hot-deals'),
     refetchInterval: 60_000,
+  });
+}
+
+// ───────────────────────── scanner + collection ─────────────────────────
+
+/** Match OCR lines (or typed text) to catalog cards. */
+export function useScanMatch() {
+  const api = useApi();
+  return (lines: string[], limit = 3) => api<ScanMatch>('/v1/scan/match', { method: 'POST', body: JSON.stringify({ lines, limit }) });
+}
+
+export function useCollection() {
+  const api = useApi();
+  const { currency } = usePrefs();
+  return useQuery({
+    queryKey: ['collection', currency],
+    queryFn: () => api<CollectionResponse>(`/v1/collection?currency=${currency}`),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useSaveCollectionItem() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, cardId, input }: { id?: string; cardId: string; input: CollectionInput }) => id
+      ? api(`/v1/collection/${id}`, { method: 'PATCH', body: JSON.stringify(input) })
+      : api(`/v1/collection`, { method: 'POST', body: JSON.stringify({ cardId, ...input }) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['collection'] }),
+  });
+}
+
+export function useDeleteCollectionItem() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api(`/v1/collection/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['collection'] }),
   });
 }

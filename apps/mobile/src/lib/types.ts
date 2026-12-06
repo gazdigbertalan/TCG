@@ -168,3 +168,46 @@ export interface CardHistory {
   averages: { trend: number | null; avg7: number | null; avg30: number | null } | null;
   demo: boolean;
 }
+
+export type CardCondition = 'nm' | 'lp' | 'played';
+
+export interface CollectionItem {
+  id: string;
+  cardId: string;
+  card: { name: string; number: string; setName: string; setOfficialCount: number | null; imageUrl: string | null };
+  gradeKey: string;
+  condition: CardCondition | null;
+  quantity: number;
+  purchasePrice: number | null;
+  purchaseCurrency: string | null;
+  unitValue: number | null;
+  value: number | null;
+  valueWeekAgo: number | null;
+  valueSource: string | null;
+  sellKeep: number | null;
+  createdAt: string;
+}
+
+export interface CollectionResponse {
+  summary: {
+    currency: string; count: number; totalValue: number; weekChange: number | null; weekChangePct: number | null;
+    unpriced: number; invested: number | null; limit: number | null;
+  };
+  items: CollectionItem[];
+}
+
+export interface CollectionInput {
+  gradeKey?: string;
+  condition?: CardCondition | null;
+  quantity?: number;
+  purchasePrice?: number | null;
+  purchaseCurrency?: string | null;
+}
+
+export interface ScanCandidate extends CardSummary { score: number; numberMatch: boolean }
+
+export interface ScanMatch {
+  parsed: { number?: string; setTotal?: number; setCode?: string; names: string[] };
+  candidates: ScanCandidate[];
+  confident: boolean;
+}

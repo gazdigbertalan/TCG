@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { CardTile } from '../../components/CardTile';
@@ -22,6 +23,7 @@ const PAD = space.lg;
 
 export default function SearchScreen() {
   const c = useColors();
+  const router = useRouter();
   const t = useT();
   const [mode, setMode] = useState<Mode>('cards');
   const [q, setQ] = useState('');
@@ -81,7 +83,12 @@ export default function SearchScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
-      <LargeHeader title={t('tabs.search')}>
+      <LargeHeader title={t('tabs.search')} right={
+        <Pressable onPress={() => router.push('/scan')} hitSlop={8} accessibilityLabel={t('scan.title')}
+          style={({ pressed }) => [styles.scanBtn, { backgroundColor: c.chromeFill, borderColor: c.chromeBorder, opacity: pressed ? 0.7 : 1 }]}>
+          <Ionicons name="scan" size={20} color={c.brass} />
+        </Pressable>
+      }>
         <SearchBar
           value={q}
           onChangeText={setQ}
@@ -145,6 +152,7 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
+  scanBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   root: { flex: 1 },
   list: { paddingHorizontal: PAD, paddingBottom: space.xxl, gap: space.lg },
   gridRow: { gap: space.md, flexDirection: 'row' },

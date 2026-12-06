@@ -32,9 +32,9 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
    * Open to everyone: scanning is how new users meet the app.
    */
   app.post('/scan/match', async (req) => {
-    const b = z.object({ lines: z.array(z.string().max(300)).min(1).max(120) }).parse(req.body);
+    const b = z.object({ lines: z.array(z.string().max(300)).min(1).max(120), limit: z.number().int().min(1).max(10).default(3) }).parse(req.body);
     const parsed = parseScanText(b.lines);
-    return { parsed, ...(await matchScan(db, parsed)) };
+    return { parsed, ...(await matchScan(db, parsed, b.limit)) };
   });
 
   app.get('/collection', { preHandler: auth }, async (req) => {
