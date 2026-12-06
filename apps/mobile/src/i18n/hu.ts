@@ -127,6 +127,8 @@ export const hu: Translation = {
     remove: 'Figyelés leállítása',
   },
   scan: {
+    tapToScan: "Tedd a kártyát a keretbe, majd nyomd meg a gombot",
+    shutter: "Kártya beolvasása",
     fromGallery: "Képből",
     title: 'Lap szkennelése',
     hint: 'Tartsd a lapot laposan a keretben',

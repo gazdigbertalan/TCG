@@ -63,6 +63,8 @@ export const fi: Translation = {
     save: 'Tallenna muutokset', create: 'Seuraa korttia', remove: 'Lopeta seuranta',
   },
   scan: {
+    tapToScan: "Aseta kortti kehykseen ja napauta painiketta",
+    shutter: "Skannaa kortti",
     fromGallery: "Kuvasta",
     title: 'Skannaa kortti',
     hint: 'Pidä kortti suorana kehyksen sisällä',

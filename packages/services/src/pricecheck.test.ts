@@ -84,6 +84,19 @@ describe('checkPrice', () => {
     expect(r.items[0]).toMatchObject({ card: { id: ids.volt }, verdict: { label: 'overpriced', diffPct: 50 } });
   });
 
+  it('reads a screenshot: app lines first, the card photo\'s name and number on separate lines', async () => {
+    const junk = Array.from({ length: 20 }, (_, i) => `Kovacs Peter ${i} perce · Csoport tag`);
+    const r = await checkPrice(db, cfg, { text: [...junk, 'Elado, 12 000 Ft', 'Voltorbix', 'HP 70', '025/165'].join('\n') }, opts);
+    expect(r.items[0]?.card.id).toBe(ids.volt);
+    expect(r.items[0]?.asked).toMatchObject({ value: 12000, currency: 'HUF' });
+  });
+
+  it('finds a card named far down a screenshot', async () => {
+    const junk = Array.from({ length: 20 }, (_, i) => `Like Comment Share ${i}`);
+    const r = await checkPrice(db, cfg, { text: [...junk, 'Quizzard ex elado 20e'].join('\n') }, opts);
+    expect(r.items[0]?.card.name).toBe('Quizzard ex');
+  });
+
   it('notices a Japanese post', async () => {
     expect((await checkPrice(db, cfg, { text: 'Quizzard ex 199/165 Japanese 10000 Ft' }, opts)).language).toBe('ja');
   });

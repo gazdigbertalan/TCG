@@ -63,6 +63,8 @@ export const pt: Translation = {
     save: 'Guardar alterações', create: 'Seguir esta carta', remove: 'Deixar de seguir',
   },
   scan: {
+    tapToScan: "Coloque a carta na moldura e toque no botão",
+    shutter: "Digitalizar a carta",
     fromGallery: "De uma imagem",
     title: 'Digitalizar carta',
     hint: 'Mantém a carta plana dentro da moldura',

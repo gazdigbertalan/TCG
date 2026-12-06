@@ -63,6 +63,8 @@ export const sl: Translation = {
     save: 'Shrani spremembe', create: 'Spremljaj karto', remove: 'Prenehaj spremljati',
   },
   scan: {
+    tapToScan: "Postavi karto v okvir in tapni gumb",
+    shutter: "Skeniraj karto",
     fromGallery: "Iz slike",
     title: 'Skeniraj karto',
     hint: 'Drži karto ravno znotraj okvirja',

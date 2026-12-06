@@ -63,6 +63,8 @@ export const et: Translation = {
     save: 'Salvesta muudatused', create: 'Jälgi kaarti', remove: 'Lõpeta jälgimine',
   },
   scan: {
+    tapToScan: "Pane kaart raami sisse ja puuduta nuppu",
+    shutter: "Skanni kaart",
     fromGallery: "Pildilt",
     title: 'Skanni kaart',
     hint: 'Hoia kaarti raami sees otse',

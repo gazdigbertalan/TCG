@@ -127,6 +127,8 @@ export const it: Translation = {
     remove: 'Smetti di seguire',
   },
   scan: {
+    tapToScan: "Metti la carta nella cornice, poi tocca il pulsante",
+    shutter: "Scansiona la carta",
     fromGallery: "Da un’immagine",
     title: 'Scansiona una carta',
     hint: 'Tieni la carta piatta dentro la cornice',

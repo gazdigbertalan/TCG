@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardImage, lowRes } from '../components/CardImage';
@@ -10,8 +10,6 @@ import { formatMoney } from '../lib/format';
 import { canReadPictures, canScan, cameraModule, ocrModule, pickAndReadPicture } from '../lib/scanner';
 import { radius, space, type as tx, useColors } from '../lib/theme';
 import type { ScanCandidate, ScanMatch } from '../lib/types';
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Scan a card with the camera (on-device OCR → catalog match), or type what is printed on it. */
 export default function ScanScreen() {
@@ -62,37 +60,26 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
     }
   };
 
-  // photo → OCR → match, again and again until a confident match (or the user picks a candidate)
-  useEffect(() => {
-    if (!ready) return;
-    let alive = true;
-    (async () => {
-      let misses = 0;
-      while (alive && !done.current) {
-        try {
-          const pic = await ref.current?.takePictureAsync({ quality: 0.5, shutterSound: false });
-          if (!pic || !alive) break;
-          const lines = await ocrModule!.extractTextFromImage(pic.uri);
-          if (lines.join('').replace(/\s/g, '').length >= 4) {
-            setStatus('reading');
-            const m: ScanMatch = await match(lines);
-            if (!alive) break;
-            if (m.confident && m.candidates[0]) {
-              done.current = true;
-              onOpen(m.candidates[0]);
-              break;
-            }
-            if (m.candidates.length) { setCandidates(m.candidates); setStatus('unsure'); misses = 0; } else misses++;
-          } else misses++;
-          if (misses >= 4 && candidates.length === 0) setStatus('nothing');
-        } catch {
-          // a dropped frame or a network hiccup: try again
-        }
-        await sleep(500);
-      }
-    })();
-    return () => { alive = false; };
-  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  // one photo per tap (a loop that kept shooting every few seconds was distracting): photo → OCR → match
+  const busy = useRef(false);
+  const shoot = async () => {
+    if (!ready || busy.current || done.current) return;
+    busy.current = true;
+    setStatus('reading');
+    try {
+      const pic = await ref.current?.takePictureAsync({ quality: 0.7, shutterSound: false, skipProcessing: true });
+      if (!pic) { setStatus('looking'); return; }
+      const lines = await ocrModule!.extractTextFromImage(pic.uri);
+      if (lines.join('').replace(/\s/g, '').length < 4) { setStatus('nothing'); return; }
+      const m: ScanMatch = await match(lines);
+      if (m.confident && m.candidates[0]) { done.current = true; onOpen(m.candidates[0]); return; }
+      if (m.candidates.length) { setCandidates(m.candidates); setStatus('unsure'); } else setStatus('nothing');
+    } catch {
+      setStatus('nothing');
+    } finally {
+      busy.current = false;
+    }
+  };
 
   if (!permission) return <View style={[styles.flex, { backgroundColor: '#000' }]} />;
   if (!permission.granted) {
@@ -113,7 +100,7 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
     );
   }
 
-  const statusText = { looking: t('scan.hint'), reading: t('scan.reading'), unsure: t('scan.unsure'), nothing: t('scan.nothing') }[status];
+  const statusText = { looking: t('scan.tapToScan'), reading: t('scan.reading'), unsure: t('scan.unsure'), nothing: t('scan.nothing') }[status];
   return (
     <View style={[styles.flex, { backgroundColor: '#000' }]}>
       <CameraView ref={ref} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} autofocus="on" onCameraReady={() => setReady(true)} />
@@ -129,6 +116,12 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
           {status === 'reading' && <ActivityIndicator color={c.brass} size="small" />}
           <Text style={[tx.callout, { color: '#EEF1F3', fontWeight: '600', flex: 1 }]}>{statusText}</Text>
         </View>
+        <Pressable onPress={shoot} disabled={!ready || status === 'reading'} accessibilityRole="button" accessibilityLabel={t('scan.shutter')}
+          style={({ pressed }) => [styles.shutter, { borderColor: c.brass, opacity: !ready || status === 'reading' ? 0.5 : pressed ? 0.7 : 1 }]}>
+          <View style={[styles.shutterInner, { backgroundColor: c.brass }]}>
+            {status === 'reading' ? <ActivityIndicator color={c.onBrass} /> : <Ionicons name="scan" size={26} color={c.onBrass} />}
+          </View>
+        </Pressable>
         {candidates.length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
             {candidates.map((x) => <CandidateChip key={x.id} c={x} onPress={() => { done.current = true; onOpen(x); }} />)}
@@ -296,5 +289,7 @@ const styles = StyleSheet.create({
   resultRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm, borderRadius: radius.md, borderWidth: 1 },
   resultImg: { width: 44, height: 61, borderRadius: 4 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center' },
+  shutter: { alignSelf: 'center', width: 76, height: 76, borderRadius: 38, borderWidth: 3, padding: 4 },
+  shutterInner: { flex: 1, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
   links: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.xl },
 });

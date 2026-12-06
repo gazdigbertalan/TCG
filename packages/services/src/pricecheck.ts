@@ -3,13 +3,14 @@
  * which grade, what price, and how that price compares with the market. Nothing from the post is stored.
  */
 import {
-  convert, extractNumbers, normalizeName, parseGrading, parsePrices, rateDeal, roundMoney, titleForRules, titleLanguage,
+  convert, extractNumbers, normalizeName, parseGrading, parsePrices, parseScanText, rateDeal, roundMoney, titleForRules, titleLanguage,
   type DealLabel, type FxRates, type TextPrice,
 } from '@tcg/core';
 import { sql, type Db } from '@tcg/db';
 import type { ListingsConfig } from './config.js';
 import { getCardListings, refreshCardListings } from './listings.js';
 import { askMedians, loadReferences, pickReference } from './reference.js';
+import { matchScan, type ScanCandidate } from './scan.js';
 
 export interface PriceCheckCard {
   id: string;
@@ -61,6 +62,10 @@ const toCard = (r: Record<string, unknown>): PriceCheckCard => ({
   releaseDate: r.release_date ? String(r.release_date).slice(0, 10) : null,
   imageUrl: (r.image_url as string) ?? null,
 });
+const fromScan = (c: ScanCandidate): PriceCheckCard => ({
+  id: c.id, name: c.name, number: c.number, setName: c.set.name, setOfficialCount: c.set.officialCount,
+  releaseDate: c.set.releaseDate, imageUrl: c.imageUrl,
+});
 const CARD_COLS = sql`c.id, c.name, c.number, c.image_url, s.name as set_name, s.official_count, s.release_date`;
 
 /** The card a "name 199/165" mention means: the number decides, the name must appear around it. */
@@ -81,7 +86,7 @@ async function cardByNumber(db: Db, context: string, number: string, total: numb
 }
 
 /** Cards a line names without a number: every printing of the best-matching name, newest first. */
-async function cardsByName(db: Db, line: string): Promise<PriceCheckCard[]> {
+async function cardsByName(db: Db, line: string): Promise<{ cards: PriceCheckCard[]; ws: number }> {
   const r = await db.execute<{ name_normalized: string; ws: number }>(sql`
     select c.name_normalized, max(word_similarity(c.name_normalized, ${line})) as ws
     from card c
@@ -90,12 +95,12 @@ async function cardsByName(db: Db, line: string): Promise<PriceCheckCard[]> {
     order by ws desc, length(c.name_normalized) desc
     limit 1`);
   const best = r.rows[0];
-  if (!best || Number(best.ws) < 0.8) return [];
+  if (!best || Number(best.ws) < 0.8) return { cards: [], ws: 0 };
   const cards = await db.execute<Record<string, unknown>>(sql`
     select ${CARD_COLS} from card c join card_set s on s.id = c.set_id
     where c.name_normalized = ${best.name_normalized} and c.language = 'en'
     order by s.release_date desc nulls last limit 12`);
-  return cards.rows.map(toCard);
+  return { cards: cards.rows.map(toCard), ws: Number(best.ws) };
 }
 
 async function evaluate(
@@ -170,15 +175,29 @@ export async function checkPrice(
     return { items, alternatives: [], prices, language };
   }
 
-  // no collector number: the best-named card, newest printing first, the others to choose from.
-  // A number we could not place (another set, a Japanese card) means no guess: only the printings to pick from.
-  for (const line of lines.slice(0, 15)) {
-    const cards = await cardsByName(db, normalizeName(line));
-    if (!cards.length) continue;
-    if (numbered) return { items: [], alternatives: cards, prices, language };
-    const price = pricesIn(line)[0] ?? single ?? null;
-    const item = await ev(cards[0]!, gradeOf(text), price ? { value: price.value, currency: price.currency } : null, 'guess', true);
-    return { items: [item], alternatives: cards.slice(1), prices, language };
+  // A screenshot of a card photo: name and number on different lines, as the camera scanner reads them.
+  const scan = await matchScan(db, parseScanText(lines), 4).catch(() => null);
+  const scanned = (scan?.candidates ?? []).map(fromScan);
+  if (scan?.confident && scanned[0]) {
+    const price = single ?? prices[0] ?? null;
+    const item = await ev(scanned[0], gradeOf(text), price ? { value: price.value, currency: price.currency } : null, 'sure', true);
+    return { items: [item], alternatives: [], prices, language };
   }
+
+  // no collector number: the best-named card (a screenshot starts with the app's own lines, so look at all of
+  // them and keep the best), newest printing first, the others to choose from.
+  // A number we could not place (another set, a Japanese card) means no guess: only the printings to pick from.
+  let named: { cards: PriceCheckCard[]; ws: number; line: string } | null = null;
+  for (const line of lines.slice(0, 60)) {
+    const r = await cardsByName(db, normalizeName(line));
+    if (r.cards.length && (!named || r.ws > named.ws)) named = { ...r, line };
+  }
+  if (named) {
+    if (numbered) return { items: [], alternatives: named.cards, prices, language };
+    const price = pricesIn(named.line)[0] ?? single ?? null;
+    const item = await ev(named.cards[0]!, gradeOf(text), price ? { value: price.value, currency: price.currency } : null, 'guess', true);
+    return { items: [item], alternatives: named.cards.slice(1), prices, language };
+  }
+  if (scanned.length) return { items: [], alternatives: scanned, prices, language };
   return { items: [], alternatives: [], prices, language };
 }

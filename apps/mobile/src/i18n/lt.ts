@@ -63,6 +63,8 @@ export const lt: Translation = {
     save: 'Išsaugoti', create: 'Stebėti kortelę', remove: 'Nebestebėti',
   },
   scan: {
+    tapToScan: "Įdėkite kortelę į rėmelį ir bakstelėkite mygtuką",
+    shutter: "Nuskaityti kortelę",
     fromGallery: "Iš vaizdo",
     title: 'Nuskenuoti kortą',
     hint: 'Laikyk kortą lygiai rėmelyje',

@@ -63,6 +63,8 @@ export const nb: Translation = {
     save: 'Lagre endringer', create: 'Følg kortet', remove: 'Slutt å følge',
   },
   scan: {
+    tapToScan: "Legg kortet i rammen, og trykk på knappen",
+    shutter: "Skann kortet",
     fromGallery: "Fra et bilde",
     title: 'Skann et kort',
     hint: 'Hold kortet flatt innenfor rammen',

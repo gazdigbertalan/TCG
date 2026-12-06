@@ -127,6 +127,8 @@ export const nl: Translation = {
     remove: 'Niet meer volgen',
   },
   scan: {
+    tapToScan: "Leg de kaart in het kader en tik op de knop",
+    shutter: "Kaart scannen",
     fromGallery: "Uit een afbeelding",
     title: 'Kaart scannen',
     hint: 'Houd de kaart plat binnen het kader',

@@ -63,6 +63,8 @@ export const cs: Translation = {
     save: 'Uložit změny', create: 'Sledovat kartu', remove: 'Přestat sledovat',
   },
   scan: {
+    tapToScan: "Dej kartu do rámečku a klepni na tlačítko",
+    shutter: "Naskenovat kartu",
     fromGallery: "Z obrázku",
     title: 'Naskenovat kartu',
     hint: 'Drž kartu rovně v rámečku',

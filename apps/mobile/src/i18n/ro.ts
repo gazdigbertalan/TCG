@@ -63,6 +63,8 @@ export const ro: Translation = {
     save: 'Salvează', create: 'Urmărește cartea', remove: 'Nu mai urmări',
   },
   scan: {
+    tapToScan: "Pune cartea în cadru, apoi atinge butonul",
+    shutter: "Scanează cartea",
     fromGallery: "Dintr-o imagine",
     title: 'Scanează o carte',
     hint: 'Ține cartea dreaptă în cadru',

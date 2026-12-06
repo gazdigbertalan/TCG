@@ -63,6 +63,8 @@ export const sv: Translation = {
     save: 'Spara ändringar', create: 'Bevaka kortet', remove: 'Sluta bevaka',
   },
   scan: {
+    tapToScan: "Lägg kortet i ramen och tryck på knappen",
+    shutter: "Skanna kortet",
     fromGallery: "Från en bild",
     title: 'Skanna ett kort',
     hint: 'Håll kortet plant i ramen',

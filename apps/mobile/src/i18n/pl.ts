@@ -127,6 +127,8 @@ export const pl: Translation = {
     remove: 'Przestań obserwować',
   },
   scan: {
+    tapToScan: "Umieść kartę w ramce i dotknij przycisku",
+    shutter: "Skanuj kartę",
     fromGallery: "Z obrazu",
     title: 'Skanuj kartę',
     hint: 'Trzymaj kartę płasko w ramce',

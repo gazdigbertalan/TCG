@@ -63,6 +63,8 @@ export const da: Translation = {
     save: 'Gem ændringer', create: 'Overvåg kortet', remove: 'Stop overvågning',
   },
   scan: {
+    tapToScan: "Læg kortet i rammen, og tryk på knappen",
+    shutter: "Scan kortet",
     fromGallery: "Fra et billede",
     title: 'Scan et kort',
     hint: 'Hold kortet fladt inden for rammen',

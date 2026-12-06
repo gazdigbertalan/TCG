@@ -127,6 +127,8 @@ export const fr: Translation = {
     remove: 'Ne plus suivre',
   },
   scan: {
+    tapToScan: "Placez la carte dans le cadre, puis touchez le bouton",
+    shutter: "Scanner la carte",
     fromGallery: "Depuis une image",
     title: 'Scanner une carte',
     hint: 'Tiens la carte à plat dans le cadre',

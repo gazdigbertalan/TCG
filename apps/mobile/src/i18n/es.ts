@@ -127,6 +127,8 @@ export const es: Translation = {
     remove: 'Dejar de seguir',
   },
   scan: {
+    tapToScan: "Pon la carta en el marco y toca el botón",
+    shutter: "Escanear la carta",
     fromGallery: "Desde una imagen",
     title: 'Escanear una carta',
     hint: 'Mantén la carta plana dentro del marco',

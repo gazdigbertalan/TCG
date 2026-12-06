@@ -63,6 +63,8 @@ export const lv: Translation = {
     save: 'Saglabāt izmaiņas', create: 'Sekot kārtij', remove: 'Pārtraukt sekošanu',
   },
   scan: {
+    tapToScan: "Ievietojiet kārti rāmī un pieskarieties pogai",
+    shutter: "Skenēt kārti",
     fromGallery: "No attēla",
     title: 'Skenēt kārti',
     hint: 'Turi kārti taisni rāmī',

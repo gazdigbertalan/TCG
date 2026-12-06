@@ -130,6 +130,8 @@ export const en = {
     remove: 'Stop watching',
   },
   scan: {
+    tapToScan: "Put the card in the frame, then tap the button",
+    shutter: "Scan the card",
     fromGallery: "From a picture",
     title: 'Scan a card',
     hint: 'Hold the card flat inside the frame',
