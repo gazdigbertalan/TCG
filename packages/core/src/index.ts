@@ -8,3 +8,4 @@ export * from './matcher.js';
 export * from './fx.js';
 export * from './landed.js';
 export * from './deal.js';
+export * from './scan.js';

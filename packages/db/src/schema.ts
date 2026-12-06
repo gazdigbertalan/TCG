@@ -308,6 +308,30 @@ export const notificationLog = pgTable('notification_log', {
   sentAt: createdAt(),
 }, (t) => [uniqueIndex('notification_once_uq').on(t.notificationId, t.channel)]);
 
+// ───────────────────────── Collection ─────────────────────────
+
+export const cardCondition = pgEnum('card_condition', ['nm', 'lp', 'played']);
+
+/** Cards a user owns ("My collection"), one row per card + grade + condition. */
+export const collectionItem = pgTable('collection_item', {
+  id: id(),
+  userId: uuid('user_id').notNull().references(() => appUser.id, { onDelete: 'cascade' }),
+  cardId: uuid('card_id').notNull().references(() => card.id, { onDelete: 'cascade' }),
+  /** 'raw' or a slab grade like 'PSA:10' */
+  gradeKey: text('grade_key').notNull().default('raw'),
+  /** picked by the user for raw cards (never guessed from the photo); null for slabs */
+  condition: cardCondition('condition'),
+  quantity: integer('quantity').notNull().default(1),
+  /** what the user paid per copy, optional */
+  purchasePrice: numeric('purchase_price', { precision: 12, scale: 2 }),
+  purchaseCurrency: char('purchase_currency', { length: 3 }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+}, (t) => [
+  index('collection_user_idx').on(t.userId),
+  uniqueIndex('collection_item_uq').on(t.userId, t.cardId, t.gradeKey, t.condition),
+]);
+
 // ───────────────────────── Marketing ─────────────────────────
 
 export const waitlist = pgTable('waitlist', {

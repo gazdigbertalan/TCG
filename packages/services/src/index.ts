@@ -7,3 +7,5 @@ export * from './alerts.js';
 export * from './push.js';
 export * from './messages.js';
 export * from './history.js';
+export * from './scan.js';
+export * from './collection.js';

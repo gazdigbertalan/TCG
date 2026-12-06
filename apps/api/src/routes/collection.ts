@@ -1,0 +1,98 @@
+import { DISPLAY_CURRENCIES, parseScanText } from '@tcg/core';
+import { sql, type Db } from '@tcg/db';
+import {
+  addToCollection, collectionCount, FREE_COLLECTION_LIMIT, getCollection, getLatestRates, matchScan,
+} from '@tcg/services';
+import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
+import { z } from 'zod';
+
+const GradeKey = z.string().regex(/^(raw|(PSA|BGS|CGC|SGC|TAG|ACE):\d+(\.\d)?)$/);
+const Condition = z.enum(['nm', 'lp', 'played']);
+const Money = z.number().positive().max(10_000_000);
+
+const Add = z.object({
+  cardId: z.uuid(),
+  gradeKey: GradeKey.default('raw'),
+  condition: Condition.nullish(),
+  quantity: z.number().int().min(1).max(99).default(1),
+  purchasePrice: Money.nullish(),
+  purchaseCurrency: z.enum(DISPLAY_CURRENCIES).nullish(),
+}).strict();
+
+const Patch = z.object({
+  quantity: z.number().int().min(1).max(999).optional(),
+  condition: Condition.optional(),
+  purchasePrice: Money.nullish(),
+  purchaseCurrency: z.enum(DISPLAY_CURRENCIES).nullish(),
+}).strict();
+
+export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHandlerHookHandler) {
+  /**
+   * Match the text a phone read from a card photo (on-device OCR) to catalog cards.
+   * Open to everyone: scanning is how new users meet the app.
+   */
+  app.post('/scan/match', async (req) => {
+    const b = z.object({ lines: z.array(z.string().max(300)).min(1).max(120) }).parse(req.body);
+    const parsed = parseScanText(b.lines);
+    return { parsed, ...(await matchScan(db, parsed)) };
+  });
+
+  app.get('/collection', { preHandler: auth }, async (req) => {
+    const { currency } = z.object({ currency: z.enum(DISPLAY_CURRENCIES).optional() }).parse(req.query);
+    const user = req.user!;
+    const fx = await getLatestRates(db);
+    return getCollection(db, user.id, currency ?? user.displayCurrency, fx.rates, user.plan);
+  });
+
+  app.post('/collection', { preHandler: auth }, async (req, reply) => {
+    const b = Add.parse(req.body);
+    const user = req.user!;
+    if (user.plan === 'free' && (await collectionCount(db, user.id)) + b.quantity > FREE_COLLECTION_LIMIT) {
+      return reply.status(403).send({ error: 'plan_limit', limit: FREE_COLLECTION_LIMIT });
+    }
+    const exists = await db.execute(sql`select 1 from card where id = ${b.cardId}`);
+    if (!exists.rows.length) return reply.status(404).send({ error: 'not_found' });
+    const id = await addToCollection(db, user.id, {
+      cardId: b.cardId, gradeKey: b.gradeKey, condition: b.condition ?? null, quantity: b.quantity,
+      purchasePrice: b.purchasePrice ?? null, purchaseCurrency: b.purchasePrice != null ? b.purchaseCurrency ?? user.displayCurrency : null,
+    });
+    return reply.status(201).send({ id });
+  });
+
+  app.patch('/collection/:id', { preHandler: auth }, async (req, reply) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const b = Patch.parse(req.body);
+    const user = req.user!;
+    const cur = await db.execute<{ grade_key: string }>(sql`select grade_key from collection_item where id = ${id} and user_id = ${user.id}`);
+    if (!cur.rows.length) return reply.status(404).send({ error: 'not_found' });
+    if (b.quantity != null && user.plan === 'free' && (await collectionCount(db, user.id, id)) + b.quantity > FREE_COLLECTION_LIMIT) {
+      return reply.status(403).send({ error: 'plan_limit', limit: FREE_COLLECTION_LIMIT });
+    }
+    const raw = cur.rows[0]!.grade_key === 'raw';
+    const price = 'purchasePrice' in b ? (b.purchasePrice != null ? b.purchasePrice.toFixed(2) : null) : undefined;
+    try {
+      await db.execute(sql`
+      update collection_item set
+        quantity = ${b.quantity ?? sql`quantity`},
+        condition = ${raw && b.condition ? sql`${b.condition}::card_condition` : sql`condition`},
+        purchase_price = ${price === undefined ? sql`purchase_price` : sql`${price}::numeric`},
+        purchase_currency = ${price === undefined ? sql`purchase_currency` : price === null ? null : b.purchaseCurrency ?? user.displayCurrency},
+        updated_at = now()
+      where id = ${id}`);
+    } catch (e) {
+      // the same card in that condition is already a row of its own
+      if ((e as { code?: string; cause?: { code?: string } }).code === '23505' || (e as { cause?: { code?: string } }).cause?.code === '23505') {
+        return reply.status(409).send({ error: 'duplicate' });
+      }
+      throw e;
+    }
+    return { ok: true };
+  });
+
+  app.delete('/collection/:id', { preHandler: auth }, async (req, reply) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const r = await db.execute(sql`delete from collection_item where id = ${id} and user_id = ${req.user!.id}`);
+    if (!r.rowCount) return reply.status(404).send({ error: 'not_found' });
+    return { ok: true };
+  });
+}

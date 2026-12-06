@@ -93,6 +93,19 @@ export function processListing(raw: RawListing, candidates: MatchCandidate[], as
   };
 }
 
+/**
+ * eBay seller usernames are eBay user data: we never store them (no account-deletion duties).
+ * A one-way key still lets us group one seller's listings (seller bundles) without knowing who it is.
+ */
+export const sellerKey = (username: string | null | undefined) =>
+  username ? `h:${createHash('sha256').update(username.toLowerCase()).digest('hex').slice(0, 16)}` : null;
+
+function withoutSeller(raw: unknown): object {
+  if (!raw || typeof raw !== 'object') return {};
+  const { seller: _seller, ...rest } = raw as Record<string, unknown>;
+  return rest;
+}
+
 export async function saveListings(db: Db, items: ProcessedListing[]) {
   for (const p of items) {
     const r = p.raw;
@@ -104,7 +117,7 @@ export async function saveListings(db: Db, items: ProcessedListing[]) {
       title: r.title,
       url: r.url,
       imageUrl: r.imageUrl,
-      seller: r.seller,
+      seller: sellerKey(r.seller),
       sellerFeedbackPct: r.sellerFeedbackPct,
       itemCountry: r.itemCountry,
       conditionRaw: r.condition,
@@ -121,7 +134,7 @@ export async function saveListings(db: Db, items: ProcessedListing[]) {
       currency: r.currency,
       listingType: r.listingType,
       endsAt: r.endsAt ? new Date(r.endsAt) : null,
-      rawPayload: r.raw as object,
+      rawPayload: withoutSeller(r.raw),
     };
     const [row] = await db.insert(listing).values(values).onConflictDoUpdate({
       target: [listing.marketplaceId, listing.externalId],

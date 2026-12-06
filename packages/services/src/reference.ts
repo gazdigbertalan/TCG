@@ -15,8 +15,8 @@ export interface MarketReference {
   asOfDate: string | null;
 }
 
-/** Latest stored reference prices of each card (one row per variant/grade/source/type). */
-export async function loadReferences(db: Db, cardIds: string[]): Promise<Map<string, MarketReference[]>> {
+/** Latest stored reference prices of each card (one row per variant/grade/source/type), optionally as of a past date. */
+export async function loadReferences(db: Db, cardIds: string[], asOf?: string): Promise<Map<string, MarketReference[]>> {
   const out = new Map<string, MarketReference[]>();
   if (!cardIds.length) return out;
   const r = await db.execute<Record<string, unknown>>(sql`
@@ -24,6 +24,7 @@ export async function loadReferences(db: Db, cardIds: string[]): Promise<Map<str
            card_id, variant, grade_key, source, price_type, value, currency, sample_size, as_of_date
     from reference_price
     where card_id in (${sql.join(cardIds.map((id) => sql`${id}`), sql`, `)})
+      ${asOf ? sql`and as_of_date <= ${asOf}::date` : sql``}
     order by card_id, variant, grade_key, source, price_type, as_of_date desc`);
   for (const row of r.rows) {
     const id = row.card_id as string;

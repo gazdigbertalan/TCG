@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { parseScanText } from './scan.js';
+
+describe('parseScanText', () => {
+  it('modern card: name, number, set total and set code', () => {
+    const r = parseScanText([
+      'BASIC', 'Pikachu ex', 'HP200', 'Tera', 'Resolute Heart', 'If this Pokémon has full HP and would be Knocked Out',
+      'Topaz Bolt 300', 'Discard 3 Energy from this Pokémon.', 'weakness resistance retreat', 'Illus. PLANETA Mochizuki',
+      'G SVI EN 063/198', '©2023 Pokémon/Nintendo/Creatures/GAME FREAK',
+    ]);
+    expect(r).toMatchObject({ number: '63', setTotal: 198, setCode: 'SVI' });
+    expect(r.names[0]).toBe('pikachu ex');
+    expect(r.names).not.toContain('resolute heart, if this pokemon');
+  });
+
+  it('vintage card with HP after the name and OCR noise in the number', () => {
+    const r = parseScanText(['Charizard 120 HP', 'Pokémon Power: Energy Burn', 'Fire Spin 100', 'Illus. Mitsuhiro Arita', 'O4/1O2 ★']);
+    expect(r).toMatchObject({ number: '4', setTotal: 102 });
+    expect(r.names[0]).toBe('charizard');
+  });
+
+  it('subset numbers keep their prefix and have no numeric total', () => {
+    const r = parseScanText(['Umbreon VMAX', 'HP 310', 'TG23/TG30']);
+    expect(r).toMatchObject({ number: 'tg23', setTotal: undefined });
+    expect(r.names[0]).toBe('umbreon vmax');
+  });
+
+  it('stage line on its own and a trainer card', () => {
+    expect(parseScanText(['STAGE 1', 'Evolves from Charmander', 'Charmeleon', 'HP 90', '027/165']).names[0]).toBe('charmeleon');
+    const t = parseScanText(['TRAINER', 'SUPPORTER', "Boss's Orders", 'Switch in 1 of your opponent\'s Benched Pokémon', '172/189']);
+    expect(t.names[0]).toBe("boss's orders");
+    expect(t.number).toBe('172');
+  });
+
+  it('nothing readable', () => {
+    expect(parseScanText(['', '###'])).toEqual({ names: [] });
+  });
+});
