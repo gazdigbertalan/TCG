@@ -17,7 +17,7 @@ beforeAll(async () => {
   const { publicKey, privateKey } = await generateKeyPair('RS256');
   const jwk = { ...(await exportJWK(publicKey)), kid: 'k1', alg: 'RS256' };
   token = await new SignJWT({ email: 'watcher@example.test' }).setProtectedHeader({ alg: 'RS256', kid: 'k1' })
-    .setIssuer(ISSUER).setSubject('user_test_watcher').setIssuedAt().setExpirationTime('5m').sign(privateKey);
+    .setIssuer(ISSUER).setSubject('user_watchtest_watcher').setIssuedAt().setExpirationTime('5m').sign(privateKey);
   app = await buildApp(db, { logger: false, auth: testAuthConfig(ISSUER, { keys: [jwk] }) });
   await db.execute(sql`delete from card_set where catalog_key like 'watch-test:%'`);
   await db.insert(game).values({ id: 'pokemon', name: 'Pokémon TCG' }).onConflictDoNothing();
@@ -26,7 +26,7 @@ beforeAll(async () => {
   cardId = c!.id;
 });
 afterAll(async () => {
-  await db.execute(sql`delete from app_user where auth_subject like 'user_test_%'`);
+  await db.execute(sql`delete from app_user where auth_subject = 'user_watchtest_watcher'`);
   await db.execute(sql`delete from card_set where catalog_key like 'watch-test:%'`);
   await app.close();
   await pool.end();
