@@ -51,9 +51,17 @@ export const hr: Translation = {
     alertWhenFooter: 'Ciljna cijena uključuje dostavu. Za aukcije nema obavijesti: trenutna ponuda malo govori o konačnoj cijeni.',
     priceAtOrBelow: 'Cijena najviše', optional: 'neobavezno', underMarket: 'Oglas je ispod tržišta',
     targetNote: 'Obavijestit ćemo te kad odgovarajući oglas košta {price} ili manje uklj. dostavu.',
-    invalidTarget: 'Unesi valjanu ciljnu cijenu.', needRule: 'Odaberi ciljnu cijenu ili obavijesti ispod tržišta — inače te nikad nećemo obavijestiti.',
+    invalidTarget: 'Unesi valjanu ciljnu cijenu.', needRule: 'Odaberi barem jedno upozorenje: ciljana cijena, ispod tržišta ili sniženje — inače te nikad nećemo upozoriti.', priceCut: 'Prodavač snizi cijenu za barem', off: 'Isklj.',
     planLimit: 'Besplatni paket prati do 5 karata. Ukloni jednu ili prijeđi na Pro.', saveFailed: 'Spremanje nije uspjelo. Provjeri vezu.',
     save: 'Spremi promjene', create: 'Prati kartu', remove: 'Prestani pratiti',
+  },
+  history: {
+    title: 'Povijest cijena', market: 'Tržište', lowestAsk: 'Najniža ponuda',
+    range7: '1T', range30: '1M', range90: '3M', range365: '1G',
+    avg7: 'Prosjek 7 dana', avg30: 'Prosjek 30 dana',
+    noData: 'Još nema povijesti cijena. Svaka provjera dodaje dan.',
+    building: 'Povijest se od sada puni dan po dan.',
+    demo: 'Demo povijest: generirana oko današnjih cijena.',
   },
   watchlist: {
     rawOnly: 'Samo raw', deals: 'Kupnje', lowest: 'Najniža', dealPct: 'Kupnja {pct} %', emptyTitle: 'Još ništa ne pratiš',

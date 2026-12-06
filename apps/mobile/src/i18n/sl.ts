@@ -51,9 +51,17 @@ export const sl: Translation = {
     alertWhenFooter: 'Ciljna cena vključuje dostavo. Za dražbe ni obvestil: trenutna ponudba malo pove o končni ceni.',
     priceAtOrBelow: 'Cena največ', optional: 'neobvezno', underMarket: 'Oglas je pod trgom',
     targetNote: 'Obvestili te bomo, ko bo ustrezen oglas stal {price} ali manj z dostavo.',
-    invalidTarget: 'Vnesi veljavno ciljno ceno.', needRule: 'Izberi ciljno ceno ali obvestila pod trgom — sicer te ne bomo nikoli obvestili.',
+    invalidTarget: 'Vnesi veljavno ciljno ceno.', needRule: 'Izberi vsaj eno opozorilo: ciljna cena, pod trgom ali znižanje — sicer te nikoli ne obvestimo.', priceCut: 'Prodajalec zniža ceno za vsaj', off: 'Izkl.',
     planLimit: 'Brezplačni paket spremlja do 5 kart. Odstrani eno ali preidi na Pro.', saveFailed: 'Shranjevanje ni uspelo. Preveri povezavo.',
     save: 'Shrani spremembe', create: 'Spremljaj karto', remove: 'Prenehaj spremljati',
+  },
+  history: {
+    title: 'Zgodovina cen', market: 'Trg', lowestAsk: 'Najnižja ponudba',
+    range7: '1T', range30: '1M', range90: '3M', range365: '1L',
+    avg7: 'Povpr. 7 dni', avg30: 'Povpr. 30 dni',
+    noData: 'Zgodovine cen še ni. Vsako preverjanje doda dan.',
+    building: 'Zgodovina se od zdaj polni dan za dnem.',
+    demo: 'Demo zgodovina: ustvarjena okoli današnjih cen.',
   },
   watchlist: {
     rawOnly: 'Samo raw', deals: 'Nakupi', lowest: 'Najnižja', dealPct: 'Nakup {pct} %', emptyTitle: 'Še ničesar ne spremljaš',

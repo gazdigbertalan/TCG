@@ -51,9 +51,17 @@ export const lv: Translation = {
     alertWhenFooter: 'Mērķa cena ietver piegādi. Par izsolēm nepaziņojam: pašreizējā likme maz liecina par galīgo cenu.',
     priceAtOrBelow: 'Cena ne vairāk kā', optional: 'neobligāti', underMarket: 'Sludinājums ir zem tirgus',
     targetNote: 'Paziņosim, kad atbilstošs sludinājums ar piegādi maksās {price} vai mazāk.',
-    invalidTarget: 'Ievadi derīgu mērķa cenu.', needRule: 'Izvēlies mērķa cenu vai paziņojumus zem tirgus — citādi mēs nekad nepaziņosim.',
+    invalidTarget: 'Ievadi derīgu mērķa cenu.', needRule: 'Izvēlies vismaz vienu brīdinājumu: mērķa cena, zem tirgus vai cenas samazinājums — citādi mēs nekad neziņosim.', priceCut: 'Pārdevējs samazina cenu vismaz par', off: 'Izsl.',
     planLimit: 'Bezmaksas plānā var sekot līdz 5 kārtīm. Noņem vienu vai pārej uz Pro.', saveFailed: 'Neizdevās saglabāt. Pārbaudi savienojumu.',
     save: 'Saglabāt izmaiņas', create: 'Sekot kārtij', remove: 'Pārtraukt sekošanu',
+  },
+  history: {
+    title: 'Cenu vēsture', market: 'Tirgus', lowestAsk: 'Zemākais piedāvājums',
+    range7: '1n.', range30: '1m.', range90: '3m.', range365: '1g.',
+    avg7: '7 d. vidējā', avg30: '30 d. vidējā',
+    noData: 'Cenu vēstures vēl nav. Katra pārbaude pievieno dienu.',
+    building: 'Vēsture no šī brīža pieaug dienu pēc dienas.',
+    demo: 'Demo vēsture: ģenerēta ap šodienas cenām.',
   },
   watchlist: {
     rawOnly: 'Tikai raw', deals: 'Pirkumi', lowest: 'Zemākā', dealPct: 'Pirkums {pct}%', emptyTitle: 'Tu vēl nekam neseko',

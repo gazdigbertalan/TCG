@@ -36,6 +36,13 @@
       "when": 1796600001000,
       "tag": "0004_tranquil_sasquatch",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796600002000,
+      "tag": "0005_price_daily_eur",
+      "breakpoints": true
     }
   ]
 }

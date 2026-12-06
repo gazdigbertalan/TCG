@@ -51,9 +51,17 @@ export const pt: Translation = {
     alertWhenFooter: 'O preço-alvo inclui portes. Leilões não geram alertas: a licitação atual diz pouco sobre o preço final.',
     priceAtOrBelow: 'Preço até', optional: 'opcional', underMarket: 'Um anúncio está abaixo do mercado',
     targetNote: 'Avisamos-te quando um anúncio custar {price} ou menos com portes.',
-    invalidTarget: 'Introduz um preço-alvo válido.', needRule: 'Escolhe um preço-alvo ou alertas abaixo do mercado — caso contrário nunca te avisamos.',
+    invalidTarget: 'Introduz um preço-alvo válido.', needRule: 'Escolhe pelo menos um alerta: preço-alvo, abaixo do mercado ou redução — caso contrário nunca te avisamos.', priceCut: 'O vendedor baixa o preço em pelo menos', off: 'Não',
     planLimit: 'O plano gratuito segue até 5 cartas. Remove uma ou passa para Pro.', saveFailed: 'Não foi possível guardar. Verifica a ligação.',
     save: 'Guardar alterações', create: 'Seguir esta carta', remove: 'Deixar de seguir',
+  },
+  history: {
+    title: 'Histórico de preços', market: 'Mercado', lowestAsk: 'Oferta mais baixa',
+    range7: '1S', range30: '1M', range90: '3M', range365: '1A',
+    avg7: 'Média 7 dias', avg30: 'Média 30 dias',
+    noData: 'Ainda sem histórico. Cada verificação acrescenta um dia.',
+    building: 'O histórico cresce dia a dia a partir de agora.',
+    demo: 'Histórico demo: gerado à volta dos preços de hoje.',
   },
   watchlist: {
     rawOnly: 'Só raw', deals: 'Negócios', lowest: 'Mínimo', dealPct: 'Negócio {pct}%', emptyTitle: 'Ainda não segues nada',

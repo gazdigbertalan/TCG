@@ -109,10 +109,17 @@ and GDPR-risky, so we never collect them. Instead the user shares a post to the 
 - [ ] Cloud: managed Postgres (Neon) + Redis (Upstash) + API/worker host (Railway/Render)
 - [ ] Firebase/FCM for Android push, new APK
 
-## Week 5
+## Week 5 ✅
 
-- [ ] Price history chart and trend
-- [ ] Price-drop alerts
+- [x] Daily price record per card and grade (`price_daily`, EUR): lowest and median buy-now ask, market reference;
+      written on every scan, demo listings never stored
+- [x] Price history chart on the card page: market line (Cardmarket trend, daily) + lowest ask, 1W / 1M / 3M / 1Y,
+      change over the range, drag to read a day, grade switch, Cardmarket 7/30-day averages; drawn without an SVG
+      module (no new APK); demo mode shows a generated history, clearly marked
+- [x] Price-cut alerts: a watch can alert when a seller lowers a matching listing by 10 / 20 / 30 % (price + shipping
+      vs. its highest price in the last 30 days), in all 23 languages
+- [x] Reference prices on the card page in the user's currency
+- [ ] Market-level drop alert ("the market price of your card fell 15 % this week") once a few weeks of history exist
 
 ## Launch
 

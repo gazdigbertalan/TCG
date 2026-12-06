@@ -51,9 +51,17 @@ export const sk: Translation = {
     alertWhenFooter: 'Cieľová cena zahŕňa poštovné. Aukcie neupozorňujeme: aktuálna ponuka málo vypovedá o konečnej cene.',
     priceAtOrBelow: 'Cena najviac', optional: 'voliteľné', underMarket: 'Ponuka je pod trhom',
     targetNote: 'Upozorníme ťa, keď zodpovedajúca ponuka bude stáť {price} alebo menej vrát. poštovného.',
-    invalidTarget: 'Zadaj platnú cieľovú cenu.', needRule: 'Vyber cieľovú cenu alebo upozornenia pod trhom — inak ťa nikdy neupozorníme.',
+    invalidTarget: 'Zadaj platnú cieľovú cenu.', needRule: 'Vyber aspoň jedno upozornenie: cieľová cena, pod trhom alebo zľava — inak ťa nikdy neupozorníme.', priceCut: 'Predajca zníži cenu aspoň o', off: 'Vyp.',
     planLimit: 'Bezplatný plán sleduje najviac 5 kariet. Jednu odstráň alebo prejdi na Pro.', saveFailed: 'Uloženie zlyhalo. Skontroluj pripojenie.',
     save: 'Uložiť zmeny', create: 'Sledovať kartu', remove: 'Prestať sledovať',
+  },
+  history: {
+    title: 'Vývoj ceny', market: 'Trh', lowestAsk: 'Najnižšia ponuka',
+    range7: '1T', range30: '1M', range90: '3M', range365: '1R',
+    avg7: 'Priemer 7 dní', avg30: 'Priemer 30 dní',
+    noData: 'Zatiaľ žiadna história. Každá kontrola pridá deň.',
+    building: 'História sa odteraz plní deň po dni.',
+    demo: 'Demo história: vygenerovaná okolo dnešných cien.',
   },
   watchlist: {
     rawOnly: 'Len raw', deals: 'Kúpy', lowest: 'Najnižšia', dealPct: 'Kúpa {pct} %', emptyTitle: 'Zatiaľ nič nesleduješ',

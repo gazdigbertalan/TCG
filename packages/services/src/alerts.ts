@@ -3,6 +3,7 @@ import { convert, formatPlain, rawCondition, type FxRates } from '@tcg/core';
 import { alertEvent, appUser, cardScan, hotDeal, notification, sql, type Db } from '@tcg/db';
 import type { ListingsConfig } from './config.js';
 import { getLatestRates } from './fx.js';
+import { recordPriceDaily } from './history.js';
 import { getCardListings, refreshCardListings, type ListingView } from './listings.js';
 
 // ───────────────────────── watch rules ─────────────────────────
@@ -22,6 +23,8 @@ export interface WatchRow {
   targetPrice: number | null;
   targetCurrency: string | null;
   notifyUnderpriced: boolean;
+  /** alert when a seller cuts a matching listing's price (incl. shipping) by at least this %, null = off */
+  dropPct?: number | null;
 }
 
 export function watchMatches(q: WatchQuery, v: ListingView): boolean {
@@ -34,18 +37,34 @@ export function watchMatches(q: WatchQuery, v: ListingView): boolean {
   return true;
 }
 
-export type WatchRule = 'target_price' | 'underpriced';
+export type WatchRule = 'target_price' | 'price_drop' | 'underpriced';
+
+/** How far a listing's total is under its highest earlier total, % (15 = 15 % cheaper), or null. */
+export function priceCutPct(v: Pick<ListingView, 'price' | 'shipping'>, previousHigh: number | null | undefined): number | null {
+  if (previousHigh == null || previousHigh <= 0) return null;
+  const now = v.price + (v.shipping ?? 0);
+  const pct = ((previousHigh - now) / previousHigh) * 100;
+  return pct > 0 ? Math.round(pct) : null;
+}
 
 /**
- * Which rules a listing fires for a watch. Auctions are skipped: the current bid says little
- * about the final price.
+ * Which rules a listing fires for a watch, most important first. Auctions are skipped: the current bid
+ * says little about the final price. `previousHigh` is the listing's highest earlier price + shipping
+ * (its own currency), for price-cut alerts.
  */
-export function watchRules(w: Pick<WatchRow, 'query' | 'targetPrice' | 'targetCurrency' | 'notifyUnderpriced'>, v: ListingView, rates: FxRates): WatchRule[] {
+export function watchRules(
+  w: Pick<WatchRow, 'query' | 'targetPrice' | 'targetCurrency' | 'notifyUnderpriced' | 'dropPct'>, v: ListingView, rates: FxRates,
+  previousHigh?: number | null,
+): WatchRule[] {
   if (v.listingType === 'auction' || !watchMatches(w.query, v)) return [];
   const rules: WatchRule[] = [];
   if (w.targetPrice != null && w.targetCurrency) {
     const total = convert(v.total ?? v.price, v.currency, w.targetCurrency, rates);
     if (total != null && total <= w.targetPrice) rules.push('target_price');
+  }
+  if (w.dropPct != null) {
+    const cut = priceCutPct(v, previousHigh);
+    if (cut != null && cut >= w.dropPct) rules.push('price_drop');
   }
   if (w.notifyUnderpriced && v.deal?.label === 'underpriced') rules.push('underpriced');
   return rules;
@@ -107,7 +126,9 @@ const MARKET_NAME: Record<string, string> = {
 export interface Message { title: string; body: string; data: Record<string, unknown> }
 
 /** Notification text and app payload, priced in the user's currency. */
-export function buildMessage(kind: 'hot_deal' | WatchRule, v: ListingView, currency: string, rates: FxRates, lang = 'en'): Message {
+export function buildMessage(
+  kind: 'hot_deal' | WatchRule, v: ListingView, currency: string, rates: FxRates, lang = 'en', previousHigh?: number | null,
+): Message {
   const w = words(lang);
   const money = (value: number, from: string) => {
     const x = convert(value, from, currency, rates);
@@ -120,12 +141,16 @@ export function buildMessage(kind: 'hot_deal' | WatchRule, v: ListingView, curre
   // a median of current asking prices is not a market (sold) price: say so
   const asks = v.deal?.reference.priceType === 'ask_median';
   const grade = gradeText(v, w.raw);
+  const cut = kind === 'price_drop' ? priceCutPct(v, previousHigh) : null;
   const title = kind === 'hot_deal'
     ? `🔥 ${pct} ${grade} ${cardText(v)}`
     : kind === 'target_price'
       ? `🎯 ${w.targetHit}: ${grade} ${cardText(v)}`
-      : `📉 ${asks ? w.belowAsks : w.underMarket}: ${grade} ${cardText(v)} ${pct}`;
-  const body = [`${total} ${w.inclShipping}`, market && `${asks ? w.medianAsk : w.market} ${market}`, where].filter(Boolean).join(' · ');
+      : kind === 'price_drop'
+        ? `✂️ ${w.priceCut} −${cut ?? 0}%: ${grade} ${cardText(v)}`
+        : `📉 ${asks ? w.belowAsks : w.underMarket}: ${grade} ${cardText(v)} ${pct}`;
+  const was = kind === 'price_drop' && previousHigh != null ? ` (${w.was} ${money(previousHigh, v.currency)})` : '';
+  const body = [`${total} ${w.inclShipping}${was}`, market && `${asks ? w.medianAsk : w.market} ${market}`, where].filter(Boolean).join(' · ');
   return {
     title,
     body,
@@ -135,6 +160,7 @@ export function buildMessage(kind: 'hot_deal' | WatchRule, v: ListingView, curre
       price: v.price, shipping: v.shipping, currency: v.currency, diffPct: v.deal?.diffPct ?? null,
       reference: v.deal ? { value: v.deal.reference.value, currency: v.deal.reference.currency, source: v.deal.reference.source } : null,
       demo: v.demo,
+      ...(cut != null ? { cutPct: cut, previousHigh } : {}),
     },
   };
 }
@@ -169,31 +195,47 @@ export async function recordHotDeals(db: Db, views: ListingView[], rates: FxRate
 
 async function loadWatches(db: Db, cardId: string): Promise<(WatchRow & { currency: string; locale: string })[]> {
   const r = await db.execute<Record<string, unknown>>(sql`
-    select w.id, w.user_id, w.card_id, w.query, w.target_price, w.target_currency, w.notify_underpriced, u.display_currency, u.locale
+    select w.id, w.user_id, w.card_id, w.query, w.target_price, w.target_currency, w.notify_underpriced, w.drop_pct, u.display_currency, u.locale
     from watch w join app_user u on u.id = w.user_id
     where w.card_id = ${cardId} and w.active and w.kind = 'card'`);
   return r.rows.map((w) => ({
     id: w.id as string, userId: w.user_id as string, cardId: w.card_id as string, query: (w.query ?? {}) as WatchQuery,
     targetPrice: w.target_price != null ? Number(w.target_price) : null,
     targetCurrency: w.target_currency ? (w.target_currency as string).trim() : null,
-    notifyUnderpriced: !!w.notify_underpriced, currency: (w.display_currency as string).trim(), locale: w.locale as string,
+    notifyUnderpriced: !!w.notify_underpriced, dropPct: w.drop_pct != null ? Number(w.drop_pct) : null, currency: (w.display_currency as string).trim(), locale: w.locale as string,
   }));
+}
+
+/** Highest earlier price + shipping of each listing in the last 30 days (listing currency). */
+export async function previousHighs(db: Db, listingIds: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (!listingIds.length) return out;
+  const r = await db.execute<{ listing_id: string; high: string }>(sql`
+    select listing_id, max(price + coalesce(shipping, 0)) as high from listing_price_snapshot
+    where listing_id in (${sql.join(listingIds.map((id) => sql`${id}`), sql`, `)})
+      and observed_at > now() - interval '30 days'
+    group by listing_id`);
+  for (const x of r.rows) out.set(x.listing_id, Number(x.high));
+  return out;
 }
 
 /** Fire watch rules for one card's listings; each (watch, listing, rule) alerts once. Returns new alerts. */
 export async function checkWatches(db: Db, cardId: string, views: ListingView[], rates: FxRates): Promise<number> {
   const watches = await loadWatches(db, cardId);
+  const highs = watches.some((w) => w.dropPct != null) ? await previousHighs(db, views.map((v) => v.id)) : new Map<string, number>();
   let fresh = 0;
   for (const w of watches) {
     for (const v of views) {
-      // a listing that is both under target and under market is one alert (target wins)
-      const rule = watchRules(w, v, rates)[0];
+      // a listing that fires several rules is one alert (the first: target, then price cut, then under market)
+      const high = highs.get(v.id) ?? null;
+      const rule = watchRules(w, v, rates, high)[0];
       if (!rule) continue;
-      const [ev] = await db.insert(alertEvent).values({ watchId: w.id, listingId: v.id, rule, payload: { total: v.total, currency: v.currency } })
+      const payload = { total: v.total, currency: v.currency, ...(rule === 'price_drop' ? { previousHigh: high } : {}) };
+      const [ev] = await db.insert(alertEvent).values({ watchId: w.id, listingId: v.id, rule, payload })
         .onConflictDoNothing().returning({ id: alertEvent.id });
       if (!ev) continue;
       fresh++;
-      const m = buildMessage(rule, v, w.currency, rates, w.locale);
+      const m = buildMessage(rule, v, w.currency, rates, w.locale, high);
       await db.insert(notification).values({
         userId: w.userId, kind: 'watch', alertEventId: ev.id, listingId: v.id, cardId,
         title: m.title, body: m.body, data: m.data, deepLink: `tcgradar://card/${cardId}`,
@@ -209,6 +251,7 @@ export async function evaluateCard(db: Db, cardId: string, rates: FxRates, deliv
   const views = await getCardListings(db, cardId, { displayCurrency: 'EUR', rates, deliveryCountry, landed: cfg.landed, limit: 1000 });
   const alerts = await checkWatches(db, cardId, views, rates);
   const deals = await recordHotDeals(db, views, rates, hot);
+  await recordPriceDaily(db, cardId, views, rates);
   return { listings: views.length, alerts, hotDeals: deals };
 }
 

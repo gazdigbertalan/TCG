@@ -51,9 +51,17 @@ export const et: Translation = {
     alertWhenFooter: 'Sihthind sisaldab saatmist. Oksjonitest ei teavitata: praegune pakkumine ütleb lõpphinna kohta vähe.',
     priceAtOrBelow: 'Hind kuni', optional: 'valikuline', underMarket: 'Kuulutus on alla turu',
     targetNote: 'Teavitame, kui sobiv kuulutus maksab koos saatmisega {price} või vähem.',
-    invalidTarget: 'Sisesta kehtiv sihthind.', needRule: 'Vali sihthind või alla turu teavitused — muidu me sind kunagi ei teavita.',
+    invalidTarget: 'Sisesta kehtiv sihthind.', needRule: 'Vali vähemalt üks teavitus: sihthind, alla turu või hinnalangus — muidu me sind kunagi ei teavita.', priceCut: 'Müüja langetab hinda vähemalt', off: 'Väljas',
     planLimit: 'Tasuta pakett jälgib kuni 5 kaarti. Eemalda üks või mine üle Pro-le.', saveFailed: 'Salvestamine ebaõnnestus. Kontrolli ühendust.',
     save: 'Salvesta muudatused', create: 'Jälgi kaarti', remove: 'Lõpeta jälgimine',
+  },
+  history: {
+    title: 'Hinnaajalugu', market: 'Turg', lowestAsk: 'Odavaim pakkumine',
+    range7: '1N', range30: '1K', range90: '3K', range365: '1A',
+    avg7: '7 päeva keskm.', avg30: '30 päeva keskm.',
+    noData: 'Hinnaajalugu veel pole. Iga kontroll lisab päeva.',
+    building: 'Ajalugu kasvab nüüdsest päev-päevalt.',
+    demo: 'Demoajalugu: loodud tänaste hindade ümber.',
   },
   watchlist: {
     rawOnly: 'Ainult raw', deals: 'Ostud', lowest: 'Madalaim', dealPct: 'Ost {pct}%', emptyTitle: 'Sa ei jälgi veel midagi',

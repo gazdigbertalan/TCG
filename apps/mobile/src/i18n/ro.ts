@@ -51,9 +51,17 @@ export const ro: Translation = {
     alertWhenFooter: 'Prețul țintă include transportul. Licitațiile nu generează alerte: oferta curentă spune puțin despre prețul final.',
     priceAtOrBelow: 'Preț cel mult', optional: 'opțional', underMarket: 'Un anunț e sub piață',
     targetNote: 'Te anunțăm când un anunț potrivit costă {price} sau mai puțin, cu transport.',
-    invalidTarget: 'Introdu un preț țintă valid.', needRule: 'Alege un preț țintă sau alerte sub piață — altfel nu te vom anunța niciodată.',
+    invalidTarget: 'Introdu un preț țintă valid.', needRule: 'Alege cel puțin o alertă: preț țintă, sub piață sau reducere — altfel nu te anunțăm niciodată.', priceCut: 'Vânzătorul scade prețul cu cel puțin', off: 'Oprit',
     planLimit: 'Planul gratuit urmărește până la 5 cărți. Elimină una sau treci la Pro.', saveFailed: 'Salvarea a eșuat. Verifică conexiunea.',
     save: 'Salvează', create: 'Urmărește cartea', remove: 'Nu mai urmări',
+  },
+  history: {
+    title: 'Istoric prețuri', market: 'Piață', lowestAsk: 'Cea mai mică ofertă',
+    range7: '1S', range30: '1L', range90: '3L', range365: '1A',
+    avg7: 'Medie 7 zile', avg30: 'Medie 30 zile',
+    noData: 'Încă nu există istoric. Fiecare verificare adaugă o zi.',
+    building: 'Istoricul crește de acum zi de zi.',
+    demo: 'Istoric demo: generat în jurul prețurilor de azi.',
   },
   watchlist: {
     rawOnly: 'Doar raw', deals: 'Oferte', lowest: 'Minim', dealPct: 'Ofertă {pct}%', emptyTitle: 'Încă nu urmărești nimic',

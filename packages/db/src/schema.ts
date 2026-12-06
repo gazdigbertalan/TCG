@@ -166,9 +166,11 @@ export const priceDaily = pgTable('price_daily', {
   cardId: uuid('card_id').notNull().references(() => card.id, { onDelete: 'cascade' }),
   gradeKey: text('grade_key').notNull(),
   date: date('date').notNull(),
-  refPriceUsd: numeric('ref_price_usd', { precision: 12, scale: 2 }),
-  minAskUsd: numeric('min_ask_usd', { precision: 12, scale: 2 }),
-  medianAskUsd: numeric('median_ask_usd', { precision: 12, scale: 2 }),
+  /** market reference of the grade that day (Cardmarket trend for raw), EUR */
+  refPriceEur: numeric('ref_price_eur', { precision: 12, scale: 2 }),
+  /** cheapest / median buy-now ask incl. shipping, EUR */
+  minAskEur: numeric('min_ask_eur', { precision: 12, scale: 2 }),
+  medianAskEur: numeric('median_ask_eur', { precision: 12, scale: 2 }),
   activeListings: integer('active_listings').notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.cardId, t.gradeKey, t.date] })]);
 

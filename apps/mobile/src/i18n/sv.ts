@@ -51,9 +51,17 @@ export const sv: Translation = {
     alertWhenFooter: 'Målpriset inkluderar frakt. Auktioner aviseras inte: aktuellt bud säger lite om slutpriset.',
     priceAtOrBelow: 'Pris högst', optional: 'valfritt', underMarket: 'En annons är under marknad',
     targetNote: 'Vi aviserar dig när en matchande annons kostar {price} eller mindre inkl. frakt.',
-    invalidTarget: 'Ange ett giltigt målpris.', needRule: 'Välj ett målpris eller aviseringar under marknad — annars aviserar vi dig aldrig.',
+    invalidTarget: 'Ange ett giltigt målpris.', needRule: 'Välj minst en bevakning: målpris, under marknad eller prissänkning — annars meddelar vi dig aldrig.', priceCut: 'Säljaren sänker priset med minst', off: 'Av',
     planLimit: 'Gratisplanen bevakar upp till 5 kort. Ta bort ett eller uppgradera till Pro.', saveFailed: 'Kunde inte spara. Kontrollera anslutningen.',
     save: 'Spara ändringar', create: 'Bevaka kortet', remove: 'Sluta bevaka',
+  },
+  history: {
+    title: 'Prishistorik', market: 'Marknad', lowestAsk: 'Lägsta pris',
+    range7: '1V', range30: '1M', range90: '3M', range365: '1Å',
+    avg7: '7-dagarssnitt', avg30: '30-dagarssnitt',
+    noData: 'Ingen prishistorik ännu. Varje kontroll lägger till en dag.',
+    building: 'Historiken byggs upp dag för dag från och med nu.',
+    demo: 'Demohistorik: genererad kring dagens priser.',
   },
   watchlist: {
     rawOnly: 'Bara raw', deals: 'Fynd', lowest: 'Lägst', dealPct: '{pct} % fynd', emptyTitle: 'Inget bevakat än',

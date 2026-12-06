@@ -32,6 +32,7 @@ export default function WatchEditor() {
   const [minGrade, setMinGrade] = useState<number | null>(null);
   const [target, setTarget] = useState('');
   const [underpriced, setUnderpriced] = useState(true);
+  const [dropPct, setDropPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // load the existing watch once
@@ -42,6 +43,7 @@ export default function WatchEditor() {
     setMinGrade(q.minGrade);
     setTarget(existing.targetPrice != null ? String(existing.targetPrice) : '');
     setUnderpriced(existing.notifyUnderpriced);
+    setDropPct(existing.dropPct ?? null);
   }, [existing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const targetCurrency = existing?.targetCurrency ?? currency;
@@ -51,7 +53,7 @@ export default function WatchEditor() {
   const onSave = () => {
     setError(null);
     if (!targetValid) return setError(t('watch.invalidTarget'));
-    if (targetNum == null && !underpriced) return setError(t('watch.needRule'));
+    if (targetNum == null && !underpriced && dropPct == null) return setError(t('watch.needRule'));
     const input = {
       grading: kind === 'raw' ? 'raw' as const : kind === 'all' ? (minGrade != null ? 'graded' as const : 'all' as const) : 'graded' as const,
       grader: kind === 'all' || kind === 'raw' ? null : kind,
@@ -59,6 +61,7 @@ export default function WatchEditor() {
       targetPrice: targetNum,
       targetCurrency: targetNum != null ? targetCurrency : null,
       notifyUnderpriced: underpriced,
+      dropPct,
     };
     save.mutate({ id: existing?.id, cardId, input }, {
       onSuccess: () => router.back(),
@@ -120,7 +123,7 @@ export default function WatchEditor() {
               <Text style={[tx.callout, { color: c.muted, fontWeight: '700' }]}>{targetCurrency}</Text>
             </View>
           </Row>
-          <Row label={t('watch.underMarket')} last>
+          <Row label={t('watch.underMarket')}>
             <Switch
               value={underpriced}
               onValueChange={setUnderpriced}
@@ -128,6 +131,14 @@ export default function WatchEditor() {
               thumbColor={Platform.OS === 'android' ? (underpriced ? c.onChrome : c.card) : undefined}
             />
           </Row>
+          <View style={styles.pad}>
+            <Text style={[tx.body, { color: c.text }]}>{t('watch.priceCut')}</Text>
+            <Chips<number | null>
+              value={dropPct}
+              onChange={setDropPct}
+              options={[{ label: t('watch.off'), value: null }, { label: '10%', value: 10 }, { label: '20%', value: 20 }, { label: '30%', value: 30 }]}
+            />
+          </View>
         </Section>
         {targetNum != null && targetValid && (
           <Text style={[tx.caption, { color: c.muted, paddingHorizontal: space.xs }]}>

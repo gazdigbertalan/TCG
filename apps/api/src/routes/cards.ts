@@ -1,4 +1,5 @@
-import { parseCardQuery } from '@tcg/core';
+import { convert, DISPLAY_CURRENCIES, parseCardQuery, roundMoney } from '@tcg/core';
+import { getLatestRates } from '@tcg/services';
 import { sql, type Db } from '@tcg/db';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
@@ -66,6 +67,7 @@ export async function cardRoutes(app: FastifyInstance, db: Db) {
 
   app.get('/cards/:id', async (req, reply) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const { currency } = z.object({ currency: z.enum(DISPLAY_CURRENCIES).optional() }).parse(req.query);
     const rows = await db.execute<Record<string, unknown>>(sql`
       select c.id, c.name, c.number, c.rarity, c.image_url, c.category, c.illustrator, c.variants, c.external_ids,
              s.id as set_id, s.name as set_name, s.code as set_code, s.official_count, s.release_date, s.series,
@@ -83,6 +85,11 @@ export async function cardRoutes(app: FastifyInstance, db: Db) {
       order by variant, grade_key, source, price_type, as_of_date desc
     `);
 
+    const rates = currency ? (await getLatestRates(db)).rates : null;
+    const display = (value: number, from: string) => {
+      const x = rates && currency ? convert(value, from, currency, rates) : null;
+      return x == null ? null : { value: roundMoney(x, currency!), currency: currency! };
+    };
     return {
       ...toSummary(row),
       category: row.category ?? null,
@@ -98,6 +105,8 @@ export async function cardRoutes(app: FastifyInstance, db: Db) {
         currency: p.currency,
         asOfDate: p.as_of_date,
         sampleSize: p.sample_size ?? null,
+        /** the value in the requested display currency (latest FX), when asked for */
+        display: display(Number(p.value), String(p.currency).trim()),
       })),
     };
   });

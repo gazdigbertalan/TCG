@@ -3,7 +3,7 @@ import { DISPLAY_CURRENCIES, EU_COUNTRIES, GRADERS, parseCardQuery } from '@tcg/
 import { sql, type Db } from '@tcg/db';
 import type { FxRates } from '@tcg/core';
 import {
-  evaluateCard, getCardListings, getLatestRates, getListings, hotDealConfigFromEnv, loadCandidates, refreshCardListings, refreshQuery,
+  cardHistory, evaluateCard, getCardListings, getLatestRates, getListings, hotDealConfigFromEnv, loadCandidates, refreshCardListings, refreshQuery,
   type ListingFilters, type ListingsConfig,
 } from '@tcg/services';
 import type { FastifyInstance } from 'fastify';
@@ -84,6 +84,33 @@ export async function listingRoutes(app: FastifyInstance, db: Db, cfg: ListingsC
     const fx = await getLatestRates(db);
     const items = await getListings(db, ids, toFilters(f, fx.rates, cfg));
     return { ...meta(refreshed), deliveryCountry: f.country ?? cfg.deliveryCountry, currency: f.currency, fxDate: fx.date, query: parsed, items };
+  });
+
+  /**
+   * Price history of a card for one grade, e.g. /v1/cards/:id/history?grade=PSA:10&days=90&currency=HUF
+   * In demo mode the points are generated around today's prices (marked demo).
+   */
+  app.get('/cards/:id/history', async (req, reply) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const q = z.object({
+      grade: z.string().regex(/^(raw|[A-Z]+:\d+(\.\d)?)$/).default('raw'),
+      days: z.coerce.number().int().refine((d) => [7, 30, 90, 365].includes(d)).default(30),
+      currency: z.enum(DISPLAY_CURRENCIES).default('EUR'),
+    }).parse(req.query);
+    const exists = await db.execute(sql`select 1 from card where id = ${id}`);
+    if (!exists.rows.length) return reply.status(404).send({ error: 'not_found' });
+    const fx = await getLatestRates(db);
+    let demo: { lowestAsk: number | null } | undefined;
+    if (cfg.source.id === 'ebay-demo') {
+      const [grader, grade] = q.grade === 'raw' ? [] : q.grade.split(':');
+      const cheapest = (await getCardListings(db, id, {
+        displayCurrency: q.currency, rates: fx.rates, type: 'buyNow', limit: 1,
+        grading: q.grade === 'raw' ? 'raw' : 'graded',
+        ...(grader ? { graders: [grader], minGrade: Number(grade), maxGrade: Number(grade) } : {}),
+      }))[0];
+      demo = { lowestAsk: cheapest?.converted?.total ?? null };
+    }
+    return cardHistory(db, id, { gradeKey: q.grade, days: q.days, currency: q.currency, rates: fx.rates, demo });
   });
 
   /** Marketplaces we search, for the app's filter chips */

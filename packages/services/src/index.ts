@@ -6,3 +6,4 @@ export { MARKETPLACES, MARKETPLACE_IDS, type MarketplaceId } from '@tcg/connecto
 export * from './alerts.js';
 export * from './push.js';
 export * from './messages.js';
+export * from './history.js';

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DemoBanner } from '../../components/DemoBanner';
 import { DEFAULT_FILTER, ListingFilters, SortToggle } from '../../components/ListingFilters';
 import { ListingRow } from '../../components/ListingRow';
+import { PriceHistory } from '../../components/PriceHistory';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Row, Section } from '../../components/ui/Section';
 import { ListingSkeleton, Skeleton } from '../../components/ui/Skeleton';
@@ -20,6 +21,9 @@ const SOURCE_LABEL: Record<string, string> = { cardmarket: 'Cardmarket', tcgplay
 const PRICE_TYPES = { trend: 1, avg30: 1, avg7: 1, market: 1, low: 1, sold_median: 1 };
 const TYPE_ORDER = ['trend', 'market', 'avg30', 'avg7', 'low'];
 const PAD = space.lg;
+
+/** A reference price in the user's currency when the server converted it, else in its own. */
+const refMoney = (p: ReferencePrice) => (p.display ? formatMoney(p.display.value, p.display.currency) : formatMoney(p.value, p.currency));
 
 /** The headline raw price: Cardmarket trend of the main printing. */
 function rawTrend(card: CardDetail): ReferencePrice | null {
@@ -128,7 +132,7 @@ export default function CardScreen() {
 
         {/* Key numbers */}
         <View style={styles.stats}>
-          <Stat label={t('card.rawMarket')} value={trend ? formatMoney(trend.value, trend.currency) : '—'} hint={t(trend ? 'card.cardmarketTrend' : 'card.noData')} />
+          <Stat label={t('card.rawMarket')} value={trend ? refMoney(trend) : '—'} hint={t(trend ? 'card.cardmarketTrend' : 'card.noData')} />
           <Stat label={t('card.lowestNow')} value={cheapest?.converted ? formatMoney(cheapest.converted.total ?? cheapest.converted.price, cheapest.converted.currency) : '—'} hint={cheapest ? (cheapest.grader ? `${cheapest.grader} ${cheapest.grade}` : t('common.raw')) : t('search.listingCount', { count: items.length })} />
           <Stat
             label={t('card.bestDeal')}
@@ -137,6 +141,8 @@ export default function CardScreen() {
             tone={best?.deal!.label === 'underpriced' ? 'good' : undefined}
           />
         </View>
+
+        <PriceHistory cardId={card.id} inset={PAD} />
 
         <Section title={`${t('card.liveListings')}${items.length ? ` · ${items.length}` : ''}`} right={<SortToggle value={filter} onChange={setFilter} />} plain>
           <View style={{ gap: space.md }}>
@@ -168,14 +174,14 @@ export default function CardScreen() {
               rows.sort((a, b) => TYPE_ORDER.indexOf(a.priceType) - TYPE_ORDER.indexOf(b.priceType));
               return (
                 <Section key={k} title={`${SOURCE_LABEL[source] ?? source} · ${variant}`} footer={t('card.asOf', { date: rows[0]?.asOfDate.slice(0, 10) ?? '' })}>
-                  {rows.map((p, i) => <Row key={p.priceType} label={typeLabel(p.priceType)} value={formatMoney(p.value, p.currency)} last={i === rows.length - 1} />)}
+                  {rows.map((p, i) => <Row key={p.priceType} label={typeLabel(p.priceType)} value={refMoney(p)} last={i === rows.length - 1} />)}
                 </Section>
               );
             })}
             {graded.length > 0 && (
               <Section title={t('card.gradedSection')}>
                 {graded.map((p, i) => (
-                  <Row key={`${p.gradeKey}|${p.source}|${p.priceType}`} label={`${gradeLabel(p.gradeKey)} · ${SOURCE_LABEL[p.source] ?? p.source}`} value={formatMoney(p.value, p.currency)} last={i === graded.length - 1} />
+                  <Row key={`${p.gradeKey}|${p.source}|${p.priceType}`} label={`${gradeLabel(p.gradeKey)} · ${SOURCE_LABEL[p.source] ?? p.source}`} value={refMoney(p)} last={i === graded.length - 1} />
                 ))}
               </Section>
             )}

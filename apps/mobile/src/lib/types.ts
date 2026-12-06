@@ -18,6 +18,8 @@ export interface ReferencePrice {
   currency: string;
   asOfDate: string;
   sampleSize: number | null;
+  /** the value in the display currency (latest FX) */
+  display?: { value: number; currency: string } | null;
 }
 
 export interface CardDetail extends CardSummary {
@@ -108,6 +110,8 @@ export interface Watch {
   targetPrice: number | null;
   targetCurrency: string | null;
   notifyUnderpriced: boolean;
+  /** price-cut alert threshold, %; null = off */
+  dropPct: number | null;
   createdAt: string;
   card: { name: string; number: string; imageUrl: string | null; setName: string; setOfficialCount: number | null };
   listingCount: number;
@@ -124,6 +128,7 @@ export interface WatchInput {
   targetPrice?: number | null;
   targetCurrency?: string | null;
   notifyUnderpriced?: boolean;
+  dropPct?: number | null;
 }
 
 export interface AlertItem {
@@ -150,3 +155,16 @@ export interface HotDealsResponse {
 }
 
 export interface Me { user: { email: string | null; plan: 'free' | 'pro' | 'dealer'; displayCurrency: string; country: string } }
+
+export interface HistoryPoint { date: string; market: number | null; lowestAsk: number | null }
+
+export interface CardHistory {
+  gradeKey: string;
+  grades: string[];
+  currency: string;
+  days: number;
+  points: HistoryPoint[];
+  marketSource: { source: string; priceType: string } | null;
+  averages: { trend: number | null; avg7: number | null; avg30: number | null } | null;
+  demo: boolean;
+}

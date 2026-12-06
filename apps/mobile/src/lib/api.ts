@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppAuth } from './auth';
 import { API_URL } from './config';
 import { usePrefs } from './prefs';
-import type { AlertsResponse, CardDetail, CardSummary, HotDealsResponse, ListingFilter, ListingsResponse, Me, WatchesResponse, WatchInput } from './types';
+import type { AlertsResponse, CardDetail, CardHistory, CardSummary, HotDealsResponse, ListingFilter, ListingsResponse, Me, WatchesResponse, WatchInput } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -40,10 +40,23 @@ export function useCardSearch(q: string) {
 
 export function useCard(id: string) {
   const api = useApi();
+  const { currency } = usePrefs();
   return useQuery({
-    queryKey: ['cards', id],
-    queryFn: () => api<CardDetail>(`/v1/cards/${id}`),
+    queryKey: ['cards', id, currency],
+    queryFn: () => api<CardDetail>(`/v1/cards/${id}?currency=${currency}`),
+    placeholderData: (prev) => prev,
     staleTime: 10 * 60_000,
+  });
+}
+
+export function useCardHistory(cardId: string, grade: string, days: number) {
+  const api = useApi();
+  const { currency } = usePrefs();
+  return useQuery({
+    queryKey: ['history', cardId, grade, days, currency],
+    queryFn: () => api<CardHistory>(`/v1/cards/${cardId}/history?grade=${encodeURIComponent(grade)}&days=${days}&currency=${currency}`),
+    staleTime: 10 * 60_000,
+    placeholderData: (prev) => prev,
   });
 }
 

@@ -51,9 +51,17 @@ export const lt: Translation = {
     alertWhenFooter: 'Tikslinė kaina apima pristatymą. Apie aukcionus nepranešame: dabartinis statymas mažai pasako apie galutinę kainą.',
     priceAtOrBelow: 'Kaina ne daugiau', optional: 'neprivaloma', underMarket: 'Skelbimas žemiau rinkos',
     targetNote: 'Pranešime, kai tinkamas skelbimas su pristatymu kainuos {price} ar mažiau.',
-    invalidTarget: 'Įvesk tinkamą tikslinę kainą.', needRule: 'Pasirink tikslinę kainą arba pranešimus žemiau rinkos — kitaip niekada nepranešime.',
+    invalidTarget: 'Įvesk tinkamą tikslinę kainą.', needRule: 'Pasirink bent vieną pranešimą: tikslinė kaina, žemiau rinkos ar kainos sumažinimas — kitaip niekada nepranešime.', priceCut: 'Pardavėjas sumažina kainą bent', off: 'Išj.',
     planLimit: 'Nemokamas planas leidžia stebėti iki 5 kortelių. Pašalink vieną arba pereik prie Pro.', saveFailed: 'Nepavyko išsaugoti. Patikrink ryšį.',
     save: 'Išsaugoti', create: 'Stebėti kortelę', remove: 'Nebestebėti',
+  },
+  history: {
+    title: 'Kainų istorija', market: 'Rinka', lowestAsk: 'Pigiausias pasiūlymas',
+    range7: '1sav.', range30: '1mėn.', range90: '3mėn.', range365: '1m.',
+    avg7: '7 d. vidurkis', avg30: '30 d. vidurkis',
+    noData: 'Kainų istorijos dar nėra. Kiekvienas patikrinimas prideda dieną.',
+    building: 'Istorija nuo šiol pildosi diena po dienos.',
+    demo: 'Demonstracinė istorija: sugeneruota pagal šiandienos kainas.',
   },
   watchlist: {
     rawOnly: 'Tik raw', deals: 'Pirkiniai', lowest: 'Mažiausia', dealPct: 'Pirkinys {pct} %', emptyTitle: 'Dar nieko nestebi',

@@ -51,9 +51,17 @@ export const fi: Translation = {
     alertWhenFooter: 'Tavoitehinta sisältää postikulut. Huutokaupoista ei hälytetä: nykyinen tarjous kertoo vähän lopullisesta hinnasta.',
     priceAtOrBelow: 'Hinta enintään', optional: 'valinnainen', underMarket: 'Ilmoitus on alle markkinan',
     targetNote: 'Ilmoitamme, kun sopiva ilmoitus maksaa enintään {price} postikuluineen.',
-    invalidTarget: 'Anna kelvollinen tavoitehinta.', needRule: 'Valitse tavoitehinta tai alle markkinan -hälytykset — muuten emme koskaan ilmoita.',
+    invalidTarget: 'Anna kelvollinen tavoitehinta.', needRule: 'Valitse vähintään yksi hälytys: tavoitehinta, alle markkinan tai hinnanlasku — muuten emme koskaan ilmoita.', priceCut: 'Myyjä laskee hintaa vähintään', off: 'Pois',
     planLimit: 'Ilmaisversiossa voit seurata enintään 5 korttia. Poista yksi tai siirry Prohon.', saveFailed: 'Tallennus epäonnistui. Tarkista yhteys.',
     save: 'Tallenna muutokset', create: 'Seuraa korttia', remove: 'Lopeta seuranta',
+  },
+  history: {
+    title: 'Hintahistoria', market: 'Markkina', lowestAsk: 'Halvin tarjous',
+    range7: '1vk', range30: '1kk', range90: '3kk', range365: '1v',
+    avg7: '7 pv keskiarvo', avg30: '30 pv keskiarvo',
+    noData: 'Hintahistoriaa ei vielä ole. Jokainen tarkistus lisää päivän.',
+    building: 'Historia kertyy tästä lähtien päivä kerrallaan.',
+    demo: 'Demohistoria: luotu tämän päivän hintojen ympärille.',
   },
   watchlist: {
     rawOnly: 'Vain raw', deals: 'Löydöt', lowest: 'Alin', dealPct: '{pct} % löytö', emptyTitle: 'Et seuraa vielä mitään',

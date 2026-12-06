@@ -14,6 +14,8 @@ const Body = z.object({
   targetPrice: z.number().positive().max(10_000_000).nullish(),
   targetCurrency: z.enum(DISPLAY_CURRENCIES).nullish(),
   notifyUnderpriced: z.boolean().default(true),
+  /** price-cut alert threshold, % */
+  dropPct: z.number().min(5).max(90).nullish(),
 }).strict();
 
 // no defaults here: an absent field means "keep"
@@ -24,6 +26,7 @@ const Patch = z.object({
   targetPrice: z.number().positive().max(10_000_000).nullish(),
   targetCurrency: z.enum(DISPLAY_CURRENCIES).nullish(),
   notifyUnderpriced: z.boolean().optional(),
+  dropPct: z.number().min(5).max(90).nullish(),
 }).strict();
 
 const toQuery = (b: { grading?: string; grader?: string | null; minGrade?: number | null }): WatchQuery => ({
@@ -38,7 +41,7 @@ export async function watchRoutes(app: FastifyInstance, db: Db, auth: preHandler
     const { cardId } = z.object({ cardId: z.uuid().optional() }).parse(req.query);
     const user = req.user!;
     const rows = await db.execute<Record<string, unknown>>(sql`
-      select w.id, w.card_id, w.query, w.target_price, w.target_currency, w.notify_underpriced, w.created_at,
+      select w.id, w.card_id, w.query, w.target_price, w.target_currency, w.notify_underpriced, w.drop_pct, w.created_at,
              c.name, c.number, c.image_url, s.name as set_name, s.official_count
       from watch w join card c on c.id = w.card_id join card_set s on s.id = c.set_id
       where w.user_id = ${user.id} and w.active ${cardId ? sql`and w.card_id = ${cardId}` : sql``}
@@ -58,6 +61,7 @@ export async function watchRoutes(app: FastifyInstance, db: Db, auth: preHandler
         targetPrice: w.target_price != null ? Number(w.target_price) : null,
         targetCurrency: w.target_currency ? String(w.target_currency).trim() : null,
         notifyUnderpriced: w.notify_underpriced,
+        dropPct: w.drop_pct != null ? Number(w.drop_pct) : null,
         createdAt: w.created_at,
         card: { name: w.name, number: w.number, imageUrl: w.image_url, setName: w.set_name, setOfficialCount: w.official_count },
         listingCount: views.length,
@@ -84,6 +88,7 @@ export async function watchRoutes(app: FastifyInstance, db: Db, auth: preHandler
       targetPrice: b.targetPrice != null ? b.targetPrice.toFixed(2) : null,
       targetCurrency: b.targetPrice != null ? b.targetCurrency ?? user.displayCurrency : null,
       notifyUnderpriced: b.notifyUnderpriced,
+      dropPct: b.dropPct ?? null,
     }).returning({ id: watch.id });
     return reply.status(201).send({ id: row!.id });
   });
@@ -101,7 +106,8 @@ export async function watchRoutes(app: FastifyInstance, db: Db, auth: preHandler
         query = ${JSON.stringify(query)}::jsonb,
         target_price = ${'targetPrice' in b ? (b.targetPrice != null ? b.targetPrice.toFixed(2) : null) : sql`target_price`},
         target_currency = ${'targetPrice' in b ? (b.targetPrice != null ? b.targetCurrency ?? req.user!.displayCurrency : null) : sql`target_currency`},
-        notify_underpriced = ${b.notifyUnderpriced ?? sql`notify_underpriced`}
+        notify_underpriced = ${b.notifyUnderpriced ?? sql`notify_underpriced`},
+        drop_pct = ${'dropPct' in b ? b.dropPct ?? null : sql`drop_pct`}
       where id = ${id}`);
     return { ok: true };
   });

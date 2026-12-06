@@ -51,9 +51,17 @@ export const da: Translation = {
     alertWhenFooter: 'Målprisen inkluderer fragt. Auktioner giver ikke advarsler: det aktuelle bud siger lidt om slutprisen.',
     priceAtOrBelow: 'Pris højst', optional: 'valgfrit', underMarket: 'En annonce er under markedet',
     targetNote: 'Vi advarer dig, når en matchende annonce koster {price} eller mindre inkl. fragt.',
-    invalidTarget: 'Indtast en gyldig målpris.', needRule: 'Vælg en målpris eller advarsler under markedet — ellers advarer vi dig aldrig.',
+    invalidTarget: 'Indtast en gyldig målpris.', needRule: 'Vælg mindst én advarsel: målpris, under markedet eller prisfald — ellers advarer vi dig aldrig.', priceCut: 'Sælgeren sænker prisen med mindst', off: 'Fra',
     planLimit: 'Gratisplanen overvåger op til 5 kort. Fjern ét, eller opgrader til Pro.', saveFailed: 'Kunne ikke gemme. Tjek forbindelsen.',
     save: 'Gem ændringer', create: 'Overvåg kortet', remove: 'Stop overvågning',
+  },
+  history: {
+    title: 'Prishistorik', market: 'Marked', lowestAsk: 'Laveste pris',
+    range7: '1U', range30: '1M', range90: '3M', range365: '1Å',
+    avg7: '7-dages gns.', avg30: '30-dages gns.',
+    noData: 'Ingen prishistorik endnu. Hver kontrol tilføjer en dag.',
+    building: 'Historikken bygges op dag for dag fra nu.',
+    demo: 'Demohistorik: genereret omkring dagens priser.',
   },
   watchlist: {
     rawOnly: 'Kun raw', deals: 'Gode køb', lowest: 'Lavest', dealPct: '{pct} % godt køb', emptyTitle: 'Intet overvåget endnu',
