@@ -85,7 +85,7 @@ export const it: Translation = {
     vsMarket: 'vs mercato',
     liveListings: 'Inserzioni attive',
     loadFailed: 'Impossibile caricare le inserzioni',
-    pullToRetry: 'Trascina in basso per riprovare.',
+    pullToRetry: 'Trascina in basso per riprovare.', updating: 'Cerco nuovi annunci su eBay…',
     noListings: 'Nessuna inserzione al momento',
     noListingsBody: 'Prova un altro filtro di voto o torna più tardi.',
     footnote: 'Articolo + spedizione verso {country}, cambi BCE del {date}. “Consegnato” aggiunge l’IVA all’importazione e il costo doganale per articoli extra UE. Le etichette confrontano con il prezzo di mercato dello stesso voto. Stime, non consigli finanziari.',

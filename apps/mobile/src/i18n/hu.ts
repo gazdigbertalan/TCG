@@ -85,7 +85,7 @@ export const hu: Translation = {
     vsMarket: 'a piaci árhoz',
     liveListings: 'Élő hirdetések',
     loadFailed: 'Nem sikerült betölteni a hirdetéseket',
-    pullToRetry: 'Húzd le az újrapróbáláshoz.',
+    pullToRetry: 'Húzd le az újrapróbáláshoz.', updating: 'Új hirdetések keresése az eBay-en…',
     noListings: 'Most nincs hirdetés',
     noListingsBody: 'Próbálj másik grade-szűrőt, vagy nézz vissza később.',
     footnote: 'Ár + szállítás ide: {country}, az EKB {date}-i árfolyamán. A „Házhoz” ár az EU-n kívülről érkező tételeknél az import-áfát és a vámkezelési díjat is tartalmazza. A címkék az azonos grade-ű lap piaci árához mérnek. Becslés, nem befektetési tanács.',

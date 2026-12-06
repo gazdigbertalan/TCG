@@ -38,7 +38,7 @@ export const sl: Translation = {
   card: {
     notFound: 'Karte ni mogoče najti', illustrator: 'Ilustr. {name}', rawMarket: 'Cena raw', cardmarketTrend: 'Trend Cardmarket', noData: 'ni podatkov',
     lowestNow: 'Najcenejša', bestDeal: 'Top nakup', vsMarket: 'vs trg', liveListings: 'Aktualni oglasi',
-    loadFailed: 'Oglasov ni bilo mogoče naložiti', pullToRetry: 'Povleci navzdol za ponovni poskus.',
+    loadFailed: 'Oglasov ni bilo mogoče naložiti', pullToRetry: 'Povleci navzdol za ponovni poskus.', updating: 'Iščem nove oglase na eBayu…',
     noListings: 'Trenutno ni oglasov', noListingsBody: 'Poskusi drug filter ocene ali se vrni pozneje.',
     footnote: 'Izdelek + dostava v {country}, tečaji ECB z dne {date}. »Dostavljeno« pri izdelkih izven EU prišteje uvozni DDV in carinsko pristojbino. Oznake primerjajo s tržno ceno iste ocene. Ocene, ne finančni nasvet.',
     referencePrices: 'Tržne referenčne cene', noPriceData: 'Še ni cen — osvežujejo se dnevno.', asOf: 'na dan {date}',

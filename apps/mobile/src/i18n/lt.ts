@@ -38,7 +38,7 @@ export const lt: Translation = {
   card: {
     notFound: 'Kortelė nerasta', illustrator: 'Iliustr. {name}', rawMarket: 'Raw kaina', cardmarketTrend: 'Cardmarket tendencija', noData: 'nėra duomenų',
     lowestNow: 'Pigiausia', bestDeal: 'Top pirkinys', vsMarket: 'vs rinka', liveListings: 'Aktualūs skelbimai',
-    loadFailed: 'Nepavyko įkelti skelbimų', pullToRetry: 'Patrauk žemyn, kad bandytum dar kartą.',
+    loadFailed: 'Nepavyko įkelti skelbimų', pullToRetry: 'Patrauk žemyn, kad bandytum dar kartą.', updating: 'Ieškau naujų skelbimų eBay…',
     noListings: 'Šiuo metu skelbimų nėra', noListingsBody: 'Pabandyk kitą balo filtrą arba grįžk vėliau.',
     footnote: 'Prekė + pristatymas į {country}, ECB kursai {date}. „Pristatyta“ prekėms iš ne ES prideda importo PVM ir muitinės mokestį. Žymos lygina su to paties balo rinkos kaina. Apytikslės sumos, ne finansinė konsultacija.',
     referencePrices: 'Rinkos orientacinės kainos', noPriceData: 'Kainų dar nėra — atnaujinama kasdien.', asOf: '{date} duomenimis',

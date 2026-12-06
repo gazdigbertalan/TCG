@@ -85,7 +85,7 @@ export const nl: Translation = {
     vsMarket: 't.o.v. markt',
     liveListings: 'Live advertenties',
     loadFailed: 'Advertenties laden mislukt',
-    pullToRetry: 'Trek omlaag om opnieuw te proberen.',
+    pullToRetry: 'Trek omlaag om opnieuw te proberen.', updating: 'Nieuwe advertenties op eBay zoeken…',
     noListings: 'Nu geen advertenties',
     noListingsBody: 'Probeer een ander cijferfilter of kom later terug.',
     footnote: 'Artikel + verzending naar {country}, ECB-koersen van {date}. ‘Geleverd’ telt bij artikelen van buiten de EU de invoer-btw en douanekosten op. Deal-labels vergelijken met de marktprijs van hetzelfde cijfer. Schattingen, geen financieel advies.',

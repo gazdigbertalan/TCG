@@ -38,7 +38,7 @@ export const et: Translation = {
   card: {
     notFound: 'Kaarti ei leitud', illustrator: 'Illustr. {name}', rawMarket: 'Raw hind', cardmarketTrend: 'Cardmarketi trend', noData: 'andmed puuduvad',
     lowestNow: 'Odavaim', bestDeal: 'Top ost', vsMarket: 'vs turg', liveListings: 'Jooksvad kuulutused',
-    loadFailed: 'Kuulutusi ei õnnestunud laadida', pullToRetry: 'Tõmba alla, et uuesti proovida.',
+    loadFailed: 'Kuulutusi ei õnnestunud laadida', pullToRetry: 'Tõmba alla, et uuesti proovida.', updating: 'Otsin eBayst uusi kuulutusi…',
     noListings: 'Praegu kuulutusi pole', noListingsBody: 'Proovi teist hindefiltrit või tule hiljem tagasi.',
     footnote: 'Kaup + saatmine riiki {country}, EKP kursid seisuga {date}. „Kohale toimetatud“ lisab EL-i väliste kaupade puhul impordikäibemaksu ja tollitasu. Sildid võrdlevad sama hinde turuhinnaga. Hinnangud, mitte finantsnõuanne.',
     referencePrices: 'Turu viitehinnad', noPriceData: 'Hindu veel pole — uuendatakse iga päev.', asOf: 'seisuga {date}',

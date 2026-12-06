@@ -38,7 +38,7 @@ export const sk: Translation = {
   card: {
     notFound: 'Karta sa nenašla', illustrator: 'Ilustr. {name}', rawMarket: 'Cena raw', cardmarketTrend: 'Trend Cardmarket', noData: 'bez dát',
     lowestNow: 'Najlacnejšia', bestDeal: 'Top kúpa', vsMarket: 'vs trh', liveListings: 'Aktuálne ponuky',
-    loadFailed: 'Ponuky sa nepodarilo načítať', pullToRetry: 'Potiahni nadol a skús znova.',
+    loadFailed: 'Ponuky sa nepodarilo načítať', pullToRetry: 'Potiahni nadol a skús znova.', updating: 'Hľadám nové ponuky na eBay…',
     noListings: 'Teraz žiadne ponuky', noListingsBody: 'Skús iný filter známky alebo sa vráť neskôr.',
     footnote: 'Tovar + poštovné do {country}, kurzy ECB z {date}. „Doručené“ pri tovare mimo EÚ pripočítava dovoznú DPH a colný poplatok. Štítky porovnávajú s trhovou cenou rovnakej známky. Odhady, nie finančné poradenstvo.',
     referencePrices: 'Trhové referenčné ceny', noPriceData: 'Zatiaľ žiadne ceny — aktualizácia denne.', asOf: 'k {date}',

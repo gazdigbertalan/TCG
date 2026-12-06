@@ -38,7 +38,7 @@ export const hr: Translation = {
   card: {
     notFound: 'Karta nije pronađena', illustrator: 'Ilustr. {name}', rawMarket: 'Raw cijena', cardmarketTrend: 'Cardmarket trend', noData: 'nema podataka',
     lowestNow: 'Najjeftinije', bestDeal: 'Top kupnja', vsMarket: 'vs tržište', liveListings: 'Aktualni oglasi',
-    loadFailed: 'Oglasi se nisu mogli učitati', pullToRetry: 'Povuci prema dolje za ponovni pokušaj.',
+    loadFailed: 'Oglasi se nisu mogli učitati', pullToRetry: 'Povuci prema dolje za ponovni pokušaj.', updating: 'Tražim nove oglase na eBayu…',
     noListings: 'Trenutno nema oglasa', noListingsBody: 'Pokušaj drugi filtar ocjene ili se vrati kasnije.',
     footnote: 'Artikl + dostava u {country}, tečajevi ESB-a od {date}. „Dostavljeno” dodaje uvozni PDV i carinsku naknadu za artikle izvan EU-a. Oznake uspoređuju s tržišnom cijenom iste ocjene. Procjene, a ne financijski savjet.',
     referencePrices: 'Referentne tržišne cijene', noPriceData: 'Još nema cijena — osvježava se dnevno.', asOf: 'na dan {date}',

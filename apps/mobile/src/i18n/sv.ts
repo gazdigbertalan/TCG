@@ -38,7 +38,7 @@ export const sv: Translation = {
   card: {
     notFound: 'Kortet hittades inte', illustrator: 'Illus. {name}', rawMarket: 'Raw-pris', cardmarketTrend: 'Cardmarket-trend', noData: 'ingen data',
     lowestNow: 'Billigast', bestDeal: 'Bästa fynd', vsMarket: 'mot marknad', liveListings: 'Aktuella annonser',
-    loadFailed: 'Kunde inte ladda annonser', pullToRetry: 'Dra nedåt för att försöka igen.',
+    loadFailed: 'Kunde inte ladda annonser', pullToRetry: 'Dra nedåt för att försöka igen.', updating: 'Söker nya annonser på eBay…',
     noListings: 'Inga annonser just nu', noListingsBody: 'Prova ett annat betygsfilter eller kom tillbaka senare.',
     footnote: 'Vara + frakt till {country}, ECB-kurser från {date}. ”Levererat” lägger till importmoms och tullavgift för varor utanför EU. Etiketterna jämför med marknadspriset för samma betyg. Uppskattningar, inte finansiell rådgivning.',
     referencePrices: 'Referenspriser', noPriceData: 'Inga priser än — uppdateras dagligen.', asOf: 'per {date}',

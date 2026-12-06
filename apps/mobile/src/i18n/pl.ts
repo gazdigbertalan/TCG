@@ -85,7 +85,7 @@ export const pl: Translation = {
     vsMarket: 'vs rynek',
     liveListings: 'Aktualne oferty',
     loadFailed: 'Nie udało się wczytać ofert',
-    pullToRetry: 'Przeciągnij w dół, aby spróbować ponownie.',
+    pullToRetry: 'Przeciągnij w dół, aby spróbować ponownie.', updating: 'Szukam nowych ofert na eBay…',
     noListings: 'Brak ofert w tej chwili',
     noListingsBody: 'Spróbuj innego filtra oceny lub wróć później.',
     footnote: 'Przedmiot + wysyłka do {country}, kursy EBC z {date}. „Z dostawą” dolicza VAT importowy i opłatę celną dla przedmiotów spoza UE. Etykiety porównują z ceną rynkową tej samej oceny. Szacunki, nie porada finansowa.',

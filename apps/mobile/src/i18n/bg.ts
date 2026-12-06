@@ -38,7 +38,7 @@ export const bg: Translation = {
   card: {
     notFound: 'Картата не е намерена', illustrator: 'Илюстр. {name}', rawMarket: 'Raw цена', cardmarketTrend: 'Тренд Cardmarket', noData: 'няма данни',
     lowestNow: 'Най-евтина', bestDeal: 'Топ сделка', vsMarket: 'спрямо пазара', liveListings: 'Актуални обяви',
-    loadFailed: 'Обявите не се заредиха', pullToRetry: 'Плъзни надолу, за да опиташ отново.',
+    loadFailed: 'Обявите не се заредиха', pullToRetry: 'Плъзни надолу, за да опиташ отново.', updating: 'Търся нови обяви в eBay…',
     noListings: 'В момента няма обяви', noListingsBody: 'Опитай друг филтър за оценка или се върни по-късно.',
     footnote: 'Артикул + доставка до {country}, курсове на ЕЦБ от {date}. „Доставено“ добавя вносен ДДС и митническа такса за артикули извън ЕС. Етикетите сравняват с пазарната цена за същата оценка. Приблизителни стойности, не финансов съвет.',
     referencePrices: 'Пазарни референтни цени', noPriceData: 'Все още няма цени — обновяват се ежедневно.', asOf: 'към {date}',

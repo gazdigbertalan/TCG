@@ -88,7 +88,7 @@ export const en = {
     vsMarket: 'vs market',
     liveListings: 'Live listings',
     loadFailed: 'Couldn’t load listings',
-    pullToRetry: 'Pull down to try again.',
+    pullToRetry: 'Pull down to try again.', updating: 'Checking eBay for new listings…',
     noListings: 'No listings right now',
     noListingsBody: 'Try another grade filter, or check back later.',
     footnote: 'Item + shipping to {country}, ECB rates of {date}. “Delivered” adds the import VAT and customs fee for items from outside the EU. Deal labels compare with the market price of the same grade. Estimates, not financial advice.',

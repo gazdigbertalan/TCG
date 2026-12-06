@@ -38,7 +38,7 @@ export const fi: Translation = {
   card: {
     notFound: 'Korttia ei löytynyt', illustrator: 'Kuvitus {name}', rawMarket: 'Raw-hinta', cardmarketTrend: 'Cardmarket-trendi', noData: 'ei dataa',
     lowestNow: 'Halvin', bestDeal: 'Paras löytö', vsMarket: 'vs markkina', liveListings: 'Ajantasaiset ilmoitukset',
-    loadFailed: 'Ilmoituksia ei voitu ladata', pullToRetry: 'Vedä alas yrittääksesi uudelleen.',
+    loadFailed: 'Ilmoituksia ei voitu ladata', pullToRetry: 'Vedä alas yrittääksesi uudelleen.', updating: 'Haetaan uusia ilmoituksia eBaysta…',
     noListings: 'Ei ilmoituksia juuri nyt', noListingsBody: 'Kokeile toista arvosanasuodatinta tai palaa myöhemmin.',
     footnote: 'Tuote + postikulut maahan {country}, EKP:n kurssit {date}. ”Perillä” lisää EU:n ulkopuolisille tuotteille tuonnin arvonlisäveron ja tullimaksun. Merkinnät vertaavat saman arvosanan markkinahintaan. Arvioita, ei sijoitusneuvontaa.',
     referencePrices: 'Markkinoiden viitehinnat', noPriceData: 'Ei vielä hintoja — päivittyy päivittäin.', asOf: '{date} tilanne',

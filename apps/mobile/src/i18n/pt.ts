@@ -38,7 +38,7 @@ export const pt: Translation = {
   card: {
     notFound: 'Carta não encontrada', illustrator: 'Ilus. {name}', rawMarket: 'Preço raw', cardmarketTrend: 'Tendência Cardmarket', noData: 'sem dados',
     lowestNow: 'Mais barata', bestDeal: 'Top negócio', vsMarket: 'vs mercado', liveListings: 'Anúncios ativos',
-    loadFailed: 'Não foi possível carregar os anúncios', pullToRetry: 'Puxa para baixo para tentar de novo.',
+    loadFailed: 'Não foi possível carregar os anúncios', pullToRetry: 'Puxa para baixo para tentar de novo.', updating: 'A procurar novos anúncios no eBay…',
     noListings: 'Sem anúncios de momento', noListingsBody: 'Tenta outro filtro de nota ou volta mais tarde.',
     footnote: 'Artigo + portes para {country}, câmbios do BCE de {date}. «Entregue» soma o IVA de importação e a taxa alfandegária para artigos de fora da UE. As etiquetas comparam com o preço de mercado da mesma nota. Estimativas, não aconselhamento financeiro.',
     referencePrices: 'Preços de referência', noPriceData: 'Ainda sem preços — atualiza diariamente.', asOf: 'em {date}',

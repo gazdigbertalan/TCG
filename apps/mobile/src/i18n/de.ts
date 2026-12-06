@@ -85,7 +85,7 @@ export const de: Translation = {
     vsMarket: 'ggü. Markt',
     liveListings: 'Live-Angebote',
     loadFailed: 'Angebote konnten nicht geladen werden',
-    pullToRetry: 'Zum Wiederholen nach unten ziehen.',
+    pullToRetry: 'Zum Wiederholen nach unten ziehen.', updating: 'Suche neue Angebote auf eBay…',
     noListings: 'Gerade keine Angebote',
     noListingsBody: 'Anderen Notenfilter versuchen oder später wiederkommen.',
     footnote: 'Artikel + Versand nach {country}, EZB-Kurse vom {date}. „Geliefert“ enthält bei Artikeln von außerhalb der EU die Einfuhrumsatzsteuer und die Zollgebühr. Deal-Labels vergleichen mit dem Marktpreis derselben Note. Schätzungen, keine Finanzberatung.',

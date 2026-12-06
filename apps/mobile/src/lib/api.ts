@@ -68,15 +68,38 @@ function filterParams(f: ListingFilter, currency: string, country: string) {
   return p;
 }
 
+/**
+ * Listings already stored on the server show at once; the marketplace check (seconds on a first visit)
+ * runs alongside and replaces them when it lands.
+ */
 export function useCardListings(cardId: string, f: ListingFilter) {
   const api = useApi();
   const { currency, country } = usePrefs();
-  return useQuery({
-    queryKey: ['listings', 'card', cardId, f, currency, country],
+  const key = ['listings', 'card', cardId, f, currency, country];
+  const live = useQuery({
+    queryKey: key,
     queryFn: () => api<ListingsResponse>(`/v1/cards/${cardId}/listings?${filterParams(f, currency, country)}`),
     staleTime: 2 * 60_000,
     placeholderData: (prev) => prev,
   });
+  const stored = useQuery({
+    queryKey: [...key, 'stored'],
+    queryFn: () => {
+      const p = filterParams(f, currency, country);
+      p.set('refresh', 'never');
+      return api<ListingsResponse>(`/v1/cards/${cardId}/listings?${p}`);
+    },
+    staleTime: 2 * 60_000,
+    enabled: !live.data,
+  });
+  const early = !live.data && stored.data?.items.length ? stored.data : undefined;
+  return {
+    data: live.data ?? early,
+    isLoading: !live.data && !early && live.isLoading,
+    error: live.data || early ? null : live.error,
+    /** stored listings are showing while the marketplace is being checked */
+    updating: !!early && live.isFetching,
+  };
 }
 
 /** Pull-to-refresh: re-fetch the card's listings from the marketplace, skipping the server cache. */

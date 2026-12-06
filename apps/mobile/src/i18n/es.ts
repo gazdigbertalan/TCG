@@ -85,7 +85,7 @@ export const es: Translation = {
     vsMarket: 'vs mercado',
     liveListings: 'Anuncios activos',
     loadFailed: 'No se pudieron cargar los anuncios',
-    pullToRetry: 'Desliza hacia abajo para reintentar.',
+    pullToRetry: 'Desliza hacia abajo para reintentar.', updating: 'Buscando anuncios nuevos en eBay…',
     noListings: 'Ahora no hay anuncios',
     noListingsBody: 'Prueba otro filtro de nota o vuelve más tarde.',
     footnote: 'Artículo + envío a {country}, tipos del BCE del {date}. «Entregado» añade el IVA de importación y la tasa de aduana para artículos de fuera de la UE. Las etiquetas comparan con el precio de mercado de la misma nota. Estimaciones, no asesoramiento financiero.',

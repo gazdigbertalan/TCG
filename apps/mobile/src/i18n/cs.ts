@@ -38,7 +38,7 @@ export const cs: Translation = {
   card: {
     notFound: 'Karta nenalezena', illustrator: 'Ilustr. {name}', rawMarket: 'Cena raw', cardmarketTrend: 'Trend Cardmarket', noData: 'bez dat',
     lowestNow: 'Nejlevnější', bestDeal: 'Top koupě', vsMarket: 'vs trh', liveListings: 'Aktuální nabídky',
-    loadFailed: 'Nabídky se nepodařilo načíst', pullToRetry: 'Stáhni dolů a zkus to znovu.',
+    loadFailed: 'Nabídky se nepodařilo načíst', pullToRetry: 'Stáhni dolů a zkus to znovu.', updating: 'Hledám nové nabídky na eBay…',
     noListings: 'Teď žádné nabídky', noListingsBody: 'Zkus jiný filtr známky nebo se vrať později.',
     footnote: 'Zboží + poštovné do {country}, kurzy ECB ze dne {date}. „Doručeno“ u zboží mimo EU přičítá dovozní DPH a celní poplatek. Štítky porovnávají s tržní cenou stejné známky. Odhady, nikoli finanční poradenství.',
     referencePrices: 'Tržní referenční ceny', noPriceData: 'Zatím žádné ceny — aktualizace denně.', asOf: 'k {date}',

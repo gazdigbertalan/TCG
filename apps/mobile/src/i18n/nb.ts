@@ -38,7 +38,7 @@ export const nb: Translation = {
   card: {
     notFound: 'Fant ikke kortet', illustrator: 'Illus. {name}', rawMarket: 'Raw-pris', cardmarketTrend: 'Cardmarket-trend', noData: 'ingen data',
     lowestNow: 'Billigst', bestDeal: 'Beste kjøp', vsMarket: 'mot markedet', liveListings: 'Aktuelle annonser',
-    loadFailed: 'Kunne ikke laste annonser', pullToRetry: 'Dra ned for å prøve igjen.',
+    loadFailed: 'Kunne ikke laste annonser', pullToRetry: 'Dra ned for å prøve igjen.', updating: 'Søker etter nye annonser på eBay…',
     noListings: 'Ingen annonser akkurat nå', noListingsBody: 'Prøv et annet karakterfilter, eller kom tilbake senere.',
     footnote: 'Vare + frakt til {country}, ECB-kurser fra {date}. «Levert» legger til importmva. og tollgebyr for varer utenfor EU. Merkene sammenligner med markedsprisen for samme karakter. Anslag, ikke finansiell rådgivning.',
     referencePrices: 'Referansepriser', noPriceData: 'Ingen priser ennå — oppdateres daglig.', asOf: 'per {date}',

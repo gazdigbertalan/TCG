@@ -38,7 +38,7 @@ export const lv: Translation = {
   card: {
     notFound: 'Kārts nav atrasta', illustrator: 'Ilustr. {name}', rawMarket: 'Raw cena', cardmarketTrend: 'Cardmarket tendence', noData: 'nav datu',
     lowestNow: 'Lētākā', bestDeal: 'Top pirkums', vsMarket: 'pret tirgu', liveListings: 'Aktuālie sludinājumi',
-    loadFailed: 'Neizdevās ielādēt sludinājumus', pullToRetry: 'Pavelc uz leju, lai mēģinātu vēlreiz.',
+    loadFailed: 'Neizdevās ielādēt sludinājumus', pullToRetry: 'Pavelc uz leju, lai mēģinātu vēlreiz.', updating: 'Meklēju jaunus sludinājumus eBay…',
     noListings: 'Pašlaik nav sludinājumu', noListingsBody: 'Mēģini citu atzīmes filtru vai atgriezies vēlāk.',
     footnote: 'Prece + piegāde uz {country}, ECB kursi {date}. “Piegādāts” precēm ārpus ES pieskaita importa PVN un muitas maksu. Atzīmes salīdzina ar tās pašas atzīmes tirgus cenu. Aptuvenas summas, nevis finanšu padoms.',
     referencePrices: 'Tirgus atsauces cenas', noPriceData: 'Cenu vēl nav — atjauno katru dienu.', asOf: 'uz {date}',

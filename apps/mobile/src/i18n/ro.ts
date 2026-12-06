@@ -38,7 +38,7 @@ export const ro: Translation = {
   card: {
     notFound: 'Carte negăsită', illustrator: 'Ilustr. {name}', rawMarket: 'Preț raw', cardmarketTrend: 'Trend Cardmarket', noData: 'fără date',
     lowestNow: 'Cea mai ieftină', bestDeal: 'Top ofertă', vsMarket: 'vs piață', liveListings: 'Anunțuri active',
-    loadFailed: 'Anunțurile nu s-au putut încărca', pullToRetry: 'Trage în jos pentru a reîncerca.',
+    loadFailed: 'Anunțurile nu s-au putut încărca', pullToRetry: 'Trage în jos pentru a reîncerca.', updating: 'Caut anunțuri noi pe eBay…',
     noListings: 'Momentan niciun anunț', noListingsBody: 'Încearcă alt filtru de notă sau revino mai târziu.',
     footnote: 'Produs + transport către {country}, cursuri BCE din {date}. „Livrat” adaugă TVA-ul de import și taxa vamală pentru produse din afara UE. Etichetele compară cu prețul pieței pentru aceeași notă. Estimări, nu consultanță financiară.',
     referencePrices: 'Prețuri de referință', noPriceData: 'Încă nu există prețuri — se actualizează zilnic.', asOf: 'la {date}',

@@ -85,7 +85,7 @@ export const fr: Translation = {
     vsMarket: 'vs marché',
     liveListings: 'Annonces en direct',
     loadFailed: 'Impossible de charger les annonces',
-    pullToRetry: 'Tire vers le bas pour réessayer.',
+    pullToRetry: 'Tire vers le bas pour réessayer.', updating: 'Recherche de nouvelles annonces sur eBay…',
     noListings: 'Aucune annonce pour l’instant',
     noListingsBody: 'Essaie un autre filtre de note ou reviens plus tard.',
     footnote: 'Article + port vers {country}, taux BCE du {date}. « Livré » ajoute la TVA à l’importation et les frais de douane pour les articles hors UE. Les labels comparent au prix du marché de la même note. Estimations, pas des conseils financiers.',

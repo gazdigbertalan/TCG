@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DemoBanner } from '../../components/DemoBanner';
 import { DEFAULT_FILTER, ListingFilters, SortToggle } from '../../components/ListingFilters';
@@ -167,6 +167,12 @@ export default function CardScreen() {
             <ListingFilters value={filter} onChange={setFilter} inset={PAD} />
             {listings.data?.demo && <DemoBanner />}
             {listings.isLoading && <><ListingSkeleton /><ListingSkeleton /></>}
+            {listings.updating && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.xs }}>
+                <ActivityIndicator size="small" color={c.muted} />
+                <Text style={[tx.caption, { color: c.muted }]}>{t('card.updating')}</Text>
+              </View>
+            )}
             {listings.error && <EmptyState icon="cloud-offline-outline" title={t('card.loadFailed')} body={t('card.pullToRetry')} />}
             {listings.data && items.length === 0 && <EmptyState icon="pricetags-outline" title={t('card.noListings')} body={t('card.noListingsBody')} />}
             {items.map((l) => <ListingRow key={l.id} listing={l} />)}

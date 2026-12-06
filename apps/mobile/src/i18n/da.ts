@@ -38,7 +38,7 @@ export const da: Translation = {
   card: {
     notFound: 'Kortet blev ikke fundet', illustrator: 'Illus. {name}', rawMarket: 'Raw-pris', cardmarketTrend: 'Cardmarket-trend', noData: 'ingen data',
     lowestNow: 'Billigste', bestDeal: 'Bedste køb', vsMarket: 'mod markedet', liveListings: 'Aktuelle annoncer',
-    loadFailed: 'Annoncerne kunne ikke indlæses', pullToRetry: 'Træk ned for at prøve igen.',
+    loadFailed: 'Annoncerne kunne ikke indlæses', pullToRetry: 'Træk ned for at prøve igen.', updating: 'Søger efter nye annoncer på eBay…',
     noListings: 'Ingen annoncer lige nu', noListingsBody: 'Prøv et andet karakterfilter, eller kom tilbage senere.',
     footnote: 'Vare + fragt til {country}, ECB-kurser fra {date}. “Leveret” lægger importmoms og toldgebyr til for varer uden for EU. Etiketterne sammenligner med markedsprisen for samme karakter. Skøn, ikke finansiel rådgivning.',
     referencePrices: 'Referencepriser', noPriceData: 'Ingen priser endnu — opdateres dagligt.', asOf: 'pr. {date}',
