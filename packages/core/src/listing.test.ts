@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { classifyListing } from './listing-filter.js';
-import { extractNumbers, matchListing, type MatchCandidate } from './matcher.js';
+import { extractNumbers, matchListing, titleSetNames, type MatchCandidate } from './matcher.js';
 
 describe('classifyListing', () => {
   it.each([
@@ -107,5 +107,24 @@ describe('live eBay title formats (measurement 2026-12)', () => {
     expect(classifyListing('Pikachu carte Pokémon japonais').language).toBe('ja');
     expect(classifyListing('Sylveon ex 153/128 Full Art Englisch').language).toBe('en');
     expect(classifyListing('Mew ex 151/128 carta italiana inglese').language).toBe('en');
+  });
+});
+
+describe('titles that name another set', () => {
+  const gengar: MatchCandidate[] = [{ id: '30c-154', name: 'Gengar ex', numberNormalized: '154', setName: '30th Celebration', setOfficialCount: 128 }];
+  const setNames = titleSetNames(['30th Celebration', 'Temporal Forces', 'Celebrations', 'Mega Evolution', 'Scarlet & Violet', '151', 'Pitch Black']);
+
+  it('skips series names and number-only names', () => {
+    expect(setNames).toEqual(['30th celebration', 'temporal forces', 'celebrations', 'pitch black']);
+  });
+
+  it('distrusts a title that names another set', () => {
+    expect(matchListing('Pokémon TCG Gengar ex 154/128 Temporal Forces Ultra Rare Full Art Holo EN HP280', gengar, { setNames }).confidence).toBeLessThan(0.85);
+  });
+
+  it('still matches its own set, and the era name alone', () => {
+    expect(matchListing('Gengar ex 154/128 Special Illustration Rare 30th Celebration', gengar, { setNames }).confidence).toBeGreaterThanOrEqual(0.85);
+    expect(matchListing('Gengar ex 154/128 SIR Mega Evolution 30th Celebration TAG 10', gengar, { setNames }).confidence).toBeGreaterThanOrEqual(0.85);
+    expect(matchListing('Gengar ex 154/128 SIR Mega Evolution Card', gengar, { setNames }).confidence).toBeGreaterThanOrEqual(0.85);
   });
 });

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
-  classifyListing, convert, isUnknownGrade, roundMoney, type FxRates, matchListing, normalizeName, parseGrading,
+  classifyListing, convert, isUnknownGrade, roundMoney, type FxRates, matchListing, normalizeName, titleSetNames, parseGrading,
   type GradingAspects, type MatchCandidate, landedCost, type LandedConfig, type LandedCost, rateDeal, rawCondition, type DealLabel,
 } from '@tcg/core';
 import { askMedians, loadReferences, pickReference, type MarketReference } from './reference.js';
@@ -60,6 +60,15 @@ export async function loadCandidates(db: Db, name: string, limit = 80): Promise<
   }));
 }
 
+let setNamesCache: { at: number; names: string[] } | null = null;
+/** Catalog set names for the matcher's "names another set" check, cached for an hour. */
+export async function loadSetNames(db: Db): Promise<string[]> {
+  if (setNamesCache && Date.now() - setNamesCache.at < 3_600_000) return setNamesCache.names;
+  const r = await db.execute<{ name: string }>(sql`select distinct name from card_set`);
+  setNamesCache = { at: Date.now(), names: titleSetNames(r.rows.map((x) => x.name)) };
+  return setNamesCache.names;
+}
+
 export interface ProcessedListing {
   raw: RawListing;
   cardId: string | null;
@@ -74,10 +83,10 @@ export interface ProcessedListing {
 }
 
 /** Pure step: grading + single-card filter + language + catalog match. */
-export function processListing(raw: RawListing, candidates: MatchCandidate[], aspects: GradingAspects = {}): ProcessedListing {
+export function processListing(raw: RawListing, candidates: MatchCandidate[], aspects: GradingAspects = {}, setNames: string[] = []): ProcessedListing {
   const cls = classifyListing(raw.title);
   const g = parseGrading(raw.title, { conditionId: raw.conditionId, ...aspects });
-  const m = matchListing(raw.title, candidates);
+  const m = matchListing(raw.title, candidates, { setNames });
   const usable = cls.isSingle && cls.language === 'en' && m.confidence >= MATCH_THRESHOLD;
   return {
     raw,
@@ -142,7 +151,11 @@ function listingValues(p: ProcessedListing) {
  * Upsert listings in a few batched statements: one result page can hold 200 listings, and one
  * round trip per row made a card page wait minutes on a remote database.
  */
-export async function saveListings(db: Db, items: ProcessedListing[]) {
+/**
+ * `searched`: the cards this search was for. A listing they no longer match loses its old match
+ * (matching rules improve); a listing found by another search keeps a confident match it had.
+ */
+export async function saveListings(db: Db, items: ProcessedListing[], searched: string[] = []) {
   // one row per listing: ON CONFLICT cannot touch the same row twice in one statement
   const unique = new Map<string, ReturnType<typeof listingValues>>();
   for (const p of items) {
@@ -156,6 +169,8 @@ export async function saveListings(db: Db, items: ProcessedListing[]) {
       .filter((k) => k !== 'marketplaceId' && k !== 'externalId')
       .map((k) => [k, col(k)]),
   );
+  const searchedIds = searched.length ? sql`array[${sql.join(searched.map((id) => sql`${id}`), sql`, `)}]::uuid[]` : sql`array[]::uuid[]`;
+  const keepOld = sql`excluded.card_id is null and ${listing.matchConfidence} >= ${MATCH_THRESHOLD} and ${listing.cardId} <> all(${searchedIds})`;
   for (let i = 0; i < rows.length; i += 100) {
     const chunk = rows.slice(i, i + 100);
     const saved = await db.insert(listing).values(chunk).onConflictDoUpdate({
@@ -163,8 +178,8 @@ export async function saveListings(db: Db, items: ProcessedListing[]) {
       set: {
         ...set,
         // keep an existing confident match if this pass was less sure (e.g. other search query)
-        cardId: sql`case when excluded.card_id is null and ${listing.matchConfidence} >= ${MATCH_THRESHOLD} then ${listing.cardId} else excluded.card_id end`,
-        matchConfidence: sql`case when excluded.card_id is null and ${listing.matchConfidence} >= ${MATCH_THRESHOLD} then ${listing.matchConfidence} else excluded.match_confidence end`,
+        cardId: sql`case when ${keepOld} then ${listing.cardId} else excluded.card_id end`,
+        matchConfidence: sql`case when ${keepOld} then ${listing.matchConfidence} else excluded.match_confidence end`,
         lastSeenAt: sql`now()`,
         endedAt: null,
       },
@@ -213,8 +228,9 @@ export async function refreshQuery(
       let count = 0;
       try {
         const raws = await source.search({ marketplace, q, limit: 200, deliveryCountry: cfg.deliveryCountry, rawPriceHintEur: opts.rawPriceHintEur });
-        const processed = raws.map((r) => processListing(r, candidates));
-        await saveListings(db, processed);
+        const setNames = await loadSetNames(db);
+        const processed = raws.map((r) => processListing(r, candidates, {}, setNames));
+        await saveListings(db, processed, candidates.map((c) => c.id));
         count = raws.length;
         result = { marketplace, fetched: raws.length, matched: processed.filter((p) => p.cardId).length, cached: false };
       } catch (e) {

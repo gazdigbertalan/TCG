@@ -57,12 +57,26 @@ function tokenAfterName(title: string[], name: string[]): string | undefined {
  * (usually: cards whose name appears in the search query that produced the listing).
  * Pure function — the caller fetches candidates from the DB.
  */
-export function matchListing(title: string, candidates: MatchCandidate[]): MatchResult {
+export interface MatchOptions {
+  /** Every set name in the catalog: a title naming another set ("Temporal Forces") is likely another card */
+  setNames?: string[];
+}
+
+/** Series names reused as a base-set name: titles quote them as the era, not as the set. */
+const SERIES_NAMES = /^(mega evolution|scarlet & violet|sword & shield|sun & moon|black & white|xy|diamond & pearl|heartgold & soulsilver)\b/;
+
+/** Normalised set names worth looking for in a title (long enough not to hit ordinary words or numbers). */
+export function titleSetNames(names: string[]): string[] {
+  return [...new Set(names.map(normalizeName))].filter((n) => n.length >= 6 && /[a-z]{4}/.test(n) && !SERIES_NAMES.test(n));
+}
+
+export function matchListing(title: string, candidates: MatchCandidate[], opts: MatchOptions = {}): MatchResult {
   if (!candidates.length) return { candidate: null, confidence: 0, reason: 'no candidates' };
   const titleList = tokenize(title);
   const titleTokens = new Set(titleList);
   const titleNorm = normalizeName(title);
   const nums = extractNumbers(title);
+  const otherSets = opts.setNames ?? [];
 
   const scored = candidates.map((c) => {
     let score = 0;
@@ -93,7 +107,9 @@ export function matchListing(title: string, candidates: MatchCandidate[]): Match
     if (after && VARIANT_SUFFIX.has(after) && !nameTokens.includes(after)) { score -= 0.5; why.push(`variant-${after}`); }
 
     const setName = normalizeName(c.setName);
-    if (setName.length > 2 && titleNorm.includes(setName)) { score += 0.15; why.push('set-name'); }
+    const ownSet = setName.length > 2 && titleNorm.includes(setName);
+    if (ownSet) { score += 0.15; why.push('set-name'); }
+    else if (otherSets.some((n) => n !== setName && !setName.includes(n) && titleNorm.includes(n))) { score -= 0.3; why.push('other-set'); }
     if (c.ptcgoCode && titleTokens.has(c.ptcgoCode.toLowerCase())) { score += 0.05; why.push('set-code'); }
 
     return { c, score, why: why.join('+') };

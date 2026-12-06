@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildMessage, evaluateCard, priceCutPct } from './alerts.js';
 import { cardHistory, demoSeries } from './history.js';
-import { getCardListings, refreshCardListings } from './listings.js';
+import { getCardListings, processListing, refreshCardListings, saveListings } from './listings.js';
 
 config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
 const { db, pool } = createDb();
@@ -157,5 +157,22 @@ describe('gapToNext', () => {
     expect(gapToNext([160, 240, 250, 260, 280], 160)).toBeCloseTo(33.3, 1); // stands alone
     expect(gapToNext([300], 300)).toBeNull();
     expect(gapToNext(undefined, 10)).toBeNull();
+  });
+});
+
+describe('re-matching stored listings', () => {
+  const stored = async () => (await db.execute<{ card_id: string | null }>(sql`
+    select card_id from listing where external_id = 'hist-test-mid'`)).rows[0]!.card_id;
+  // the same listing, now judged as another Pokémon's card (no candidate matches)
+  const unmatched = processListing(raw('mid', 'Histozard 4/102 Base Set Holo NM', 104.5), []);
+
+  it('another search that does not recognise it keeps the old confident match', async () => {
+    await saveListings(db, [unmatched], []);
+    expect(await stored()).toBe(cardId);
+  });
+
+  it('a new search for the same card drops a match the current rules reject', async () => {
+    await saveListings(db, [unmatched], [cardId]);
+    expect(await stored()).toBeNull();
   });
 });
