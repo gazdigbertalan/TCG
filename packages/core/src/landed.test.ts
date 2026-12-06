@@ -77,3 +77,17 @@ describe('rawCondition', () => {
     expect(rawCondition('Umbreon VMAX 215/203 Alt Art')).toBeNull();
   });
 });
+
+describe('home currency and plain money', () => {
+  it('maps a country to its currency, euro by default', async () => {
+    const { currencyForCountry, formatPlain } = await import('./fx.js');
+    expect(currencyForCountry('HU')).toBe('HUF');
+    expect(currencyForCountry('pl')).toBe('PLN');
+    expect(currencyForCountry('DE')).toBe('EUR');
+    expect(currencyForCountry('BG')).toBe('EUR'); // euro since 2026
+    expect(currencyForCountry(null)).toBe('EUR');
+    expect(formatPlain(125000, 'HUF', 'hu').replace(/\s/g, ' ')).toBe('125 000 Ft');
+    expect(formatPlain(12.5, 'EUR')).toBe('€12.50');
+    expect(formatPlain(12.5, 'PLN', 'pl').replace(/\s/g, ' ')).toBe('12,50 zł');
+  });
+});

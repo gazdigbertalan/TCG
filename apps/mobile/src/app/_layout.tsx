@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { I18nProvider, useI18n } from '../i18n';
 import { useApi } from '../lib/api';
 import { AuthProvider, useAppAuth } from '../lib/auth';
-import { PrefsProvider } from '../lib/prefs';
+import { PrefsProvider, usePrefs } from '../lib/prefs';
 import { usePushNotifications } from '../lib/push';
 import { useColors } from '../lib/theme';
 
@@ -14,11 +14,12 @@ function RootNavigator() {
   const c = useColors();
   const { lang, t } = useI18n();
   const api = useApi();
+  const { currency, country } = usePrefs();
   usePushNotifications();
-  // the server writes push notifications in the user's language
+  // the server writes push notifications in the user's language and currency, and prices delivery to their country
   useEffect(() => {
-    if (isSignedIn) api('/v1/me', { method: 'PATCH', body: JSON.stringify({ locale: lang }) }).catch(() => {});
-  }, [isSignedIn, lang]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (isSignedIn) api('/v1/me', { method: 'PATCH', body: JSON.stringify({ locale: lang, displayCurrency: currency, country }) }).catch(() => {});
+  }, [isSignedIn, lang, currency, country]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!isLoaded) return null;
   return (
     <Stack screenOptions={{ headerStyle: { backgroundColor: c.bg }, headerTintColor: c.text, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal', contentStyle: { backgroundColor: c.bg } }}>

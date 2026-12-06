@@ -4,7 +4,7 @@ import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chips } from '../../components/Chips';
-import { deviceLocale, LANGUAGES, pickLang, useI18n, type Lang } from '../../i18n';
+import { deviceLocale, getFormatLocale, LANGUAGES, pickLang, useI18n, type Lang } from '../../i18n';
 import { LargeHeader } from '../../components/ui/LargeHeader';
 import { Row, Section } from '../../components/ui/Section';
 import { useApi } from '../../lib/api';
@@ -21,7 +21,7 @@ export default function ProfileScreen() {
   const [langOpen, setLangOpen] = useState(false);
   const langName = (l: Lang) => LANGUAGES.find((x) => x.code === l)!.name;
   const { enabled, signOut } = useAppAuth();
-  const { currency, setCurrency } = usePrefs();
+  const { currency, setCurrency, country } = usePrefs();
   const api = useApi();
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/v1/me') });
   const email = me.data?.user.email ?? (enabled ? '' : t('profile.devMode'));
@@ -80,7 +80,7 @@ export default function ProfileScreen() {
         </Section>
 
         <Section title={t('profile.delivery')} footer={t('profile.deliveryFooter')}>
-          <Row label={t('profile.shipTo')} value={me.data?.user.country ?? 'Hungary (HU)'} last />
+          <Row label={t('profile.shipTo')} value={countryName(country, getFormatLocale())} last />
         </Section>
 
         <Section title={t('profile.about')}>
@@ -111,3 +111,12 @@ const styles = StyleSheet.create({
   chips: { paddingHorizontal: space.lg, paddingBottom: space.md },
   signOut: { height: 50, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
 });
+
+function countryName(code: string, locale: string) {
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'region' }).of(code);
+    return name && name !== code ? `${name} (${code})` : code;
+  } catch {
+    return code;
+  }
+}

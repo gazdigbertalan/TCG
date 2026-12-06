@@ -111,7 +111,7 @@ export function buildMessage(kind: 'hot_deal' | WatchRule, v: ListingView, curre
   const w = words(lang);
   const money = (value: number, from: string) => {
     const x = convert(value, from, currency, rates);
-    return x == null ? formatPlain(value, from) : formatPlain(x, currency);
+    return x == null ? formatPlain(value, from, lang) : formatPlain(x, currency, lang);
   };
   const total = money(v.total ?? v.price, v.currency);
   const market = v.deal ? money(v.deal.reference.value, v.deal.reference.currency) : null;

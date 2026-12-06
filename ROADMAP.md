@@ -27,6 +27,10 @@ Launch: Android first, Hungarian collector community, English UI.
 - [x] `pnpm --filter @tcg/mobile i18n:check`: every language has every text with the same {placeholders}
 - [x] Round 2: Portuguese, Czech, Slovak, Romanian, Swedish, Danish, Finnish, Norwegian, Greek, Croatian, Slovenian,
       Bulgarian, Lithuanian, Latvian, Estonian (23 languages in all, CLDR plural forms, push wording for each)
+- [x] Each country gets its own currency (HU → Ft, PL → zł, CZ → Kč, SE/DK/NO → kr, CH → CHF, GB → £, euro countries → €)
+      and its own VAT for delivery, from the phone's region or the chosen language; a manual currency choice wins;
+      push notifications use the same currency
+- [ ] Delivery outside the EU (GB, NO, CH): landed cost still falls back to Hungary
 - [ ] Native speakers check the translations (Hungarian first)
 
 ## Card scanner + collection

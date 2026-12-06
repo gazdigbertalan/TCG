@@ -47,8 +47,8 @@ export function useCard(id: string) {
   });
 }
 
-function filterParams(f: ListingFilter, currency: string) {
-  const p = new URLSearchParams({ currency, grading: f.grading, sort: f.sort });
+function filterParams(f: ListingFilter, currency: string, country: string) {
+  const p = new URLSearchParams({ currency, country, grading: f.grading, sort: f.sort });
   if (f.grader) p.set('graders', f.grader);
   if (f.minGrade != null) p.set('minGrade', String(f.minGrade));
   if (f.type !== 'all') p.set('type', f.type);
@@ -57,10 +57,10 @@ function filterParams(f: ListingFilter, currency: string) {
 
 export function useCardListings(cardId: string, f: ListingFilter) {
   const api = useApi();
-  const { currency } = usePrefs();
+  const { currency, country } = usePrefs();
   return useQuery({
-    queryKey: ['listings', 'card', cardId, f, currency],
-    queryFn: () => api<ListingsResponse>(`/v1/cards/${cardId}/listings?${filterParams(f, currency)}`),
+    queryKey: ['listings', 'card', cardId, f, currency, country],
+    queryFn: () => api<ListingsResponse>(`/v1/cards/${cardId}/listings?${filterParams(f, currency, country)}`),
     staleTime: 2 * 60_000,
     placeholderData: (prev) => prev,
   });
@@ -70,23 +70,23 @@ export function useCardListings(cardId: string, f: ListingFilter) {
 export function useForceRefreshCard(cardId: string, f: ListingFilter) {
   const api = useApi();
   const qc = useQueryClient();
-  const { currency } = usePrefs();
+  const { currency, country } = usePrefs();
   return async () => {
-    const p = filterParams(f, currency);
+    const p = filterParams(f, currency, country);
     p.set('refresh', 'force');
     const data = await api<ListingsResponse>(`/v1/cards/${cardId}/listings?${p}`);
-    qc.setQueryData(['listings', 'card', cardId, f, currency], data);
+    qc.setQueryData(['listings', 'card', cardId, f, currency, country], data);
   };
 }
 
 export function useListingSearch(q: string, f: ListingFilter) {
   const api = useApi();
-  const { currency } = usePrefs();
+  const { currency, country } = usePrefs();
   const query = q.trim();
   return useQuery({
-    queryKey: ['listings', 'search', query, f, currency],
+    queryKey: ['listings', 'search', query, f, currency, country],
     queryFn: () => {
-      const p = filterParams(f, currency);
+      const p = filterParams(f, currency, country);
       p.set('q', query);
       return api<ListingsResponse>(`/v1/listings/search?${p}`);
     },
