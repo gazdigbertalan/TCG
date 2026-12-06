@@ -40,7 +40,7 @@ const RAW_PHRASES: RegExp[] = [
   /\b(NOT|NON|NO)[ -]?(GRADED|PSA|BGS|CGC|SGC|SLABBED)\b/,
   /\bRAW\b/,
   /\b(PSA|BGS|CGC|SGC|GRADE|GRADING|GEM)[ -]?(READY|CANDIDATE|WORTHY|POTENTIAL|QUALITY)\b/,
-  /\b(PSA|BGS|CGC|SGC) ?\d{1,2}(\.\d)? ?(READY|CANDIDATE|WORTHY|POTENTIAL|QUALITY)\b/,
+  /\b(PSA|BGS|CGC|SGC|GRADE) ?\d{1,2}(\.\d)? ?(READY|CANDIDATE|WORTHY|POTENTIAL|QUALITY|CONTENDER)\b/,
   /\b(READY|SEND|PERFECT|GREAT|IDEAL) (TO|FOR) (PSA|BGS|CGC|SGC|GRAD)/,
   /\b(POTENTIAL|POSSIBLE|FUTURE|LIKELY|EASY|SOLID) (PSA|BGS|CGC|SGC|GEM|\d)/,
   /\b(LIKE|COULD|WOULD|SHOULD|MIGHT|WILL) (BE )?(PSA|BGS|CGC|SGC|GRADE|GEM)/,
@@ -48,6 +48,9 @@ const RAW_PHRASES: RegExp[] = [
   /\bPRE[ -]?GRADE/,
   /\bMINT\? ?\b/,
 ];
+
+/** Smaller graders and "Grade 9" without a grader: graded, but not a grade key we compare (each sells apart). */
+const OTHER_GRADER = /\b(PCA|DSG|MGC|AGS|GMA|PCG|TGA|EGS|AOG|CGA|GSG|PGS|ARS|TOC|CGG|CCIC|OCE|AI ?GRAD(?:E|ED|ING)|ARENA ?CLUB|GRAAD|GRAD|GRADO|GRADE)[ :#-]*\d{1,2}(?:[.,]\d)?\b/;
 
 /** Not a card at all (slab without card etc.) — handled by listing filter, but keep grading honest. */
 const EMPTY_SLAB = /\b(EMPTY SLAB|SLAB ONLY|CASE ONLY|EMPTY CASE|LABEL ONLY)\b/;
@@ -139,7 +142,7 @@ export function parseGrading(title: string, aspects: GradingAspects = {}): Gradi
 
   // Grader named but no usable grade ("PSA graded Charizard", "slabbed by CGC")
   const graderOnly = GRADER_ALIASES.find(([re]) => re.test(t));
-  if (graderOnly || /\b(SLAB|SLABBED|GRADED)\b/.test(t) || aspects.conditionId === '2750') {
+  if (graderOnly || /\b(SLAB|SLABBED|GRADED)\b/.test(t) || OTHER_GRADER.test(t) || aspects.conditionId === '2750') {
     return result(graderOnly?.[1] ?? ag ?? null, null, certNo, 0.3, 'graded but grade unknown');
   }
 

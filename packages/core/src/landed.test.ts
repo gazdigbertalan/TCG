@@ -123,3 +123,18 @@ describe('titlePrinting', () => {
     expect(titlePrinting('Master Ball 153/165 Pokemon 151 NM', 'Master Ball')).toBeNull();
   });
 });
+
+describe('printing groups from the 2026-12-06 grouping audit', () => {
+  it.each([
+    ['Pokemon 2000 Lugia Holo 1st #9 Neo Genesis Psa 1 Pr', '1st-edition'],
+    ['2025 Pokemon Pikachu 025/165 Holo Rare Holiday Calendar Promo PSA 10 GEM MINT', 'stamped'],
+    ['Pokemon TCG: 2023 Pikachu Pokemon Together 025/165 Regular PSA 10', 'stamped'],
+    ['Fire Energy (#11 Charizard Stamped) Promo Battle Academy', 'stamped'],
+    ['Eevee (Pokemon Day 2025) (Reverse Cosmos Holo) 074/131 Promo', 'stamped'],
+    ['2024 POKEMON MEW EN 151 5-PACK MINI TINS 025/165 PIKACHU *HOLO SWIRL* PSA 10', 'cosmos'],
+    ['Pikachu 025/165 Pokemon Card 151 Costco Exclusive', 'cosmos'],
+    ['Charizard 4/102 Base Set Holo 1999', ''],
+  ])('%s → %s', (title, group) => {
+    expect(printingGroup(title)).toBe(group);
+  });
+});

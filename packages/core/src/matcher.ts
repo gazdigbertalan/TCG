@@ -9,6 +9,8 @@ export interface MatchCandidate {
   setName: string;
   setOfficialCount: number | null;
   ptcgoCode?: string | null;
+  /** year the set came out: a title dated years later ("2021", "2026") is a reprint, not this card */
+  releaseYear?: number | null;
 }
 
 export interface TitleNumbers {
@@ -46,19 +48,37 @@ const tokenize = (s: string) => normalizeName(s).replace(/[^a-z0-9δ'\s-]/g, ' '
  * Charizard says "4/102" like Base Set's. A title naming the reprint belongs to the reprint set's card, never to the
  * original; a title that does not name it is not the reprint.
  */
-const CLASSIC = /\bclassic coll(?:ection)?\b/;
+// "Classic Sammlung" / "Collezione Classica": eBay DE/IT titles; "CCC": TCGplayer's code for the Celebrations one
+const CLASSIC = /\b(classic (coll(?:ection)?|sammlung|collezione|coleccion)|collezione classica|ccc)\b/;
 const isReprintSet = (setName: string) => setName.includes('classic collection');
 /** how surely the title names this reprint set: 'specific' (its anniversary is named), 'generic', or null */
 function reprintFit(setName: string, title: string): 'specific' | 'generic' | null {
-  const year = setName.includes('30th') ? /\b30th\b/ : /\b(celebrations?|25th)\b/;
+  const is30 = setName.includes('30th');
+  // the 2021 and the 2026 collections reprint the same cards: the other anniversary named means the other set
+  if (is30 ? /\b(25th|celebrations)\b/.test(title) && !/\b30th\b/.test(title) : /\b30th\b/.test(title)) return null;
+  const year = is30 ? /\b30th\b/ : /\b(celebrations?|25th|gran fiesta|feierlichkeiten)\b/;
   if (year.test(title) && (CLASSIC.test(title) || !setName.includes('30th'))) return 'specific';
   return CLASSIC.test(title) ? 'generic' : null;
 }
 /** a title naming a reprint or an anniversary set: the plain original printing is not meant */
-const namesReprint = (title: string) => CLASSIC.test(title) || /\b(celebrations?|25th anniversary)\b/.test(title);
+const namesReprint = (title: string) => CLASSIC.test(title) || /\b(celebrations?|25th|30th|gran fiesta|grand party|feierlichkeiten)\b/.test(title);
 const ANNIVERSARY_SET = /celebration|mcdonald/;
 
 const VARIANT_SUFFIX = new Set(['v', 'vmax', 'vstar', 'gx', 'ex', 'break', 'lv', 'prime', 'legend']);
+/** Words before a Pokémon's name that make another card: "Dark Charizard", "Shining Charizard", "Lance's Charizard". */
+const OWNER_PREFIX = new Set(['dark', 'light', 'shining', 'radiant', 'mega', 'm', 'galarian', 'alolan', 'hisuian', 'paldean', 'shadow', 'team']);
+
+/** The title token right before the card's name tokens, if the name appears as a run. */
+function tokenBeforeName(title: string[], name: string[]): string | undefined {
+  if (!name.length) return undefined;
+  for (let i = 1; i + name.length <= title.length; i++) {
+    if (name.every((tk, j) => title[i + j] === tk)) return title[i - 1];
+  }
+  return undefined;
+}
+
+/** Years a title names ("1999", "2021"; "1999-2000" gives both). */
+const titleYears = (title: string) => [...title.matchAll(/(?:^|[^0-9])((?:199|20[0-3])\d)(?![0-9])/g)].map((m) => Number(m[1]));
 
 /** The title token right after the card's name tokens (in order), if the name appears as a run. */
 function tokenAfterName(title: string[], name: string[]): string | undefined {
@@ -104,11 +124,29 @@ export function matchListing(title: string, candidates: MatchCandidate[], opts: 
     else if (present / nameTokens.length >= 0.5) { score += 0.2; why.push('partial-name'); }
     else return { c, score: 0, why: 'name missing' };
 
+    // "Lance's Charizard", "Shining Charizard", "Charizard V": another card of the same Pokémon
+    const before = tokenBeforeName(titleList, nameTokens);
+    const owner = before && (before.endsWith("'s") || OWNER_PREFIX.has(before)) && !nameTokens.includes(before);
+    const after = tokenAfterName(titleList, nameTokens);
+    const variant = after && VARIANT_SUFFIX.has(after) && !nameTokens.includes(after);
+
+    // a title dated years after the set came out names a reprint (a Base Set card "2021" is the Celebrations one)
+    if (c.releaseYear) {
+      const years = titleYears(titleNorm);
+      if (years.length && !years.some((y) => y <= c.releaseYear! + 1)) return { c, score: 0, why: 'later year' };
+    }
+
     const setName = normalizeName(c.setName);
     if (isReprintSet(setName)) {
       // its own numbers ("CC002") are not printed the way sellers write them: the set name decides
       const fit = reprintFit(setName, titleNorm);
       if (!fit) return { c, score: 0, why: 'not the reprint' };
+      if (owner || variant) return { c, score: 0, why: 'another card' };
+      // a number in the title must be the original's ("4/102"), as one of the candidates has it
+      if (nums.pairs.length && !candidates.some((o) => !isReprintSet(normalizeName(o.setName)) && normalizeName(o.name) === normalizeName(c.name)
+        && nums.pairs.some((p) => p.number === o.numberNormalized && (p.total == null || o.setOfficialCount == null || p.total === o.setOfficialCount)))) {
+        return { c, score: 0, why: 'not the original number' };
+      }
       score += fit === 'specific' ? 0.5 : 0.3; why.push(`reprint-${fit}`);
       return { c, score, why: why.join('+') };
     }
@@ -130,13 +168,17 @@ export function matchListing(title: string, candidates: MatchCandidate[], opts: 
     }
 
     // "Charizard V 001/030" is not the card "Charizard": a mechanic suffix right after the name that the name lacks
-    const after = tokenAfterName(titleList, nameTokens);
-    if (after && VARIANT_SUFFIX.has(after) && !nameTokens.includes(after)) { score -= 0.5; why.push(`variant-${after}`); }
+    if (variant) { score -= 0.5; why.push(`variant-${after}`); }
+    if (owner) { score -= 0.5; why.push(`owner-${before}`); }
 
     const ownSet = setName.length > 2 && titleNorm.includes(setName);
+    const ownCode = !!c.ptcgoCode && titleTokens.has(c.ptcgoCode.toLowerCase());
     if (ownSet) { score += 0.15; why.push('set-name'); }
     else if (otherSets.some((n) => n !== setName && !setName.includes(n) && titleNorm.includes(n))) { score -= 0.3; why.push('other-set'); }
-    if (c.ptcgoCode && titleTokens.has(c.ptcgoCode.toLowerCase())) { score += 0.05; why.push('set-code'); }
+    else if (ownCode) { score += 0.1; why.push('set-code-as-set'); }
+    if (ownCode) { score += 0.05; why.push('set-code'); }
+    // slab-label style "2023 POKEMON 151 #199 CHARIZARD EX": a hashed number plus the set is as good as "199/165"
+    if ((ownSet || ownCode) && !pair && nums.hashed.includes(c.numberNormalized)) { score += 0.1; why.push('hash+set'); }
 
     return { c, score, why: why.join('+') };
   }).sort((a, b) => b.score - a.score);

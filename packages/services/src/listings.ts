@@ -21,17 +21,21 @@ export interface CardRow {
   setName: string;
   setOfficialCount: number | null;
   ptcgoCode: string | null;
+  releaseYear?: number | null;
 }
+
+const yearOf = (d: unknown) => (d instanceof Date ? d.getFullYear() : d ? Number(String(d).slice(0, 4)) || null : null);
 
 export async function loadCard(db: Db, cardId: string): Promise<CardRow | null> {
   const r = await db.execute<Record<string, unknown>>(sql`
-    select c.id, c.name, c.name_normalized, c.number, c.number_normalized, s.name as set_name, s.official_count, s.ptcgo_code
+    select c.id, c.name, c.name_normalized, c.number, c.number_normalized, s.name as set_name, s.official_count, s.ptcgo_code, s.release_date
     from card c join card_set s on s.id = c.set_id where c.id = ${cardId}`);
   const row = r.rows[0];
   return row ? {
     id: row.id as string, name: row.name as string, nameNormalized: row.name_normalized as string,
     number: row.number as string, numberNormalized: row.number_normalized as string,
     setName: row.set_name as string, setOfficialCount: (row.official_count as number) ?? null, ptcgoCode: (row.ptcgo_code as string) ?? null,
+    releaseYear: yearOf(row.release_date),
   } : null;
 }
 
@@ -52,7 +56,7 @@ export function cardQuery(c: Pick<CardRow, 'name' | 'number' | 'setOfficialCount
 export async function loadCandidates(db: Db, name: string, limit = 80): Promise<MatchCandidate[]> {
   const n = normalizeName(name).replace(/[%_]/g, '');
   const r = await db.execute<Record<string, unknown>>(sql`
-    select c.id, c.name, c.number_normalized, s.name as set_name, s.official_count, s.ptcgo_code
+    select c.id, c.name, c.number_normalized, s.name as set_name, s.official_count, s.ptcgo_code, s.release_date
     from card c join card_set s on s.id = c.set_id
     where c.name_normalized like ${'%' + n + '%'} and c.language = 'en'
     order by (c.name_normalized = ${n}) desc, s.release_date desc nulls last
@@ -60,6 +64,7 @@ export async function loadCandidates(db: Db, name: string, limit = 80): Promise<
   return r.rows.map((row) => ({
     id: row.id as string, name: row.name as string, numberNormalized: row.number_normalized as string,
     setName: row.set_name as string, setOfficialCount: (row.official_count as number) ?? null, ptcgoCode: (row.ptcgo_code as string) ?? null,
+    releaseYear: yearOf(row.release_date),
   }));
 }
 
@@ -294,7 +299,7 @@ export async function refreshCardListings(db: Db, cfg: ListingsConfig, cardId: s
   if (!card) return null;
   const candidates = await loadCandidates(db, card.name);
   if (!candidates.some((c) => c.id === card.id)) {
-    candidates.unshift({ id: card.id, name: card.name, numberNormalized: card.numberNormalized, setName: card.setName, setOfficialCount: card.setOfficialCount, ptcgoCode: card.ptcgoCode });
+    candidates.unshift({ id: card.id, name: card.name, numberNormalized: card.numberNormalized, setName: card.setName, setOfficialCount: card.setOfficialCount, ptcgoCode: card.ptcgoCode, releaseYear: card.releaseYear });
   }
   // demo mode prices generated listings around the card's real market price
   let rawPriceHintEur: number | undefined;

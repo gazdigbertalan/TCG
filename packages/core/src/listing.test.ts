@@ -150,3 +150,112 @@ describe('titles that name another set', () => {
     expect(matchListing('Gengar ex 154/128 SIR Mega Evolution Card', gengar, { setNames }).confidence).toBeGreaterThanOrEqual(0.85);
   });
 });
+
+describe('grouping audit 2026-12-06 (live eBay titles)', () => {
+  it.each([
+    ['Vintage Pokemon TCG Lugia 9/111 Neo Genesis Novelty Keychain', 'fake'],
+    ['Lugia Neo Genesis 9/111 Pokemon Magnetic 🧲 Extended Art Case', 'accessory'],
+    ['Pokemon TCG Extended Art Acryl Case Karte Lugia Holo Rare 9/111 Neo Genesis', 'accessory'],
+    ['Umbreon VMAX 215/203 Pokemon Extended Artwork For PSA CGC BGS TAG RAW', 'accessory'],
+    ['Pokemon Umbreon Vmax 215/203 095 PSA TAG GRADED Extended Artwork Framed Display', 'accessory'],
+    ['Charizard ex MEW 199/165 CREDIT CARD SKIN', 'accessory'],
+    ['The Pokemon Company Charizard ex 199/165 SV 151 Special Kreditkartenhülle', 'accessory'],
+    ['Charizard 4/102 Pokemon Pokémon Karte Golden Kühlschrankmagnet 50x70mm Base Set WOTC', 'accessory'],
+    ['Pokemon Trading Card - 25th Celebrations - Charizard & Pikachu Pin', 'accessory'],
+    ['Charizard EX 199/165 SV: 151 Art Insert for PSA / Graded Guard No Card', 'accessory'],
+    ['LESEN Pokemon Umbreon Vmax 215/203 weiche warme Plüschdecke 50x60', 'accessory'],
+    ['Pokemon Charizard 4/102 Solid Metal Trading Card - Gold (A333)', 'fake'],
+    ['Pokemon Metallkarte Glurak Charizard 4/102 1999 Base Set Goldcard', 'fake'],
+    ['Charizard 4/102 Base Set Gold Card English Pokémon', 'fake'],
+    ['Charizard Ex 199/165 Pokemon Premium Gold Metall Karte Sammlerstück', 'fake'],
+    ['Wizards of the Coast Blastoise 2/102 Base Set Rare Alt Art Wood EN 1999', 'fake'],
+    ['Mehrschichtige 3D Glurak (4/102 = Charizard) Pokemon Karte', 'fake'],
+    ['Pokémon Company Charizard 11/108 XY Evolutions Full Art NON-TCG', 'fake'],
+    ['Pokémon MystoKai Mystery Pack - WOTC Charizard 4/102 Base Set - BESCHREIBUNG LESEN', 'lot'],
+    ['Shadowless Blastoise Line 2/102, 42/102, 63/102 WOTC 1999 Holo Pokémon Cards', 'lot'],
+    ['Pokemon - Charizard 4/102 / Charmeleon 24/102/ Charmander 69/130 1st Edition...', 'lot'],
+    ['3x Pikachu (Reverse Cosmos Holo) (Costco Exclusive) 025/165 W/Swirl Pokemon NM', 'lot'],
+    // kept: the real card, and the real card sold with a display case
+    ['Mega Gengar ex 284/217 TAG 10 Gem Mint Pokemon Ascended SIR 2026 Art/Case Incl.', null],
+    ['2026 Pokémon Mega Gengar ex 284/217 SIR Ascended Heroes TAG 10 w/ Art Case', null],
+    ['Mega Charizard Y ex 294/217 Me Ascended Heroes Holo PSA 9 GOLD CARD', null],
+    ['Pikachu 025/165 Scarlet Violet 151 PSA 9 MINT', null],
+    ['Pikachu - 025/165 - Pokemon 151 Reverse Cosmos Holo Rare Card NM', null],
+    ['Special Metal Energy 95/105 Holo', null],
+  ])('%s → %s', (title, exclusion) => {
+    expect(classifyListing(title).exclusion).toBe(exclusion);
+  });
+
+  it.each([
+    ['Lugia 9/111 Neo Genesis ITA - Pokemon TCG Italiana - Vintage Holo', 'it'],
+    ['Lugia neo genesis 9/111 holo ita unlimited raw', 'it'],
+    ['Pokémon Eevee 074/131 Prismatic Evolutions IT', 'it'],
+    ['Pokemon Umbreon VMAX 215/203 Ethereal Evolutions GRAAD 8.5 2021 Card', 'it'],
+    ['2023 Pokemon Mew DE Charizard ex Special Illustration Rare #199 PSA 9', 'de'],
+    ['PSA 8 Lugia DE 186/195 Silver Stormwind', 'de'],
+    ['Mega-Glurak X EX 125/094 PFL DE Special Illustration Rare PSA 9', 'de'],
+    ['Lugia 9/111 Neo Genesis Pokémon Karte Fr', 'fr'],
+    ['Pokemon Pikachu 025/165 ReverseEV3.5 151 FR', 'fr'],
+    ['Pokemon Card Noctali VMAX 215/203 Celestial Evolution FR Alt / Negotiable', 'fr'],
+    ['Umbreon VMAX 215/203 Spain Ilus KEIICHIRO ITO 2021 PS 310', 'es'],
+    ['Charizard 4/102 Base Set Holo (Niederländisch)', 'nl'],
+    ['PSA 10 Pikachu C Monster Ball Mirror SV2a 025/165 Pokemon Card 151', 'ja'],
+    ['PSA 9 Pikachu Pokemon Card Japonés 025/165 C Holo 151 Master Ball Mirror LM42', 'ja'],
+    ['Pokemon TCG Ascended Heroes Pikachu ex SIR 276/217 PT', 'pt'],
+    // English stays English
+    ['Pokemon Glurak Charizard 11/108 PSA 8 EN XY Evolutions Holo Arita 2016', 'en'],
+    ['2016 POKEMON XY EVOLUTIONS #11 CHARIZARD-HOLO PSA 8 GET IT NOW', 'en'],
+    ['Pokemon Card Pikachu Scarlet & Violet 151 Reverse Holo 025/165 Near Mint', 'en'],
+    ['Pikachu 025/165 Pokemon Holiday Snowflake Stamped Promo / Sealed', 'en'],
+  ])('language of %s → %s', (title, lang) => {
+    expect(classifyListing(title).language).toBe(lang);
+  });
+
+  const R = (id: string, name: string, num: string, setName: string, total: number | null, releaseYear: number, ptcgoCode?: string): MatchCandidate =>
+    ({ id, name, numberNormalized: num, setName, setOfficialCount: total, releaseYear, ptcgoCode });
+  const cands = [
+    R('base1-4', 'Charizard', '4', 'Base Set', 102, 1999),
+    R('base1-2', 'Blastoise', '2', 'Base Set', 102, 1999),
+    R('base1-15', 'Venusaur', '15', 'Base Set', 102, 1999),
+    R('cel25cc-CC002', 'Charizard', 'cc2', 'Celebrations Classic Collection', 25, 2021),
+    R('30th-c-001', 'Charizard', '1', '30th Classic Collection', 30, 2026),
+    R('cel25-swsh133', "Lance's Charizard V", 'swsh133', 'SWSH Black Star Promos', null, 2020),
+    R('evo-11', 'Charizard', '11', 'Evolutions', 108, 2016),
+    R('mew-199', 'Charizard ex', '199', '151', 165, 2023, 'MEW'),
+    R('pfl-125', 'Mega Charizard X ex', '125', 'Phantasmal Flames', 94, 2025, 'PFL'),
+  ];
+  const id = (t: string) => {
+    const r = matchListing(t, cands);
+    return r.confidence >= 0.7 ? r.candidate?.id ?? null : null;
+  };
+
+  it('keeps reprints off the original', () => {
+    expect(id('Blastoise Holofoil [CCC - 2/102] NM')).toBeNull();
+    // "Classic Sammlung" names a Classic Collection but not which one: not the original, not a guess
+    expect(id('Pokémon Charizard Holo Rare 4/102 Base Set Classic Sammlung Karte 120 HP')).toBeNull();
+    expect(id('Carta Pokémon Blastoise CEL BS 2/102 Gran Fiesta 25th Casi Nueva Holo')).toBeNull();
+    expect(id('Pokémon Blastoise Holo 2025 2/102')).toBeNull();
+    expect(id('Venusaur 15/102 Base Set Holo / / Pokemon TCG - 2021 / CGC 10 Gem Mint')).toBeNull();
+    expect(id('Pokemon TCG Venusaur Base Set 15/102 Holo Rare Stage 2 100 HP EN 1999 25th')).toBeNull();
+    expect(id('ACE 10 Charizard Holo 4/102 Classic - 30th Anniversary Pokemon')).not.toBe('base1-4');
+    expect(id('1999 Pokemon Base Set Blastoise 2/102 Holo Rare Unlimited WOTC 1999-2000')).toBe('base1-2');
+  });
+
+  it('keeps the 2021 and 2026 Classic Collections apart', () => {
+    expect(id('Pokemon Karte Charizard 4/102 30th Celebration Classic Sammlung 30C NM/M')).toBe('30th-c-001');
+    expect(id('2026 Pokemon 30th Celebration Charizard Holo #4/102 CGC 10 Gem Mint')).not.toBe('cel25cc-CC002');
+    expect(id('Charizard 4/102 30th Celebrations Classic Collection fresh pull NM+')).toBe('30th-c-001');
+    expect(id('2021 Pokemon Celebrations Classic Collection Charizard Holo Classic PSA 9 #4')).toBe('cel25cc-CC002');
+  });
+
+  it('does not put other Charizards on the Classic Collection one', () => {
+    expect(id("Lance's Charizard V SWSH133 Black Star Promo Celebrations Pokémon 2021")).not.toBe('cel25cc-CC002');
+    expect(id('POKEMON ROCKET\'S ZAPDOS CELEBRATION 15/132 ITA NM NO GOLD STAR SHINING CHARIZARD')).toBeNull();
+    expect(id('Charizard MA6 168/130 Base Set Classic 30th Celebration Pokemon TCG Indonesien')).toBeNull();
+  });
+
+  it('reads slab-label titles', () => {
+    expect(id('2023 POKEMON 151 #199 CHARIZARD EX CGC 10 GEM MINT')).toBe('mew-199');
+    expect(id('#1 2025 Pokemon PFL En Special Illustration Rare #125 Mega Charizard Ex PSA 10')).toBe('pfl-125');
+  });
+});

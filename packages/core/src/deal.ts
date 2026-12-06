@@ -49,7 +49,7 @@ export type TitlePrinting = 'reverse' | 'special' | null;
 
 // [group, pattern]; the first that matches names the group
 const PRINTINGS: [string, RegExp][] = [
-  ['1st-edition', /\b(1st ed(?:ition)?|first edition|1\. ?(?:edition|auflage)|erstauflage|1(?:ere|ère) [eé]dition|premi[eè]re [eé]dition|prima edizione)\b/],
+  ['1st-edition', /\b(1st ed(?:ition)?|1st(?! (?:place|prize|anniversary|gen))|first edition|1\. ?(?:edition|auflage)|erstauflage|1(?:ere|ère) [eé]dition|premi[eè]re [eé]dition|prima edizione)\b/],
   ['shadowless', /\bshadowless\b/],
   // Base Set's 1999-2000 "4th print" (UK) sells apart from the unlimited print
   ['4th-print', /\b(4th print(?:ing)?|1999-2000|uk print)\b/],
@@ -59,8 +59,9 @@ const PRINTINGS: [string, RegExp][] = [
   ['energy-pattern', /\benergy symbol pattern\b/],
   ['staff', /\bstaff\b/],
   ['prerelease', /\bpre-?release\b/],
-  ['stamped', /\b(stamp(?:ed)?|league|championships?)\b/],
-  ['cosmos', /\bcosmos\b/],
+  // promos of the same card with a stamp: holiday calendar (snowflake), Pokémon Together, Poké Post, Pokémon Day, Battle Academy
+  ['stamped', /\b(stamp(?:ed)?|league|championships?|holiday calend[ae]r|advent calendar|snowflake|pok[eé]mon together|pok[eé] post|pok[eé]mon day|battle academy)\b/],
+  ['cosmos', /\b(cosmos|costco|mini tins?)\b/],
   ['cracked-ice', /\bcracked ice\b/],
   ['jumbo', /\b(jumbo|oversized?)\b/],
   ['error', /\b(error|misprint|mis-?cut)\b/],

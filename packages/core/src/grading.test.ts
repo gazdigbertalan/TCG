@@ -113,3 +113,24 @@ describe('parseGrading – structured eBay data', () => {
     expect(parseGrading('PSA 10 Charizard EMPTY SLAB case only').grade).toBeNull();
   });
 });
+
+import { isUnknownGrade } from './grading.js';
+
+describe('smaller graders: graded, never raw', () => {
+  it.each([
+    '1999 Pokémon Base BLASTOISE #2/102 Holo 💎 DSG 6 EX/NM',
+    'UMBREON VMAX - 215/203 - Evolving Skies - PCA 9.5 MINT',
+    'Pokemon Lugia V 186/195 Full Art Silver Storm 2022 Ita GRADE 9.5',
+    'Pokemon Umbreon Vmax - 215/203 - Ethereal Evolutions - Aigrading 9.5 ITA 2021',
+    '🔥 MGC 1 POOR CHARIZARD HOLO RARE / BASE SET 4/102🔥',
+    'Mega Charizard X ex 125/094 CGA 9 - Pokemon Card',
+  ])('%s', (title) => {
+    const r = parseGrading(title);
+    expect(r.gradeKey).toBe('raw');
+    expect(isUnknownGrade(r)).toBe(true);
+  });
+
+  it('still reads grading bait as raw', () => {
+    expect(isUnknownGrade(parseGrading('Charizard 4/102 Grade 9 candidate'))).toBe(false);
+  });
+});

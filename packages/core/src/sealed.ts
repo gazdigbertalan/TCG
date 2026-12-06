@@ -73,7 +73,7 @@ function kindOf(t: string): ProductKind | null {
 
 export function classifySealed(title: string): SealedClassification {
   const t = titleForRules(title);
-  const language = titleLanguage(t);
+  const language = titleLanguage(t, title);
   const kind = kindOf(t);
   let exclusion: SealedExclusion | null = null;
   if (DECOY.test(t)) exclusion = 'decoy';
