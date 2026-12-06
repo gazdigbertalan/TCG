@@ -37,7 +37,7 @@ const source: ListingSource = {
     ];
   },
 };
-const cfg = { source, marketplaces: ['ebay_de' as const], deliveryCountry: 'HU', maxAgeMinutes: 0, maxPages: 1, scanMaxPages: 1, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
+const cfg = { source, marketplaces: ['ebay_de' as const], deliveryCountry: 'HU', maxAgeMinutes: 0, maxPages: 1, scanMaxPages: 1, dailyCallLimit: 0, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
 let etbId = '';
 
 const cleanup = async () => {

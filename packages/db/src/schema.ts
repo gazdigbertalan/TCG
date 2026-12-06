@@ -154,6 +154,13 @@ export const listingFetch = pgTable('listing_fetch', {
   error: text('error'),
 }, (t) => [primaryKey({ columns: [t.queryHash, t.marketplaceId] })]);
 
+/** Marketplace API calls per hour and source: the daily eBay call limit is checked over the last 24 hours. */
+export const apiUsage = pgTable('api_usage', {
+  hour: timestamp('hour', { withTimezone: true }).notNull(),
+  source: text('source').notNull(),
+  calls: integer('calls').notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.hour, t.source] })]);
+
 export const listingPriceSnapshot = pgTable('listing_price_snapshot', {
   listingId: uuid('listing_id').notNull().references(() => listing.id, { onDelete: 'cascade' }),
   observedAt: timestamp('observed_at', { withTimezone: true }).notNull().defaultNow(),

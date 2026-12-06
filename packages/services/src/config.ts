@@ -16,6 +16,8 @@ export interface ListingsConfig {
   maxPages: number;
   /** The same for the background scanner, which runs within the daily eBay call budget */
   scanMaxPages: number;
+  /** eBay calls allowed in any 24 hours, everything included (eBay's own limit is 5 000); 0 = no limit */
+  dailyCallLimit: number;
 }
 
 const ALL: MarketplaceId[] = [...MARKETPLACE_IDS];
@@ -39,6 +41,7 @@ export function listingsConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Lis
     maxAgeMinutes: Number(env.LISTINGS_MAX_AGE_MIN ?? 15),
     maxPages: Math.max(1, Number(env.EBAY_MAX_PAGES ?? 5)),
     scanMaxPages: Math.max(1, Number(env.EBAY_SCAN_MAX_PAGES ?? 2)),
+    dailyCallLimit: Number(env.EBAY_DAILY_CALL_LIMIT ?? 4800),
     landed: {
       dutyPct: Number(env.IMPORT_DUTY_PCT ?? DEFAULT_LANDED.dutyPct),
       clearanceFeeEur: Number(env.IMPORT_CLEARANCE_FEE_EUR ?? DEFAULT_LANDED.clearanceFeeEur),

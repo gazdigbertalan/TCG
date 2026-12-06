@@ -13,7 +13,7 @@
 import { createDb, sql } from '@tcg/db';
 import {
   getCardListings, getLatestRates, getProductListings, hotDealConfigFromEnv, isHotDeal, listingsConfigFromEnv, listProducts,
-  refreshCardListings, refreshProductListings, type ListingView,
+  refreshCardListings, refreshProductListings, callsLast24h, type ListingView,
 } from '@tcg/services';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -230,6 +230,7 @@ try {
     ...sealedRows.flatMap((r) => r.errors.map((e) => `- ${md(r.name)}: ${md(e)}`)),
     ``,
   ];
+  lines.push('', `eBay calls in the last 24 hours (everything): ${await callsLast24h(db, 'ebay')} of ${cfg.dailyCallLimit} allowed (eBay: 5 000).`);
   writeFileSync(OUT, lines.join('\n'));
   log.info({ file: OUT, hotDeals: sum((r) => r.hot), fetched, active }, 'measure: report written');
 } finally {

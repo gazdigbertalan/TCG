@@ -31,7 +31,7 @@ const fake: ListingSource = {
     ];
   },
 };
-const cfg = { source: fake, marketplaces: ['ebay_us' as const], deliveryCountry: 'HU', maxAgeMinutes: 15, maxPages: 1, scanMaxPages: 1, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
+const cfg = { source: fake, marketplaces: ['ebay_us' as const], deliveryCountry: 'HU', maxAgeMinutes: 15, maxPages: 1, scanMaxPages: 1, dailyCallLimit: 0, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
 let cardId = '';
 let card2Id = '';
 

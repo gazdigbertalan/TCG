@@ -9,7 +9,7 @@
  */
 import { TcgdexCatalogSource } from '@tcg/connectors';
 import { createDb } from '@tcg/db';
-import { listingsConfigFromEnv, syncFxRates, syncProducts } from '@tcg/services';
+import { callsLast24h, cleanup, listingsConfigFromEnv, syncFxRates, syncProducts } from '@tcg/services';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { env, log } from './env.js';
@@ -26,7 +26,9 @@ const jobs: Record<string, () => Promise<unknown>> = {
   'sync-sets': async () => ({ ...(await syncSets(db, catalogSource, log)), newProducts: await syncProducts(db) }),
   enrich: () => enrichCards(db, catalogSource, log, { limit: env.enrichBatch }),
   fx: () => syncFxRates(db).then((fx) => ({ date: fx.date, currencies: Object.keys(fx.rates).length })),
-  alerts: () => alertsJob(db, listingsCfg, log),
+  alerts: async () => ({ ...(await alertsJob(db, listingsCfg, log)), ebayCallsLast24h: await callsLast24h(db, 'ebay') }),
+  // old listings, eBay payloads, fetch and usage records
+  cleanup: () => cleanup(db),
 };
 
 async function redisAvailable(url: string): Promise<boolean> {
@@ -58,6 +60,8 @@ if (await redisAvailable(env.redisUrl)) {
   // ECB publishes around 16:00 CET on business days
   await queue.upsertJobScheduler('fx-sync', { pattern: '23 16,18 * * 1-5', tz: 'Europe/Berlin' }, { name: 'fx' });
   await queue.upsertJobScheduler('alerts', { every: env.alertsEveryMin * 60 * 1000 }, { name: 'alerts' });
+  await queue.upsertJobScheduler('cleanup', { pattern: '41 4 * * *', tz: 'Europe/Budapest' }, { name: 'cleanup' });
+  await queue.add('cleanup', {});
   await queue.add('fx', {}, { jobId: 'fx-startup' });
 
   const worker = new Worker('catalog', async (job) => {
@@ -89,11 +93,13 @@ if (await redisAvailable(env.redisUrl)) {
     closers.push(async () => clearInterval(h));
   };
   run('fx');
+  run('cleanup');
   run('alerts');
   every('alerts', env.alertsEveryMin);
   every('enrich', 30);
   every('fx', 6 * 60);
   every('sync-sets', 24 * 60);
+  every('cleanup', 24 * 60);
   closers.push(() => chain);
   log.info({ alertsEveryMin: env.alertsEveryMin }, 'worker started (in-process scheduler)');
 }

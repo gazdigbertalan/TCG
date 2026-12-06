@@ -10,7 +10,7 @@
  */
 import { median, printingGroup, slabGroup } from '@tcg/core';
 import { createDb, sql } from '@tcg/db';
-import { getCardListings, getLatestRates, listingsConfigFromEnv, refreshCardListings, type ListingView } from '@tcg/services';
+import { callsLast24h, getCardListings, getLatestRates, listingsConfigFromEnv, refreshCardListings, type ListingView } from '@tcg/services';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { env, log } from '../env.js';
@@ -124,7 +124,7 @@ try {
     }
     log.info({ n: `${i + 1}/${cards.length}`, card: label }, 'group audit: card');
   }
-  out.splice(4, 0, `Flagged lines: ${flagged}.`);
+  out.splice(4, 0, `Flagged lines: ${flagged}. eBay calls in the last 24 hours (everything): ${await callsLast24h(db, 'ebay')} of ${cfg.dailyCallLimit} allowed (eBay: 5 000).`);
   writeFileSync(OUT, out.join('\n'));
   log.info({ file: OUT }, 'group audit: done');
 } finally {

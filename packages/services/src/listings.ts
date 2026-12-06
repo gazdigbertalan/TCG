@@ -4,6 +4,7 @@ import {
   type GradingAspects, type MatchCandidate, landedCost, type LandedConfig, type LandedCost, rateDeal, rawCondition, printingGroup, slabGroup, MIN_RAW_REFERENCE_EUR, type DealLabel,
 } from '@tcg/core';
 import { askMedians, loadReferences, pickReference, type MarketReference } from './reference.js';
+import { callsLast24h, recordCalls } from './usage.js';
 import type { ListingSource, MarketplaceId, RawListing } from '@tcg/connectors';
 import { listing, listingFetch, listingPriceSnapshot, sql, type Db } from '@tcg/db';
 import type { ListingsConfig } from './config.js';
@@ -113,12 +114,6 @@ export function processListing(raw: RawListing, candidates: MatchCandidate[], as
 export const sellerKey = (username: string | null | undefined) =>
   username ? `h:${createHash('sha256').update(username.toLowerCase()).digest('hex').slice(0, 16)}` : null;
 
-function withoutSeller(raw: unknown): object {
-  if (!raw || typeof raw !== 'object') return {};
-  const { seller: _seller, ...rest } = raw as Record<string, unknown>;
-  return rest;
-}
-
 function listingValues(p: ProcessedListing) {
   const r = p.raw;
   const values = {
@@ -147,7 +142,8 @@ function listingValues(p: ProcessedListing) {
     currency: r.currency,
     listingType: r.listingType,
     endsAt: r.endsAt ? new Date(r.endsAt) : null,
-    rawPayload: withoutSeller(r.raw),
+    // the marketplace's full payload is not kept: nothing reads it, and it was most of the table's size
+    rawPayload: null,
   };
   return values;
 }
@@ -242,6 +238,15 @@ export async function refreshQuery(
     where query_hash = ${queryHash} and error is null
       and fetched_at > now() - make_interval(mins => ${cfg.maxAgeMinutes})`);
   const freshSet = new Set(fresh.rows.map((r) => r.marketplace_id));
+  // the daily eBay call limit: stop fetching (stored listings still show), and read one page each when close to it
+  let maxPages = opts.maxPages ?? cfg.maxPages;
+  if (source.id === 'ebay' && cfg.dailyCallLimit > 0) {
+    const used = await callsLast24h(db, source.id);
+    if (used >= cfg.dailyCallLimit) {
+      return cfg.marketplaces.map((marketplace) => ({ marketplace, fetched: 0, matched: 0, cached: true, error: 'daily eBay call limit reached', calls: 0 }));
+    }
+    if (used >= cfg.dailyCallLimit * 0.9) maxPages = 1;
+  }
 
   return Promise.all(cfg.marketplaces.map(async (marketplace): Promise<RefreshResult> => {
     if (!opts.force && freshSet.has(marketplace)) return { marketplace, fetched: 0, matched: 0, cached: true };
@@ -254,7 +259,7 @@ export async function refreshQuery(
       try {
         const raws = await source.search({
           marketplace, q, limit: 200, deliveryCountry: cfg.deliveryCountry, rawPriceHintEur: opts.rawPriceHintEur, sealed: opts.sealed,
-          maxPages: opts.maxPages ?? cfg.maxPages, stats,
+          maxPages, stats,
         });
         let processed: ProcessedListing[];
         if (opts.sealed) {
@@ -271,6 +276,7 @@ export async function refreshQuery(
         error = e instanceof Error ? e.message : String(e);
         result = { marketplace, fetched: 0, matched: 0, cached: false, error, calls: Math.max(1, stats.calls) };
       }
+      if (source.id === 'ebay') await recordCalls(db, source.id, Math.max(1, stats.calls)).catch(() => {});
       await db.insert(listingFetch).values({ queryHash, marketplaceId: marketplace, query: q, source: source.id, resultCount: count, error })
         .onConflictDoUpdate({ target: [listingFetch.queryHash, listingFetch.marketplaceId], set: { fetchedAt: sql`now()`, resultCount: count, error, source: source.id } });
     };

@@ -9,7 +9,7 @@ config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
 const { db, pool } = createDb();
 const rates = { EUR: 1, USD: 1.1, HUF: 400 };
 const source: ListingSource = { id: 'pc-test', async search() { return []; } };
-const cfg = { source, marketplaces: ['ebay_de' as const], deliveryCountry: 'HU', maxAgeMinutes: 0, maxPages: 1, scanMaxPages: 1, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
+const cfg = { source, marketplaces: ['ebay_de' as const], deliveryCountry: 'HU', maxAgeMinutes: 0, maxPages: 1, scanMaxPages: 1, dailyCallLimit: 0, landed: { dutyPct: 0, clearanceFeeEur: 10, iossLimitEur: 150 } };
 const opts = { currency: 'HUF', rates, country: 'HU' };
 const ids: Record<string, string> = {};
 
