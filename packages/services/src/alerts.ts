@@ -1,3 +1,4 @@
+import { words } from './messages.js';
 import { convert, formatPlain, rawCondition, type FxRates } from '@tcg/core';
 import { alertEvent, appUser, cardScan, hotDeal, notification, sql, type Db } from '@tcg/db';
 import type { ListingsConfig } from './config.js';
@@ -97,7 +98,7 @@ export function isHotDeal(v: ListingView, cfg: HotDealConfig = DEFAULT_HOT_DEAL)
 
 // ───────────────────────── messages ─────────────────────────
 
-const gradeText = (v: ListingView) => (v.grader && v.grade != null ? `${v.grader} ${v.grade}` : 'Raw');
+const gradeText = (v: ListingView, raw = 'Raw') => (v.grader && v.grade != null ? `${v.grader} ${v.grade}` : raw);
 const cardText = (v: ListingView) => `${v.card.name} ${v.card.setOfficialCount ? `${v.card.number}/${v.card.setOfficialCount}` : v.card.number}`;
 const MARKET_NAME: Record<string, string> = {
   ebay_us: 'eBay US', ebay_gb: 'eBay UK', ebay_de: 'eBay DE', ebay_fr: 'eBay FR', ebay_it: 'eBay IT', ebay_es: 'eBay ES', ebay_nl: 'eBay NL',
@@ -106,7 +107,8 @@ const MARKET_NAME: Record<string, string> = {
 export interface Message { title: string; body: string; data: Record<string, unknown> }
 
 /** Notification text and app payload, priced in the user's currency. */
-export function buildMessage(kind: 'hot_deal' | WatchRule, v: ListingView, currency: string, rates: FxRates): Message {
+export function buildMessage(kind: 'hot_deal' | WatchRule, v: ListingView, currency: string, rates: FxRates, lang = 'en'): Message {
+  const w = words(lang);
   const money = (value: number, from: string) => {
     const x = convert(value, from, currency, rates);
     return x == null ? formatPlain(value, from) : formatPlain(x, currency);
@@ -117,12 +119,13 @@ export function buildMessage(kind: 'hot_deal' | WatchRule, v: ListingView, curre
   const where = MARKET_NAME[v.marketplace] ?? v.marketplace;
   // a median of current asking prices is not a market (sold) price: say so
   const asks = v.deal?.reference.priceType === 'ask_median';
+  const grade = gradeText(v, w.raw);
   const title = kind === 'hot_deal'
-    ? `🔥 ${pct} ${gradeText(v)} ${cardText(v)}`
+    ? `🔥 ${pct} ${grade} ${cardText(v)}`
     : kind === 'target_price'
-      ? `🎯 Target hit: ${gradeText(v)} ${cardText(v)}`
-      : `📉 ${asks ? 'Below asks' : 'Under market'}: ${gradeText(v)} ${cardText(v)} ${pct}`;
-  const body = [`${total} incl. shipping`, market && `${asks ? 'median ask' : 'market'} ${market}`, where].filter(Boolean).join(' · ');
+      ? `🎯 ${w.targetHit}: ${grade} ${cardText(v)}`
+      : `📉 ${asks ? w.belowAsks : w.underMarket}: ${grade} ${cardText(v)} ${pct}`;
+  const body = [`${total} ${w.inclShipping}`, market && `${asks ? w.medianAsk : w.market} ${market}`, where].filter(Boolean).join(' · ');
   return {
     title,
     body,
@@ -151,10 +154,10 @@ export async function recordHotDeals(db: Db, views: ListingView[], rates: FxRate
     }).onConflictDoNothing().returning({ id: hotDeal.id });
     if (!row) continue;
     fresh++;
-    const users = await db.execute<{ id: string; display_currency: string }>(sql`
-      select id, display_currency from ${appUser} where plan in (${sql.join(PREMIUM_PLANS.map((p) => sql`${p}`), sql`, `)})`);
+    const users = await db.execute<{ id: string; display_currency: string; locale: string }>(sql`
+      select id, display_currency, locale from ${appUser} where plan in (${sql.join(PREMIUM_PLANS.map((p) => sql`${p}`), sql`, `)})`);
     for (const u of users.rows) {
-      const m = buildMessage('hot_deal', v, u.display_currency.trim(), rates);
+      const m = buildMessage('hot_deal', v, u.display_currency.trim(), rates, u.locale);
       await db.insert(notification).values({
         userId: u.id, kind: 'hot_deal', hotDealId: row.id, listingId: v.id, cardId: v.card.id,
         title: m.title, body: m.body, data: m.data, deepLink: `tcgradar://card/${v.card.id}`,
@@ -164,16 +167,16 @@ export async function recordHotDeals(db: Db, views: ListingView[], rates: FxRate
   return fresh;
 }
 
-async function loadWatches(db: Db, cardId: string): Promise<(WatchRow & { currency: string })[]> {
+async function loadWatches(db: Db, cardId: string): Promise<(WatchRow & { currency: string; locale: string })[]> {
   const r = await db.execute<Record<string, unknown>>(sql`
-    select w.id, w.user_id, w.card_id, w.query, w.target_price, w.target_currency, w.notify_underpriced, u.display_currency
+    select w.id, w.user_id, w.card_id, w.query, w.target_price, w.target_currency, w.notify_underpriced, u.display_currency, u.locale
     from watch w join app_user u on u.id = w.user_id
     where w.card_id = ${cardId} and w.active and w.kind = 'card'`);
   return r.rows.map((w) => ({
     id: w.id as string, userId: w.user_id as string, cardId: w.card_id as string, query: (w.query ?? {}) as WatchQuery,
     targetPrice: w.target_price != null ? Number(w.target_price) : null,
     targetCurrency: w.target_currency ? (w.target_currency as string).trim() : null,
-    notifyUnderpriced: !!w.notify_underpriced, currency: (w.display_currency as string).trim(),
+    notifyUnderpriced: !!w.notify_underpriced, currency: (w.display_currency as string).trim(), locale: w.locale as string,
   }));
 }
 
@@ -190,7 +193,7 @@ export async function checkWatches(db: Db, cardId: string, views: ListingView[],
         .onConflictDoNothing().returning({ id: alertEvent.id });
       if (!ev) continue;
       fresh++;
-      const m = buildMessage(rule, v, w.currency, rates);
+      const m = buildMessage(rule, v, w.currency, rates, w.locale);
       await db.insert(notification).values({
         userId: w.userId, kind: 'watch', alertEventId: ev.id, listingId: v.id, cardId,
         title: m.title, body: m.body, data: m.data, deepLink: `tcgradar://card/${cardId}`,

@@ -49,7 +49,7 @@ beforeAll(async () => {
   cardId = c!.id;
   await db.insert(referencePrice).values({ cardId, variant: 'holo', gradeKey: 'raw', source: 'cardmarket', priceType: 'trend', value: '100', currency: 'EUR', asOfDate: '2026-12-01' });
   const users = await db.insert(appUser).values([
-    { authSubject: 'alert-test-pro', email: 'pro@example.test', plan: 'pro', displayCurrency: 'HUF' },
+    { authSubject: 'alert-test-pro', email: 'pro@example.test', plan: 'pro', displayCurrency: 'HUF', locale: 'hu' },
     { authSubject: 'alert-test-free', email: 'free@example.test', plan: 'free' },
   ]).returning();
   pro = users[0]!.id;
@@ -97,7 +97,8 @@ describe('evaluateCard', () => {
     const proNote = notes.rows.find((n) => n.user_id === pro)!;
     expect(proNote.kind).toBe('hot_deal');
     expect(proNote.title).toContain('-50% Raw Alertazard 4/102');
-    expect(proNote.body).toMatch(/Ft incl\. shipping · market .*Ft · eBay US/); // in the pro user's currency
+    // in the pro user's currency and language
+    expect(proNote.body).toMatch(/Ft szállítással · piaci ár .*Ft · eBay US/);
     const freeNote = notes.rows.find((n) => n.user_id === free)!;
     expect(freeNote).toMatchObject({ kind: 'watch' });
     expect(freeNote.title).toContain('Target hit: PSA 9 Alertazard 4/102');

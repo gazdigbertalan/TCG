@@ -1,6 +1,6 @@
 import type { PropsWithChildren, ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { radius, space, type as t, useColors } from '../../lib/theme';
+import { radius, space, type as tx, useColors } from '../../lib/theme';
 
 /** Grouped section: small caps header + rounded content block, like native settings lists. */
 export function Section({ title, right, footer, children, plain = false }: PropsWithChildren<{
@@ -11,12 +11,12 @@ export function Section({ title, right, footer, children, plain = false }: Props
     <View style={styles.root}>
       {(title || right) && (
         <View style={styles.header}>
-          {title && <Text style={[t.label, { color: c.muted }]}>{title}</Text>}
+          {title && <Text style={[tx.label, { color: c.muted }]}>{title}</Text>}
           {right}
         </View>
       )}
       {plain ? children : <View style={[styles.block, { backgroundColor: c.card, borderColor: c.border }]}>{children}</View>}
-      {footer && <Text style={[t.caption, styles.footer, { color: c.muted }]}>{footer}</Text>}
+      {footer && <Text style={[tx.caption, styles.footer, { color: c.muted }]}>{footer}</Text>}
     </View>
   );
 }
@@ -25,8 +25,8 @@ export function Row({ label, value, last = false, children }: PropsWithChildren<
   const c = useColors();
   return (
     <View style={[styles.row, !last && { borderBottomColor: c.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
-      <Text style={[t.body, { color: c.text, flexShrink: 1 }]}>{label}</Text>
-      {typeof value === 'string' ? <Text style={[t.body, { color: c.muted, fontWeight: '600' }]}>{value}</Text> : value}
+      <Text style={[tx.body, { color: c.text, flexShrink: 1 }]}>{label}</Text>
+      {typeof value === 'string' ? <Text style={[tx.body, { color: c.muted, fontWeight: '600' }]}>{value}</Text> : value}
       {children}
     </View>
   );

@@ -1,6 +1,7 @@
 import { Image, type ImageContentFit } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useT } from '../i18n';
 import { useColors } from '../lib/theme';
 
 /** TCGdex serves each card image in two sizes: `…/low.webp` (~250 px) and `…/high.webp` (~600 px). */
@@ -57,8 +58,9 @@ export function CardImage({ sources, placeholder, style, contentFit = 'cover', r
 /** Stand-in for missing card art: gunmetal face, brass frame and radar mark. */
 export function CardBack({ label }: { label?: string }) {
   const c = useColors();
+  const t = useT();
   return (
-    <View style={[StyleSheet.absoluteFill, styles.back, { backgroundColor: c.chrome }]} accessibilityLabel="No image">
+    <View style={[StyleSheet.absoluteFill, styles.back, { backgroundColor: c.chrome }]} accessibilityLabel={t('listing.noImage')}>
       <View style={[styles.frame, { borderColor: c.brass }]}>
         <View style={[styles.ring, { borderColor: c.brass }]}>
           <View style={[styles.ringInner, { borderColor: c.brass }]}>

@@ -13,7 +13,8 @@ import { CardTileSkeleton, ListingSkeleton } from '../../components/ui/Skeleton'
 import { useCardSearch, useListingSearch } from '../../lib/api';
 import { useDebounced } from '../../lib/format';
 import { useRecentSearches } from '../../lib/recent';
-import { radius, space, type as t, useColors } from '../../lib/theme';
+import { radius, space, type as tx, useColors } from '../../lib/theme';
+import { useT } from '../../i18n';
 
 type Mode = 'cards' | 'listings';
 const POPULAR = ['Charizard', 'Pikachu', 'Umbreon', 'Mewtwo', 'Gengar', 'Lugia', 'Rayquaza', 'Eevee'];
@@ -21,6 +22,7 @@ const PAD = space.lg;
 
 export default function SearchScreen() {
   const c = useColors();
+  const t = useT();
   const [mode, setMode] = useState<Mode>('cards');
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState(DEFAULT_FILTER);
@@ -41,8 +43,8 @@ export default function SearchScreen() {
       {recent.items.length > 0 && (
         <View style={styles.group}>
           <View style={styles.groupHead}>
-            <Text style={[t.label, { color: c.muted }]}>Recent</Text>
-            <Pressable onPress={recent.clear} hitSlop={8}><Text style={{ color: c.accent, fontWeight: '700' }}>Clear</Text></Pressable>
+            <Text style={[tx.label, { color: c.muted }]}>{t('search.recent')}</Text>
+            <Pressable onPress={recent.clear} hitSlop={8}><Text style={{ color: c.accent, fontWeight: '700' }}>{t('common.clear')}</Text></Pressable>
           </View>
           <View style={[styles.recentBox, { backgroundColor: c.card, borderColor: c.border }]}>
             {recent.items.map((r, i) => (
@@ -52,7 +54,7 @@ export default function SearchScreen() {
                 style={({ pressed }) => [styles.recentRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }, pressed && { backgroundColor: c.fill }]}
               >
                 <Ionicons name="time-outline" size={18} color={c.muted} />
-                <Text style={[t.body, { color: c.text, flex: 1 }]}>{r}</Text>
+                <Text style={[tx.body, { color: c.text, flex: 1 }]}>{r}</Text>
                 <Ionicons name="arrow-up-outline" size={16} color={c.faint} style={{ transform: [{ rotate: '-45deg' }] }} />
               </Pressable>
             ))}
@@ -60,7 +62,7 @@ export default function SearchScreen() {
         </View>
       )}
       <View style={styles.group}>
-        <Text style={[t.label, { color: c.muted, paddingHorizontal: space.xs }]}>Popular</Text>
+        <Text style={[tx.label, { color: c.muted, paddingHorizontal: space.xs }]}>{t('search.popular')}</Text>
         <View style={styles.wrap}>
           {POPULAR.map((p) => (
             <Pressable key={p} onPress={() => pick(p)} style={({ pressed }) => [styles.pop, { backgroundColor: c.card, borderColor: c.outline, opacity: pressed ? 0.7 : 1 }]}>
@@ -71,22 +73,22 @@ export default function SearchScreen() {
       </View>
       <EmptyState
         icon={mode === 'cards' ? 'albums-outline' : 'pricetags-outline'}
-        title={mode === 'cards' ? 'Search 20,000+ Pokémon cards' : 'Search live eBay listings'}
-        body={mode === 'cards' ? 'Try a name and number, e.g. “Charizard 4/102”. Open a card to see live listings and deals.' : 'US, UK and DE marketplaces, matched to the right card, with delivered cost to your door.'}
+        title={t(mode === 'cards' ? 'search.idleCardsTitle' : 'search.idleListingsTitle')}
+        body={t(mode === 'cards' ? 'search.idleCardsBody' : 'search.idleListingsBody')}
       />
     </View>
   );
 
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
-      <LargeHeader title="Search">
+      <LargeHeader title={t('tabs.search')}>
         <SearchBar
           value={q}
           onChangeText={setQ}
           onSubmitEditing={() => recent.add(q)}
-          placeholder={mode === 'cards' ? 'Card name or number' : 'Search eBay listings'}
+          placeholder={t(mode === 'cards' ? 'search.placeholderCards' : 'search.placeholderListings')}
         />
-        <Segmented<Mode> value={mode} onChange={setMode} options={[{ label: 'Cards', value: 'cards' }, { label: 'Listings', value: 'listings' }]} />
+        <Segmented<Mode> value={mode} onChange={setMode} options={[{ label: t('search.cards'), value: 'cards' }, { label: t('search.listings'), value: 'listings' }]} />
       </LargeHeader>
 
       {mode === 'cards' ? (
@@ -105,8 +107,8 @@ export default function SearchScreen() {
           ListEmptyComponent={
             !active ? idle
               : loadingFirst ? <View style={styles.gridRow}><View style={{ width: tileW }}><CardTileSkeleton /></View><View style={{ width: tileW }}><CardTileSkeleton /></View></View>
-              : current.error ? <EmptyState icon="cloud-offline-outline" title="Can’t reach the server" body="Check that the API is running and your phone is on the same Wi-Fi." />
-              : <EmptyState icon="search-outline" title="No cards found" body="Check the spelling or try just the Pokémon’s name." />
+              : current.error ? <EmptyState icon="cloud-offline-outline" title={t('common.serverDown')} body={t('common.serverDownBody')} />
+              : <EmptyState icon="search-outline" title={t('search.noCards')} body={t('search.noCardsBody')} />
           }
         />
       ) : (
@@ -124,7 +126,7 @@ export default function SearchScreen() {
             <View style={styles.listHead}>
               <ListingFilters value={filter} onChange={setFilter} inset={PAD} />
               <View style={styles.countRow}>
-                <Text style={[t.caption, { color: c.muted }]}>{listings.data ? `${listings.data.items.length} listings` : ' '}</Text>
+                <Text style={[tx.caption, { color: c.muted }]}>{listings.data ? t('search.listingCount', { count: listings.data.items.length }) : ' '}</Text>
                 <SortToggle value={filter} onChange={setFilter} />
               </View>
               {listings.data?.demo && <DemoBanner />}
@@ -133,8 +135,8 @@ export default function SearchScreen() {
           ListEmptyComponent={
             !active ? idle
               : loadingFirst ? <View style={{ gap: space.sm }}><ListingSkeleton /><ListingSkeleton /><ListingSkeleton /></View>
-              : current.error ? <EmptyState icon="cloud-offline-outline" title="Can’t reach the server" body="Check that the API is running and your phone is on the same Wi-Fi." />
-              : <EmptyState icon="pricetags-outline" title="No matching listings" body="Try fewer filters or another card." />
+              : current.error ? <EmptyState icon="cloud-offline-outline" title={t('common.serverDown')} body={t('common.serverDownBody')} />
+              : <EmptyState icon="pricetags-outline" title={t('search.noListings')} body={t('search.noListingsBody')} />
           }
         />
       )}

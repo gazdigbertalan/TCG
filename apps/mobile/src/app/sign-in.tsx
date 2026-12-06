@@ -7,6 +7,7 @@ import { useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { shadow, useColors } from '../lib/theme';
+import { useT, type TKey } from '../i18n';
 
 // Completes the OAuth browser session when the app is reopened via the redirect.
 WebBrowser.maybeCompleteAuthSession();
@@ -15,6 +16,7 @@ type Strategy = 'oauth_google' | 'oauth_apple';
 
 export default function SignInScreen() {
   const c = useColors();
+  const t = useT();
   const { startSSOFlow } = useSSO();
   const [busy, setBusy] = useState<Strategy | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,16 +30,16 @@ export default function SignInScreen() {
       const { createdSessionId, setActive } = await startSSOFlow({ strategy, redirectUrl });
       if (createdSessionId && setActive) await setActive({ session: createdSessionId });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Sign-in failed');
+      setError(e instanceof Error ? e.message : t('signIn.failed'));
     } finally {
       setBusy(null);
     }
   }
 
   const providers: { strategy: Strategy; label: string }[] = [
-    ...(Platform.OS === 'ios' ? [{ strategy: 'oauth_apple' as const, label: 'Continue with Apple' }] : []),
-    { strategy: 'oauth_google', label: 'Continue with Google' },
-    ...(Platform.OS !== 'ios' ? [{ strategy: 'oauth_apple' as const, label: 'Continue with Apple' }] : []),
+    ...(Platform.OS === 'ios' ? [{ strategy: 'oauth_apple' as const, label: t('signIn.apple') }] : []),
+    { strategy: 'oauth_google', label: t('signIn.google') },
+    ...(Platform.OS !== 'ios' ? [{ strategy: 'oauth_apple' as const, label: t('signIn.apple') }] : []),
   ];
 
   return (
@@ -52,11 +54,11 @@ export default function SignInScreen() {
 
       <View style={styles.hero}>
         <Text style={[styles.logo, { color: c.brass }]}>TCG RADAR</Text>
-        <Text style={[styles.tagline, { color: c.onChrome }]}>Find underpriced graded cards before anyone else.</Text>
+        <Text style={[styles.tagline, { color: c.onChrome }]}>{t('signIn.tagline')}</Text>
         {FEATURES.map(([icon, text]) => (
           <View key={text} style={styles.feature}>
             <Ionicons name={icon} size={18} color={c.brass} />
-            <Text style={[styles.sub, { color: c.chromeMuted }]}>{text}</Text>
+            <Text style={[styles.sub, { color: c.chromeMuted }]}>{t(text)}</Text>
           </View>
         ))}
       </View>
@@ -82,7 +84,7 @@ export default function SignInScreen() {
           );
         })}
         {error && <Text style={[styles.error, { color: c.bad }]}>{error}</Text>}
-        <Text style={[styles.legal, { color: c.chromeMuted }]}>Price estimates only — not financial advice.</Text>
+        <Text style={[styles.legal, { color: c.chromeMuted }]}>{t('signIn.legal')}</Text>
       </View>
     </SafeAreaView>
   );
@@ -93,10 +95,10 @@ const FAN = [
   'https://assets.tcgdex.net/en/base/base1/4/high.webp',
   'https://assets.tcgdex.net/en/base/base1/15/high.webp',
 ];
-const FEATURES: [ComponentProps<typeof Ionicons>['name'], string][] = [
-  ['pricetags-outline', 'Live eBay listings vs. market prices'],
-  ['home-outline', 'Delivered cost to your door, VAT included'],
-  ['notifications-outline', 'Alerts when a deal shows up'],
+const FEATURES: [ComponentProps<typeof Ionicons>['name'], TKey][] = [
+  ['pricetags-outline', 'signIn.feature1'],
+  ['home-outline', 'signIn.feature2'],
+  ['notifications-outline', 'signIn.feature3'],
 ];
 
 const styles = StyleSheet.create({

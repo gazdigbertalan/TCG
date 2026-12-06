@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { store } from './prefs';
+import { store } from './storage';
 
 const KEY = 'recent.searches';
 const MAX = 8;

@@ -1,38 +1,43 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chips } from '../../components/Chips';
+import { deviceLocale, LANGUAGES, pickLang, useI18n, type Lang } from '../../i18n';
 import { LargeHeader } from '../../components/ui/LargeHeader';
 import { Row, Section } from '../../components/ui/Section';
 import { useApi } from '../../lib/api';
 import { useAppAuth } from '../../lib/auth';
 import { API_URL } from '../../lib/config';
 import { CURRENCIES, usePrefs, type Currency } from '../../lib/prefs';
-import { radius, space, type as t, useColors } from '../../lib/theme';
+import { radius, space, type as tx, useColors } from '../../lib/theme';
 
 interface Me { user: { email: string | null; plan: string; country?: string } }
 
 export default function ProfileScreen() {
   const c = useColors();
+  const { t, lang, choice, setChoice } = useI18n();
+  const [langOpen, setLangOpen] = useState(false);
+  const langName = (l: Lang) => LANGUAGES.find((x) => x.code === l)!.name;
   const { enabled, signOut } = useAppAuth();
   const { currency, setCurrency } = usePrefs();
   const api = useApi();
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/v1/me') });
-  const email = me.data?.user.email ?? (enabled ? '' : 'Developer mode');
+  const email = me.data?.user.email ?? (enabled ? '' : t('profile.devMode'));
   const plan = me.data?.user.plan ?? 'free';
 
   return (
     <View style={[styles.flex, { backgroundColor: c.bg }]}>
-      <LargeHeader title="Profile" />
+      <LargeHeader title={t('tabs.profile')} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.account, { backgroundColor: c.card, borderColor: c.border }]}>
           <View style={[styles.avatar, { backgroundColor: c.brass }]}>
             <Text style={styles.avatarText}>{(email || '?').slice(0, 1).toUpperCase()}</Text>
           </View>
           <View style={styles.flex}>
-            <Text style={[t.headline, { color: c.text }]} numberOfLines={1}>{email || '…'}</Text>
-            <Text style={[t.callout, { color: c.muted, textTransform: 'capitalize' }]}>{plan} plan</Text>
+            <Text style={[tx.headline, { color: c.text }]} numberOfLines={1}>{email || '…'}</Text>
+            <Text style={[tx.callout, { color: c.muted }]}>{t('profile.plan', { plan: plan.charAt(0).toUpperCase() + plan.slice(1) })}</Text>
           </View>
         </View>
 
@@ -40,35 +45,56 @@ export default function ProfileScreen() {
           <View style={[styles.pro, { backgroundColor: c.chrome, borderColor: c.brass }]}>
             <View style={styles.proHead}>
               <Ionicons name="flash" size={18} color={c.brass} />
-              <Text style={[t.headline, { color: c.onChrome }]}>TCG Radar Pro</Text>
+              <Text style={[tx.headline, { color: c.onChrome }]}>{t('profile.proTitle')}</Text>
             </View>
-            <Text style={[t.callout, { color: c.chromeMuted }]}>Instant underpriced-slab alerts, unlimited watchlist and graded sold prices. Coming soon.</Text>
+            <Text style={[tx.callout, { color: c.chromeMuted }]}>{t('profile.proBody')}</Text>
           </View>
         )}
 
-        <Section title="Prices" footer="Listings are converted at daily ECB rates.">
-          <Row label="Show prices in" last />
+        <Section title={t('profile.language')}>
+          <Pressable onPress={() => setLangOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: langOpen }}>
+            <Row label={t('profile.language')} value={choice ? langName(choice) : `${t('profile.languageSystem')} · ${langName(lang)}`} last={!langOpen}>
+              <Ionicons name={langOpen ? 'chevron-up' : 'chevron-down'} size={16} color={c.muted} />
+            </Row>
+          </Pressable>
+          {langOpen && [null, ...LANGUAGES.map((l) => l.code)].map((code, i, all) => (
+            <Pressable
+              key={code ?? 'system'}
+              onPress={() => { setChoice(code); setLangOpen(false); }}
+              style={({ pressed }) => pressed && { backgroundColor: c.fill }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: choice === code }}
+            >
+              <Row label={code ? langName(code) : `${t('profile.languageSystem')} (${langName(pickLang(deviceLocale()))})`} last={i === all.length - 1}>
+                {choice === code && <Ionicons name="checkmark" size={18} color={c.accent} />}
+              </Row>
+            </Pressable>
+          ))}
+        </Section>
+
+        <Section title={t('profile.prices')} footer={t('profile.pricesFooter')}>
+          <Row label={t('profile.showPricesIn')} last />
           <View style={styles.chips}>
             <Chips<Currency> value={currency} onChange={setCurrency} options={CURRENCIES.map((v) => ({ label: v, value: v }))} />
           </View>
         </Section>
 
-        <Section title="Delivery" footer="Delivered-cost estimates use this country’s VAT rate.">
-          <Row label="Ship to" value={me.data?.user.country ?? 'Hungary (HU)'} last />
+        <Section title={t('profile.delivery')} footer={t('profile.deliveryFooter')}>
+          <Row label={t('profile.shipTo')} value={me.data?.user.country ?? 'Hungary (HU)'} last />
         </Section>
 
-        <Section title="About">
-          <Row label="Version" value={Constants.expoConfig?.version ?? '—'} />
-          <Row label="Data" value="TCGdex · eBay · ECB" last={enabled} />
+        <Section title={t('profile.about')}>
+          <Row label={t('profile.version')} value={Constants.expoConfig?.version ?? '—'} />
+          <Row label={t('profile.data')} value="TCGdex · eBay · ECB" last={enabled} />
           {!enabled && <Row label="API" value={API_URL} last />}
         </Section>
 
         {enabled && (
           <Pressable onPress={signOut} style={({ pressed }) => [styles.signOut, { backgroundColor: c.card, borderColor: c.outline, opacity: pressed ? 0.7 : 1 }]}>
-            <Text style={{ color: c.bad, fontWeight: '700', fontSize: 16 }}>Sign out</Text>
+            <Text style={{ color: c.bad, fontWeight: '700', fontSize: 16 }}>{t('profile.signOut')}</Text>
           </Pressable>
         )}
-        <Text style={[t.caption, { color: c.muted, textAlign: 'center' }]}>Prices are estimates, not financial advice.</Text>
+        <Text style={[tx.caption, { color: c.muted, textAlign: 'center' }]}>{t('common.notAdvice')}</Text>
       </ScrollView>
     </View>
   );

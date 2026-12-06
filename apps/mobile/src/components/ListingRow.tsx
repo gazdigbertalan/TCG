@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as WebBrowser from 'expo-web-browser';
 import { StyleSheet, Text, View } from 'react-native';
-import { formatMoney } from '../lib/format';
-import { radius, space, type as t, useColors } from '../lib/theme';
+import { useT } from '../i18n';
+import { formatMoney, timeLeft } from '../lib/format';
+import { radius, space, type as tx, useColors } from '../lib/theme';
 import type { Listing } from '../lib/types';
 import { DealBadge } from './DealBadge';
 import { PressableScale } from './ui/PressableScale';
@@ -16,8 +17,9 @@ const REF_SOURCE: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer
 
 export function GradeBadge({ listing }: { listing: Pick<Listing, 'grader' | 'grade' | 'gradeKey'> }) {
   const c = useColors();
+  const t = useT();
   const graded = listing.grader && listing.grade != null;
-  const label = graded ? `${listing.grader} ${listing.grade}` : listing.gradeKey === 'unknown' ? 'Graded ?' : 'Raw';
+  const label = graded ? `${listing.grader} ${listing.grade}` : listing.gradeKey === 'unknown' ? t('common.gradedUnknown') : t('common.raw');
   return (
     <View style={[styles.badge, { backgroundColor: graded ? c.slab : c.fill, borderColor: graded ? c.brass : c.outline }]}>
       <Text style={[styles.badgeText, { color: graded ? c.onSlab : c.muted }]}>{label}</Text>
@@ -25,26 +27,17 @@ export function GradeBadge({ listing }: { listing: Pick<Listing, 'grader' | 'gra
   );
 }
 
-function deliveredNote(l: Listing): string | null {
+function deliveredNote(l: Listing, t: ReturnType<typeof useT>): string | null {
   const x = l.landed;
   if (!x || x.regime === 'unknown') return null;
-  if (x.regime === 'eu') return 'EU seller, no VAT';
-  if (x.regime === 'ioss') return `+${x.vatRate}% VAT`;
-  return `+${x.vatRate}% VAT + customs`;
-}
-
-function timeLeft(endsAt: string | null): string | null {
-  if (!endsAt) return null;
-  const ms = new Date(endsAt).getTime() - Date.now();
-  if (ms <= 0) return 'ended';
-  const h = Math.floor(ms / 3_600_000);
-  if (h >= 48) return `${Math.floor(h / 24)}d left`;
-  if (h >= 1) return `${h}h left`;
-  return `${Math.max(1, Math.floor(ms / 60_000))}m left`;
+  if (x.regime === 'eu') return t('listing.euSeller');
+  if (x.regime === 'ioss') return t('listing.plusVat', { rate: x.vatRate });
+  return t('listing.plusVatCustoms', { rate: x.vatRate });
 }
 
 export function ListingRow({ listing, showCard = false }: { listing: Listing; showCard?: boolean }) {
   const c = useColors();
+  const t = useT();
   const conv = listing.converted;
   const shipKnown = listing.shipping != null;
   const price = conv ? formatMoney(conv.total ?? conv.price, conv.currency) : formatMoney(listing.total ?? listing.price, listing.currency);
@@ -52,7 +45,7 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
   const market = MARKET[listing.marketplace] ?? { label: listing.marketplace, flag: '' };
   const auction = listing.listingType === 'auction';
   const left = timeLeft(listing.endsAt);
-  const kind = auction ? null : listing.listingType === 'best_offer' ? 'Best offer' : null;
+  const kind = auction ? null : listing.listingType === 'best_offer' ? t('listing.bestOffer') : null;
   const ref = listing.deal?.reference;
   const asks = ref?.priceType === 'ask_median';
   const card = listing.card;
@@ -74,41 +67,41 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
             // a current bid is not a price: no "under market" until the last hours, and then labelled as a bid
             <View style={[styles.badge, { borderColor: c.accent, backgroundColor: c.accentSoft }]}>
               <Text style={[styles.badgeText, { color: c.accent }]}>
-                <Ionicons name="hammer-outline" size={11} color={c.accent} /> Current bid{left ? ` · ${left}` : ''}
+                <Ionicons name="hammer-outline" size={11} color={c.accent} /> {t('listing.currentBid')}{left ? ` · ${left}` : ''}
               </Text>
             </View>
           )}
           {listing.deal && <DealBadge deal={listing.deal} bid={auction} />}
         </View>
         {showCard && <Text style={[styles.card, { color: c.text }]} numberOfLines={1}>{cardLine}</Text>}
-        <Text style={[t.callout, { color: showCard ? c.muted : c.text }]} numberOfLines={2}>{listing.title}</Text>
+        <Text style={[tx.callout, { color: showCard ? c.muted : c.text }]} numberOfLines={2}>{listing.title}</Text>
 
         <View style={styles.bottom}>
           <View style={{ flex: 1 }}>
-            <Text style={[t.price, { color: c.text }]}>{price}</Text>
-            <Text style={[t.caption, { color: c.muted }]} numberOfLines={1}>
-              {auction ? (shipKnown ? 'bid incl. shipping' : 'bid + shipping') : shipKnown ? 'incl. shipping' : '+ shipping'}{listing.currency !== conv?.currency ? ` · ${formatMoney(listing.price, listing.currency)}` : ''}
+            <Text style={[tx.price, { color: c.text }]}>{price}</Text>
+            <Text style={[tx.caption, { color: c.muted }]} numberOfLines={1}>
+              {t(auction ? (shipKnown ? 'listing.bidInclShipping' : 'listing.bidPlusShipping') : shipKnown ? 'listing.inclShipping' : 'listing.plusShipping')}{listing.currency !== conv?.currency ? ` · ${formatMoney(listing.price, listing.currency)}` : ''}
             </Text>
           </View>
           <View style={styles.right}>
-            <Text style={[t.caption, { color: c.muted }]}>{market.flag} {market.label}</Text>
-            {kind && <Text style={[t.caption, { color: c.muted, fontWeight: '700' }]}>{kind}</Text>}
+            <Text style={[tx.caption, { color: c.muted }]}>{market.flag} {market.label}</Text>
+            {kind && <Text style={[tx.caption, { color: c.muted, fontWeight: '700' }]}>{kind}</Text>}
           </View>
         </View>
 
         {(landed || listing.deal) && (
           <View style={[styles.footer, { borderTopColor: c.border }]}>
             {landed && (
-              <Text style={[t.caption, { color: c.text }]} numberOfLines={1}>
-                <Ionicons name="home-outline" size={11} color={c.muted} /> Delivered ≈ <Text style={{ fontWeight: '800' }}>{formatMoney(landed.total, landed.currency)}</Text>
-                <Text style={{ color: c.muted }}>  {deliveredNote(listing)}</Text>
+              <Text style={[tx.caption, { color: c.text }]} numberOfLines={1}>
+                <Ionicons name="home-outline" size={11} color={c.muted} /> {t('listing.delivered')} <Text style={{ fontWeight: '800' }}>{formatMoney(landed.total, landed.currency)}</Text>
+                <Text style={{ color: c.muted }}>  {deliveredNote(listing, t)}</Text>
               </Text>
             )}
             {ref && (
-              <Text style={[t.caption, { color: c.muted }]} numberOfLines={1}>
+              <Text style={[tx.caption, { color: c.muted }]} numberOfLines={1}>
                 {asks
-                  ? `Median ask ${formatMoney(ref.displayValue, ref.displayCurrency)} · ${ref.sampleSize ?? ''} listings`
-                  : `Market ${formatMoney(ref.displayValue, ref.displayCurrency)} · ${REF_SOURCE[ref.source] ?? ref.source}`}
+                  ? t('listing.medianAsk', { price: formatMoney(ref.displayValue, ref.displayCurrency), count: ref.sampleSize ?? '' })
+                  : t('listing.market', { price: formatMoney(ref.displayValue, ref.displayCurrency), source: REF_SOURCE[ref.source] ?? ref.source })}
               </Text>
             )}
           </View>

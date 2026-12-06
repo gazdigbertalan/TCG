@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
@@ -31,7 +32,7 @@ export function usePushNotifications() {
     (async () => {
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync('deals', {
-          name: 'Deals and price alerts',
+          name: tr('push.channel'),
           importance: Notifications.AndroidImportance.HIGH,
           vibrationPattern: [0, 200, 120, 200],
           lightColor: '#E2A541',

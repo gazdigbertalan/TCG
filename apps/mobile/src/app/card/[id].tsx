@@ -11,14 +11,14 @@ import { Row, Section } from '../../components/ui/Section';
 import { ListingSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { useCard, useCardListings, useForceRefreshCard, useWatches } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
-import { radius, shadow, space, type as t, useColors } from '../../lib/theme';
+import { radius, shadow, space, type as tx, useColors } from '../../lib/theme';
 import type { CardDetail, ReferencePrice } from '../../lib/types';
 import { CardImage, highRes, lowRes } from '../../components/CardImage';
+import { useT, type TKey } from '../../i18n';
 
 const SOURCE_LABEL: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer', pricecharting: 'PriceCharting' };
-const TYPE_LABEL: Record<string, string> = { trend: 'Trend', avg30: '30-day avg', avg7: '7-day avg', market: 'Market', low: 'Lowest', sold_median: 'Sold median' };
+const PRICE_TYPES = { trend: 1, avg30: 1, avg7: 1, market: 1, low: 1, sold_median: 1 };
 const TYPE_ORDER = ['trend', 'market', 'avg30', 'avg7', 'low'];
-const gradeLabel = (k: string) => (k.startsWith('G:') ? `Grade ${k.slice(2)} (any grader)` : k.replace(':', ' '));
 const PAD = space.lg;
 
 /** The headline raw price: Cardmarket trend of the main printing. */
@@ -32,6 +32,9 @@ function rawTrend(card: CardDetail): ReferencePrice | null {
 export default function CardScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = useColors();
+  const t = useT();
+  const typeLabel = (k: string) => (k in PRICE_TYPES ? t(`card.priceType.${k}` as TKey) : k);
+  const gradeLabel = (k: string) => (k.startsWith('G:') ? t('card.anyGrader', { grade: k.slice(2) }) : k.replace(':', ' '));
   const insets = useSafeAreaInsets();
   const { data: card, isLoading, error } = useCard(id);
   const [filter, setFilter] = useState(DEFAULT_FILTER);
@@ -50,7 +53,7 @@ export default function CardScreen() {
         <Pressable
           onPress={() => router.push({ pathname: '/watch/[cardId]', params: { cardId: id } })}
           hitSlop={10}
-          accessibilityLabel={watched ? 'Edit watch' : 'Watch this card'}
+          accessibilityLabel={t(watched ? 'card.editWatch' : 'card.watch')}
           style={[styles.heart, { backgroundColor: watched ? c.brass : c.chromeFill, borderColor: watched ? c.brass : c.chromeBorder }]}
         >
           <Ionicons name={watched ? 'heart' : 'heart-outline'} size={20} color={watched ? c.onBrass : c.onChrome} />
@@ -76,7 +79,7 @@ export default function CardScreen() {
       <View style={[styles.flex, { backgroundColor: c.bg }]}>
         {header}
         <View style={{ height: insets.top + 56, backgroundColor: c.chrome }} />
-        <EmptyState icon="alert-circle-outline" title="Card not found" />
+        <EmptyState icon="alert-circle-outline" title={t('card.notFound')} />
       </View>
     );
   }
@@ -116,37 +119,36 @@ export default function CardScreen() {
 
       <View style={styles.body}>
         <View style={styles.titleBlock}>
-          <Text style={[t.title, { color: c.text, fontSize: 28 }]}>{card.name}</Text>
-          <Text style={[t.body, { color: c.muted }]}>{card.set.name} · #{number}</Text>
-          <Text style={[t.caption, { color: c.muted }]}>
-            {[card.rarity, card.set.releaseDate?.slice(0, 4), card.illustrator && `Illus. ${card.illustrator}`].filter(Boolean).join(' · ')}
+          <Text style={[tx.title, { color: c.text, fontSize: 28 }]}>{card.name}</Text>
+          <Text style={[tx.body, { color: c.muted }]}>{card.set.name} · #{number}</Text>
+          <Text style={[tx.caption, { color: c.muted }]}>
+            {[card.rarity, card.set.releaseDate?.slice(0, 4), card.illustrator && t('card.illustrator', { name: card.illustrator })].filter(Boolean).join(' · ')}
           </Text>
         </View>
 
         {/* Key numbers */}
         <View style={styles.stats}>
-          <Stat label="Raw market" value={trend ? formatMoney(trend.value, trend.currency) : '—'} hint={trend ? 'Cardmarket trend' : 'no data'} />
-          <Stat label="Lowest now" value={cheapest?.converted ? formatMoney(cheapest.converted.total ?? cheapest.converted.price, cheapest.converted.currency) : '—'} hint={cheapest ? (cheapest.grader ? `${cheapest.grader} ${cheapest.grade}` : 'raw') : `${items.length} listings`} />
+          <Stat label={t('card.rawMarket')} value={trend ? formatMoney(trend.value, trend.currency) : '—'} hint={t(trend ? 'card.cardmarketTrend' : 'card.noData')} />
+          <Stat label={t('card.lowestNow')} value={cheapest?.converted ? formatMoney(cheapest.converted.total ?? cheapest.converted.price, cheapest.converted.currency) : '—'} hint={cheapest ? (cheapest.grader ? `${cheapest.grader} ${cheapest.grade}` : t('common.raw')) : t('search.listingCount', { count: items.length })} />
           <Stat
-            label="Best deal"
+            label={t('card.bestDeal')}
             value={best ? `${best.deal!.diffPct > 0 ? '+' : '−'}${Math.abs(best.deal!.diffPct)}%` : '—'}
-            hint={best ? (best.grader ? `${best.grader} ${best.grade}` : 'raw') : 'vs market'}
+            hint={best ? (best.grader ? `${best.grader} ${best.grade}` : t('common.raw')) : t('card.vsMarket')}
             tone={best?.deal!.label === 'underpriced' ? 'good' : undefined}
           />
         </View>
 
-        <Section title={`Live listings${items.length ? ` · ${items.length}` : ''}`} right={<SortToggle value={filter} onChange={setFilter} />} plain>
+        <Section title={`${t('card.liveListings')}${items.length ? ` · ${items.length}` : ''}`} right={<SortToggle value={filter} onChange={setFilter} />} plain>
           <View style={{ gap: space.md }}>
             <ListingFilters value={filter} onChange={setFilter} inset={PAD} />
             {listings.data?.demo && <DemoBanner />}
             {listings.isLoading && <><ListingSkeleton /><ListingSkeleton /></>}
-            {listings.error && <EmptyState icon="cloud-offline-outline" title="Couldn’t load listings" body="Pull down to try again." />}
-            {listings.data && items.length === 0 && <EmptyState icon="pricetags-outline" title="No listings right now" body="Try another grade filter, or check back later." />}
+            {listings.error && <EmptyState icon="cloud-offline-outline" title={t('card.loadFailed')} body={t('card.pullToRetry')} />}
+            {listings.data && items.length === 0 && <EmptyState icon="pricetags-outline" title={t('card.noListings')} body={t('card.noListingsBody')} />}
             {items.map((l) => <ListingRow key={l.id} listing={l} />)}
             {items.length > 0 && (
-              <Text style={[t.caption, { color: c.muted, paddingHorizontal: space.xs }]}>
-                Item + shipping to {listings.data!.deliveryCountry}, ECB rates of {listings.data!.fxDate ?? 'n/a'}. “Delivered” adds the import VAT and
-                customs fee for items from outside the EU. Deal labels compare with the market price of the same grade. Estimates, not financial advice.
+              <Text style={[tx.caption, { color: c.muted, paddingHorizontal: space.xs }]}>
+                {t('card.footnote', { country: listings.data!.deliveryCountry, date: listings.data!.fxDate ?? '—' })}
               </Text>
             )}
           </View>
@@ -154,24 +156,24 @@ export default function CardScreen() {
 
         <Pressable onPress={() => setShowRefs((v) => !v)} style={[styles.disclosure, { backgroundColor: c.card, borderColor: c.outline }]}>
           <Ionicons name="stats-chart-outline" size={18} color={c.accent} />
-          <Text style={[t.body, { color: c.text, flex: 1, fontWeight: '600' }]}>Market reference prices</Text>
+          <Text style={[tx.body, { color: c.text, flex: 1, fontWeight: '600' }]}>{t('card.referencePrices')}</Text>
           <Ionicons name={showRefs ? 'chevron-up' : 'chevron-down'} size={18} color={c.muted} />
         </Pressable>
 
         {showRefs && (
           <View style={{ gap: space.lg }}>
-            {groups.size === 0 && graded.length === 0 && <Text style={[t.callout, { color: c.muted }]}>No price data yet — it refreshes daily.</Text>}
+            {groups.size === 0 && graded.length === 0 && <Text style={[tx.callout, { color: c.muted }]}>{t('card.noPriceData')}</Text>}
             {[...groups.entries()].map(([k, rows]) => {
               const [variant, source] = k.split('|') as [string, string];
               rows.sort((a, b) => TYPE_ORDER.indexOf(a.priceType) - TYPE_ORDER.indexOf(b.priceType));
               return (
-                <Section key={k} title={`${SOURCE_LABEL[source] ?? source} · ${variant}`} footer={`as of ${rows[0]?.asOfDate.slice(0, 10)}`}>
-                  {rows.map((p, i) => <Row key={p.priceType} label={TYPE_LABEL[p.priceType] ?? p.priceType} value={formatMoney(p.value, p.currency)} last={i === rows.length - 1} />)}
+                <Section key={k} title={`${SOURCE_LABEL[source] ?? source} · ${variant}`} footer={t('card.asOf', { date: rows[0]?.asOfDate.slice(0, 10) ?? '' })}>
+                  {rows.map((p, i) => <Row key={p.priceType} label={typeLabel(p.priceType)} value={formatMoney(p.value, p.currency)} last={i === rows.length - 1} />)}
                 </Section>
               );
             })}
             {graded.length > 0 && (
-              <Section title="Graded">
+              <Section title={t('card.gradedSection')}>
                 {graded.map((p, i) => (
                   <Row key={`${p.gradeKey}|${p.source}|${p.priceType}`} label={`${gradeLabel(p.gradeKey)} · ${SOURCE_LABEL[p.source] ?? p.source}`} value={formatMoney(p.value, p.currency)} last={i === graded.length - 1} />
                 ))}
@@ -188,9 +190,9 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
   const c = useColors();
   return (
     <View style={[styles.stat, { backgroundColor: tone === 'good' ? c.goodBg : c.card, borderColor: tone === 'good' ? c.good : c.border }]}>
-      <Text style={[styles.statLabel, { color: c.muted }]} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.statLabel, { color: c.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
       <Text style={[styles.statValue, { color: tone === 'good' ? c.good : c.text }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-      <Text style={[t.caption, { color: c.muted }]} numberOfLines={1}>{hint}</Text>
+      <Text style={[tx.caption, { color: c.muted }]} numberOfLines={1}>{hint}</Text>
     </View>
   );
 }

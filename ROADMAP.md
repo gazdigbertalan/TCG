@@ -20,11 +20,14 @@ Launch: Android first, Hungarian collector community, English UI.
 
 ## Languages (before the beta)
 
-- [ ] English is the default and the fallback; the UI follows the phone's language (expo-localization)
-- [ ] European languages: Hungarian, German, French, Italian, Spanish, Dutch, Polish, Portuguese, Czech, Slovak,
-      Romanian, Swedish, Danish, Finnish, Greek, Croatian, Bulgarian…; prices and dates in the phone's locale format
-- [ ] Push notifications in the user's language (stored with the push token)
-- [ ] Native speakers check the Hungarian (and later the other) translations
+- [x] English is the default and the fallback for any missing text; the UI follows the phone's language
+      (read without an extra native module, so no new APK), with a manual choice in Profile
+- [x] Round 1: Hungarian, German, French, Italian, Spanish, Dutch, Polish; prices in the language's number format
+- [x] Push notifications in the user's language (app_user.locale, sent by the app)
+- [x] `pnpm --filter @tcg/mobile i18n:check`: every language has every text with the same {placeholders}
+- [ ] Round 2: Portuguese, Czech, Slovak, Romanian, Swedish, Danish, Finnish, Norwegian, Greek, Croatian, Slovenian,
+      Bulgarian, Lithuanian, Latvian, Estonian (only new files in apps/mobile/src/i18n + push wording)
+- [ ] Native speakers check the translations (Hungarian first)
 
 ## Card scanner + collection
 

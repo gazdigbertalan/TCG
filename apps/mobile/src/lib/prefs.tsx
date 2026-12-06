@@ -1,6 +1,5 @@
-import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useState, type PropsWithChildren } from 'react';
-import { Platform } from 'react-native';
+import { store } from './storage';
 import { useApi } from './api';
 import { useAppAuth } from './auth';
 
@@ -11,11 +10,6 @@ interface Prefs { currency: Currency; setCurrency: (c: Currency) => void }
 const PrefsContext = createContext<Prefs>({ currency: 'EUR', setCurrency: () => {} });
 const KEY = 'pref.currency';
 
-// SecureStore is native-only; on web (dev preview) fall back to localStorage
-export const store = {
-  get: async (k: string) => (Platform.OS === 'web' ? globalThis.localStorage?.getItem(k) ?? null : SecureStore.getItemAsync(k)),
-  set: async (k: string, v: string) => (Platform.OS === 'web' ? globalThis.localStorage?.setItem(k, v) : SecureStore.setItemAsync(k, v)),
-};
 
 export function PrefsProvider({ children }: PropsWithChildren) {
   const [currency, setCurrencyState] = useState<Currency>('EUR');

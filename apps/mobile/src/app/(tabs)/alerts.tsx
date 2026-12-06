@@ -12,14 +12,16 @@ import { Segmented } from '../../components/ui/Segmented';
 import { ListingSkeleton } from '../../components/ui/Skeleton';
 import { useAlerts, useHotDeals, useMarkRead, useMe } from '../../lib/api';
 import { timeAgo } from '../../lib/format';
-import { radius, space, type as t, useColors } from '../../lib/theme';
+import { radius, space, type as tx, useColors } from '../../lib/theme';
 import type { AlertItem } from '../../lib/types';
 import { CardImage } from '../../components/CardImage';
+import { useT } from '../../i18n';
 
 type Tab = 'mine' | 'hot';
 
 function AlertRow({ a, onOpen }: { a: AlertItem; onOpen: (a: AlertItem) => void }) {
   const c = useColors();
+  const t = useT();
   const hot = a.kind === 'hot_deal';
   return (
     <PressableScale onPress={() => onOpen(a)} style={[styles.alert, { backgroundColor: c.card, borderColor: a.read ? c.border : hot ? c.brass : c.outline }]}>
@@ -29,9 +31,9 @@ function AlertRow({ a, onOpen }: { a: AlertItem; onOpen: (a: AlertItem) => void 
         )}
       </View>
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={[t.callout, { color: c.text, fontWeight: a.read ? '600' : '800' }]} numberOfLines={2}>{a.title}</Text>
-        <Text style={[t.caption, { color: c.muted }]} numberOfLines={2}>{a.body}</Text>
-        <Text style={[t.caption, { color: c.faint }]}>{timeAgo(a.createdAt)}{a.data.demo ? ' · demo' : ''}</Text>
+        <Text style={[tx.callout, { color: c.text, fontWeight: a.read ? '600' : '800' }]} numberOfLines={2}>{a.title}</Text>
+        <Text style={[tx.caption, { color: c.muted }]} numberOfLines={2}>{a.body}</Text>
+        <Text style={[tx.caption, { color: c.faint }]}>{timeAgo(a.createdAt)}{a.data.demo ? ` · ${t('common.demo')}` : ''}</Text>
       </View>
       {!a.read && <View style={[styles.dot, { backgroundColor: hot ? c.brass : c.accent }]} />}
     </PressableScale>
@@ -40,6 +42,7 @@ function AlertRow({ a, onOpen }: { a: AlertItem; onOpen: (a: AlertItem) => void 
 
 export default function AlertsScreen() {
   const c = useColors();
+  const t = useT();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('mine');
   const alerts = useAlerts();
@@ -57,16 +60,16 @@ export default function AlertsScreen() {
 
   const header = (
     <LargeHeader
-      title="Alerts"
+      title={t('tabs.alerts')}
       right={tab === 'mine' && unread > 0 ? (
         <Pressable onPress={() => markRead.mutate(undefined)} hitSlop={8}>
-          <Text style={{ color: c.brass, fontWeight: '700' }}>Mark all read</Text>
+          <Text style={{ color: c.brass, fontWeight: '700' }}>{t('alerts.markAllRead')}</Text>
         </Pressable>
       ) : undefined}
     >
       <Segmented<Tab> value={tab} onChange={setTab} options={[
-        { label: unread ? `My alerts · ${unread}` : 'My alerts', value: 'mine' },
-        { label: '🔥 Hot deals', value: 'hot' },
+        { label: unread ? t('alerts.mineCount', { count: unread }) : t('alerts.mine'), value: 'mine' },
+        { label: t('alerts.hot'), value: 'hot' },
       ]} />
     </LargeHeader>
   );
@@ -83,7 +86,7 @@ export default function AlertsScreen() {
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={alerts.isRefetching} onRefresh={() => { void alerts.refetch(); }} tintColor={c.muted} />}
           ListEmptyComponent={alerts.isLoading ? <ListingSkeleton /> : (
-            <EmptyState icon="notifications-outline" title="No alerts yet" body="Watch a card and we’ll tell you when its price drops to your target or a listing shows up under market." />
+            <EmptyState icon="notifications-outline" title={t('alerts.emptyTitle')} body={t('alerts.emptyBody')} />
           )}
         />
       </View>
@@ -100,17 +103,17 @@ export default function AlertsScreen() {
             <View style={[styles.lockIcon, { backgroundColor: c.brass }]}>
               <Ionicons name="flame" size={26} color={c.onBrass} />
             </View>
-            <Text style={[t.title, { color: c.onChrome, textAlign: 'center' }]}>
-              {deals.count > 0 ? `${deals.count} hot deal${deals.count > 1 ? 's' : ''} right now` : 'Hot deals'}
+            <Text style={[tx.title, { color: c.onChrome, textAlign: 'center' }]}>
+              {deals.count > 0 ? t('alerts.hotCount', { count: deals.count }) : t('alerts.hotTitle')}
             </Text>
             {deals.bestDiffPct != null && (
-              <Text style={[t.headline, { color: c.brass }]}>up to {Math.abs(deals.bestDiffPct)}% under market</Text>
+              <Text style={[tx.headline, { color: c.brass }]}>{t('alerts.upTo', { pct: Math.abs(deals.bestDiffPct) })}</Text>
             )}
-            <Text style={[t.callout, { color: c.chromeMuted, textAlign: 'center' }]}>
-              Pro members get an instant push for every listing far below market — on any card, not just their watchlist.
+            <Text style={[tx.callout, { color: c.chromeMuted, textAlign: 'center' }]}>
+              {t('alerts.lockedBody')}
             </Text>
             <View style={[styles.proBtn, { backgroundColor: c.brass }]}>
-              <Text style={{ color: c.onBrass, fontWeight: '800', fontSize: 16 }}>Pro is coming soon</Text>
+              <Text style={{ color: c.onBrass, fontWeight: '800', fontSize: 16 }}>{t('alerts.proSoon')}</Text>
             </View>
           </View>
         </View>
@@ -120,7 +123,7 @@ export default function AlertsScreen() {
           keyExtractor={(l) => l.id}
           renderItem={({ item }) => (
             <View style={{ gap: 4 }}>
-              <Text style={[t.caption, { color: c.muted, paddingHorizontal: space.xs }]}>🔥 found {timeAgo(item.foundAt)}</Text>
+              <Text style={[tx.caption, { color: c.muted, paddingHorizontal: space.xs }]}>{t('alerts.found', { ago: timeAgo(item.foundAt) })}</Text>
               <ListingRow listing={item} showCard />
             </View>
           )}
@@ -131,8 +134,8 @@ export default function AlertsScreen() {
           ListEmptyComponent={hot.isLoading ? <ListingSkeleton /> : (
             <EmptyState
               icon="flame-outline"
-              title="No hot deals right now"
-              body={premium ? 'We scan the most valuable cards around the clock and push you every listing 35%+ under market.' : 'Hot deals are listings 35%+ under market.'}
+              title={t('alerts.noHot')}
+              body={t(premium ? 'alerts.noHotPremium' : 'alerts.noHotFree')}
             />
           )}
         />

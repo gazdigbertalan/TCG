@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { I18nProvider, useI18n } from '../i18n';
+import { useApi } from '../lib/api';
 import { AuthProvider, useAppAuth } from '../lib/auth';
 import { PrefsProvider } from '../lib/prefs';
 import { usePushNotifications } from '../lib/push';
@@ -10,14 +12,20 @@ import { useColors } from '../lib/theme';
 function RootNavigator() {
   const { isLoaded, isSignedIn } = useAppAuth();
   const c = useColors();
+  const { lang, t } = useI18n();
+  const api = useApi();
   usePushNotifications();
+  // the server writes push notifications in the user's language
+  useEffect(() => {
+    if (isSignedIn) api('/v1/me', { method: 'PATCH', body: JSON.stringify({ locale: lang }) }).catch(() => {});
+  }, [isSignedIn, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!isLoaded) return null;
   return (
     <Stack screenOptions={{ headerStyle: { backgroundColor: c.bg }, headerTintColor: c.text, headerShadowVisible: false, headerBackButtonDisplayMode: 'minimal', contentStyle: { backgroundColor: c.bg } }}>
       <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="card/[id]" options={{ title: '' }} />
-        <Stack.Screen name="watch/[cardId]" options={{ presentation: 'modal', title: 'Watch card' }} />
+        <Stack.Screen name="watch/[cardId]" options={{ presentation: 'modal', title: t('watch.titleNew') }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />
@@ -29,6 +37,7 @@ function RootNavigator() {
 export default function RootLayout() {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
   return (
+    <I18nProvider>
     <AuthProvider>
       <QueryClientProvider client={queryClient}>
         <PrefsProvider>
@@ -37,5 +46,6 @@ export default function RootLayout() {
         </PrefsProvider>
       </QueryClientProvider>
     </AuthProvider>
+    </I18nProvider>
   );
 }

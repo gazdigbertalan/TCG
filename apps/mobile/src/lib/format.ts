@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react';
+import { getFormatLocale, getLang, tr } from '../i18n';
 
+/** Money in the app's number format: "€209.20", "209,20 €", "408 241 Ft". */
 export function formatMoney(value: number, currency: string, locale?: string) {
   const digits = currency === 'HUF' ? 0 : 2;
-  // "408 241 Ft" reads naturally for forints; other currencies keep the symbol style
-  locale ??= currency === 'HUF' ? 'hu-HU' : 'en-GB';
-  return new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+  // English formats forints as "HUF 408,241"; "408 241 Ft" is how everyone who pays in forints reads them
+  locale ??= currency === 'HUF' && getLang() === 'en' ? 'hu-HU' : getFormatLocale();
+  try {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'narrowSymbol', minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+  } catch {
+    return `${value.toFixed(digits)} ${currency}`;
+  }
 }
 
 export function useDebounced<T>(value: T, ms: number): T {
@@ -16,13 +22,24 @@ export function useDebounced<T>(value: T, ms: number): T {
   return v;
 }
 
-/** "just now", "12m", "3h", "2d" */
+/** "just now", "12m ago", "3h ago", "2d ago" in the app's language */
 export function timeAgo(iso: string): string {
   const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  if (s < 60) return 'just now';
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
+  if (s < 60) return tr('time.justNow');
+  if (s < 3600) return tr('time.minutesAgo', { n: Math.floor(s / 60) });
+  if (s < 86400) return tr('time.hoursAgo', { n: Math.floor(s / 3600) });
+  return tr('time.daysAgo', { n: Math.floor(s / 86400) });
 }
 
-export const gradeLabel = (key: string) => (key === 'raw' ? 'Raw' : key === 'unknown' ? 'Graded' : key.replace(':', ' '));
+/** "3d left", "5h left", "12m left" until an auction ends */
+export function timeLeft(endsAt: string | null): string | null {
+  if (!endsAt) return null;
+  const ms = new Date(endsAt).getTime() - Date.now();
+  if (ms <= 0) return tr('time.ended');
+  const h = Math.floor(ms / 3_600_000);
+  if (h >= 48) return tr('time.daysLeft', { n: Math.floor(h / 24) });
+  if (h >= 1) return tr('time.hoursLeft', { n: h });
+  return tr('time.minutesLeft', { n: Math.max(1, Math.floor(ms / 60_000)) });
+}
+
+export const gradeLabel = (key: string) => (key === 'raw' ? tr('common.raw') : key === 'unknown' ? tr('common.graded') : key.replace(':', ' '));

@@ -7,19 +7,21 @@ import { PressableScale } from '../../components/ui/PressableScale';
 import { ListingSkeleton } from '../../components/ui/Skeleton';
 import { useWatches } from '../../lib/api';
 import { formatMoney, gradeLabel } from '../../lib/format';
-import { radius, space, type as t, useColors } from '../../lib/theme';
+import { radius, space, type as tx, useColors } from '../../lib/theme';
 import type { Watch } from '../../lib/types';
 import { CardImage, highRes, lowRes } from '../../components/CardImage';
+import { tr, useT } from '../../i18n';
 
 function filterLabel(w: Watch): string {
   const q = w.query;
-  if (q.grading === 'raw') return 'Raw only';
-  const who = q.grader ?? (q.grading === 'graded' ? 'Graded' : 'Any grade');
+  if (q.grading === 'raw') return tr('watchlist.rawOnly');
+  const who = q.grader ?? tr(q.grading === 'graded' ? 'common.graded' : 'common.anyGrade');
   return q.minGrade != null ? `${who} ${q.minGrade}${q.minGrade < 10 ? '+' : ''}` : who;
 }
 
 function WatchRow({ w }: { w: Watch }) {
   const c = useColors();
+  const t = useT();
   const router = useRouter();
   const hit = w.targetPrice != null && w.lowest != null && w.lowest.currency === w.targetCurrency && w.lowest.total <= w.targetPrice;
   const number = w.card.setOfficialCount ? `${w.card.number}/${w.card.setOfficialCount}` : w.card.number;
@@ -30,8 +32,8 @@ function WatchRow({ w }: { w: Watch }) {
     >
       <CardImage sources={[lowRes(w.card.imageUrl), highRes(w.card.imageUrl)]} style={[styles.thumb, { backgroundColor: c.fill }]} />
       <View style={{ flex: 1, gap: 4 }}>
-        <Text style={[t.headline, { color: c.text }]} numberOfLines={1}>{w.card.name}</Text>
-        <Text style={[t.caption, { color: c.muted }]} numberOfLines={1}>{w.card.setName} · {number}</Text>
+        <Text style={[tx.headline, { color: c.text }]} numberOfLines={1}>{w.card.name}</Text>
+        <Text style={[tx.caption, { color: c.muted }]} numberOfLines={1}>{w.card.setName} · {number}</Text>
         <View style={styles.tags}>
           <View style={[styles.tag, { backgroundColor: c.fill }]}><Text style={[styles.tagText, { color: c.text }]}>{filterLabel(w)}</Text></View>
           {w.targetPrice != null && (
@@ -43,17 +45,17 @@ function WatchRow({ w }: { w: Watch }) {
           {w.notifyUnderpriced && (
             <View style={[styles.tag, { backgroundColor: c.fill }]}>
               <Ionicons name="trending-down" size={11} color={c.muted} />
-              <Text style={[styles.tagText, { color: c.muted }]}>Deals</Text>
+              <Text style={[styles.tagText, { color: c.muted }]}>{t('watchlist.deals')}</Text>
             </View>
           )}
         </View>
       </View>
       <View style={styles.right}>
-        <Text style={[t.caption, { color: c.muted }]}>Lowest</Text>
+        <Text style={[tx.caption, { color: c.muted }]}>{t('watchlist.lowest')}</Text>
         <Text style={[styles.price, { color: hit ? c.good : c.text }]}>{w.lowest ? formatMoney(w.lowest.total, w.lowest.currency) : '—'}</Text>
-        {w.lowest && <Text style={[t.caption, { color: c.muted }]}>{gradeLabel(w.lowest.grade)}</Text>}
+        {w.lowest && <Text style={[tx.caption, { color: c.muted }]}>{gradeLabel(w.lowest.grade)}</Text>}
         {w.bestDeal?.label === 'underpriced' && (
-          <Text style={[t.caption, { color: c.good, fontWeight: '800' }]}>{w.bestDeal.diffPct}% deal</Text>
+          <Text style={[tx.caption, { color: c.good, fontWeight: '800' }]}>{t('watchlist.dealPct', { pct: w.bestDeal.diffPct })}</Text>
         )}
       </View>
     </PressableScale>
@@ -62,6 +64,7 @@ function WatchRow({ w }: { w: Watch }) {
 
 export default function WatchlistScreen() {
   const c = useColors();
+  const t = useT();
   const router = useRouter();
   const q = useWatches();
   const items = q.data?.items ?? [];
@@ -69,8 +72,8 @@ export default function WatchlistScreen() {
 
   return (
     <View style={[styles.flex, { backgroundColor: c.bg }]}>
-      <LargeHeader title="Watchlist" right={limit != null && items.length > 0 ? (
-        <Text style={[t.callout, { color: c.chromeMuted, fontWeight: '700' }]}>{items.length}/{limit}</Text>
+      <LargeHeader title={t('tabs.watchlist')} right={limit != null && items.length > 0 ? (
+        <Text style={[tx.callout, { color: c.chromeMuted, fontWeight: '700' }]}>{items.length}/{limit}</Text>
       ) : undefined} />
       <FlatList
         data={items}
@@ -80,16 +83,16 @@ export default function WatchlistScreen() {
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => { void q.refetch(); }} tintColor={c.muted} />}
         ListEmptyComponent={q.isLoading ? <View style={{ gap: space.sm }}><ListingSkeleton /><ListingSkeleton /></View> : (
-          <EmptyState icon="heart-outline" title="Nothing watched yet" body="Open a card and tap the heart. Set a target price or let us flag listings under market — we check eBay around the clock.">
+          <EmptyState icon="heart-outline" title={t('watchlist.emptyTitle')} body={t('watchlist.emptyBody')}>
             <Pressable onPress={() => router.navigate('/')} style={({ pressed }) => [styles.cta, { backgroundColor: c.brass, opacity: pressed ? 0.8 : 1 }]}>
               <Ionicons name="search" size={16} color={c.onBrass} />
-              <Text style={{ color: c.onBrass, fontWeight: '800' }}>Find a card</Text>
+              <Text style={{ color: c.onBrass, fontWeight: '800' }}>{t('watchlist.findCard')}</Text>
             </Pressable>
           </EmptyState>
         )}
         ListFooterComponent={items.length > 0 ? (
-          <Text style={[t.caption, { color: c.muted, textAlign: 'center', marginTop: space.md }]}>
-            Lowest price incl. shipping for the copies you watch. Pull to refresh.
+          <Text style={[tx.caption, { color: c.muted, textAlign: 'center', marginTop: space.md }]}>
+            {t('watchlist.footer')}
           </Text>
         ) : undefined}
       />
