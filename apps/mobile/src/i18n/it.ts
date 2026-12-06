@@ -75,6 +75,7 @@ export const it: Translation = {
     bid: 'Offerta {pct}',
   },
   sealed: { tab: 'Sigillati', placeholder: 'Set o prodotto, es. 151 ETB', all: 'Tutti', latest: 'Set più recenti', noResults: 'Nessun prodotto trovato', noResultsBody: 'Prova il nome del set, es. “Surging Sparks”.', from: 'da {price}', typicalAsk: 'Prezzo tipico', hotDeal: 'Affare', notChecked: 'non ancora controllato', footnote: 'Articolo + spedizione in {country}, cambi BCE del {date}. Mostriamo solo prodotti singoli, sigillati e in inglese: box vuoti, lotti, case, edizioni Pokémon Center e prodotti aperti sono esclusi. Gli affari sono confrontati con la mediana degli altri annunci compralo subito.' },
+  check: { title: "È un buon prezzo?", intro: "Condividi un annuncio o uno screenshot con TCG Radar da qualsiasi app, scegli qui uno screenshot o incolla il testo dell’annuncio.", pickImage: "Scegli uno screenshot", pastePlaceholder: "Incolla l’annuncio, es. “Charizard ex 199/165 PSA 10 – 120 €”", check: "Verifica", reading: "Lettura dell’immagine…", checking: "Confronto con il mercato…", asked: "Richiesto", market: "Mercato", lowestEbay: "Il più economico su eBay", verdictGood: "Buon prezzo", verdictFair: "Prezzo equo", verdictHigh: "Caro", enterPrice: "Prezzo in {currency}", noPrice: "Nessun prezzo nell’annuncio. Inseriscilo:", changePrice: "Modifica", pickPrinting: "Quale carta è?", guess: "Ipotesi dal nome: controlla set e numero.", nothing: "Nessuna carta trovata", nothingBody: "Prova uno screenshot più nitido, o incolla nome e numero della carta (es. 199/165).", notEnglish: "Non sembra una carta inglese: i prezzi qui sono per carte inglesi.", onlyLink: "È stato condiviso solo un link. Fai uno screenshot dell’annuncio e condividilo, o copia qui il testo.", openCard: "Apri carta", noMarket: "Ancora nessun prezzo di mercato per questo grado.", needsUpdate: "Per leggere le immagini serve la nuova versione dell’app. Puoi comunque incollare il testo.", footnote: "L’annuncio viene solo letto per trovare carta e prezzo; non viene salvato." },
   card: {
     notFound: 'Carta non trovata',
     illustrator: 'Illus. {name}',
@@ -121,6 +122,7 @@ export const it: Translation = {
     remove: 'Smetti di seguire',
   },
   scan: {
+    fromGallery: "Da un’immagine",
     title: 'Scansiona una carta',
     hint: 'Tieni la carta piatta dentro la cornice',
     reading: 'Lettura della carta…',

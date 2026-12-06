@@ -92,10 +92,16 @@ export default function SearchScreen() {
   return (
     <View style={[styles.root, { backgroundColor: c.bg }]}>
       <LargeHeader title={t('tabs.search')} right={
-        <Pressable onPress={() => router.push('/scan')} hitSlop={8} accessibilityLabel={t('scan.title')}
-          style={({ pressed }) => [styles.scanBtn, { backgroundColor: c.chromeFill, borderColor: c.chromeBorder, opacity: pressed ? 0.7 : 1 }]}>
-          <Ionicons name="scan" size={20} color={c.brass} />
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable onPress={() => router.push('/check')} hitSlop={8} accessibilityLabel={t('check.title')}
+            style={({ pressed }) => [styles.scanBtn, { backgroundColor: c.chromeFill, borderColor: c.chromeBorder, opacity: pressed ? 0.7 : 1 }]}>
+            <Ionicons name="pricetag-outline" size={20} color={c.brass} />
+          </Pressable>
+          <Pressable onPress={() => router.push('/scan')} hitSlop={8} accessibilityLabel={t('scan.title')}
+            style={({ pressed }) => [styles.scanBtn, { backgroundColor: c.chromeFill, borderColor: c.chromeBorder, opacity: pressed ? 0.7 : 1 }]}>
+            <Ionicons name="scan" size={20} color={c.brass} />
+          </Pressable>
+        </View>
       }>
         <SearchBar
           value={q}

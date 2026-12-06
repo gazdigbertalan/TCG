@@ -52,7 +52,8 @@ Scan a card → current price, live sellers, estimated sale price, price trend; 
 - [x] "My collection" tab: total value and its change ("+4 300 Ft this week"), raw by condition, slabs by grade, paid price, edit/remove
 - [x] Plans: Free up to 50 cards, Pro unlimited
 - [ ] Value alerts for Pro ("your Charizard is up 20%")
-- [ ] New dev build/APK (camera + OCR are native modules): `eas build --profile development --platform android`
+- [ ] New dev build/APK (camera, OCR, photo picker, share target are native modules): double-click `apk.bat`
+- [x] Card recognition from a picture in the gallery (same OCR + matching as the camera)
 - [ ] Later: image-based recognition (match the photo against TCGdex images) for glare, old cards, promos, Japanese cards
 - [ ] "Worth grading?" calculator: raw value vs. PSA 9 / 10 value minus the full EU cost of grading
       (fee, shipping out and back, customs + VAT on return) → "+45 000 Ft at PSA 10, −3 000 Ft at PSA 9"
@@ -80,10 +81,14 @@ Booster packs, booster bundles, Elite Trainer Boxes, booster boxes.
 Facebook groups/Marketplace have no API (Groups API removed in April 2024) and scraping is against Meta's terms
 and GDPR-risky, so we never collect them. Instead the user shares a post to the app themselves:
 
-- [ ] Android share target (text + link) via the Expo share intent
-- [ ] Parse card / grade / price / currency from free text (reuse the eBay title parser; HUF prices like "25e", "25.000 Ft")
-- [ ] Verdict screen: price vs. market reference and vs. the cheapest EU eBay listings (landed), "Watch this card" button
-- [ ] Free for everyone (acquisition feature); nothing from the shared text is stored beyond the parsed result
+- [x] Android share target (text + screenshot) via expo-share-intent; screenshots are read on the phone (OCR).
+      A shared bare link (what Facebook shares) gets a "share a screenshot instead" note: we never fetch it
+- [x] Also: pick a screenshot from the gallery, or paste the text (Search → price tag button)
+- [x] Parse card / grade / price / currency from free text (several cards per post, "120e", "45.000 Ft", "€120")
+- [x] Verdict screen: price vs. market reference and the cheapest EU eBay listing (landed); pick the card when unsure,
+      type the price when the post has none; "Open card" leads to watch / collection
+- [x] Free for everyone (acquisition feature); the shared text is read for the check and not stored
+- [ ] Validate on real Hungarian group posts (screenshots) once the new APK is in
 - [ ] Later: one-tap "share this deal" from the app to groups (affiliate link) for admins/members
 
 ## Deal quality

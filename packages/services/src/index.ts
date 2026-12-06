@@ -10,3 +10,4 @@ export * from './history.js';
 export * from './scan.js';
 export * from './collection.js';
 export * from './sealed.js';
+export * from './pricecheck.js';

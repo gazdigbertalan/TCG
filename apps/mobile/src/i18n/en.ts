@@ -78,6 +78,7 @@ export const en = {
     bid: 'Bid {pct}',
   },
   sealed: { tab: 'Sealed', placeholder: 'Set or product, e.g. 151 ETB', all: 'All', latest: 'Newest sets', noResults: 'No products found', noResultsBody: 'Try the set name, e.g. “Surging Sparks”.', from: 'from {price}', typicalAsk: 'Typical ask', hotDeal: 'Hot deal', notChecked: 'not checked yet', footnote: 'Item + shipping to {country}, ECB rates of {date}. Only single, sealed, English products are shown: empty boxes, lots, cases, Pokémon Center editions and opened products are left out. Deals compare with the median of the other buy-now listings.' },
+  check: { title: "Is this a good price?", intro: "Share a sale post or a screenshot to TCG Radar from any app, choose a screenshot here, or paste the text of the post.", pickImage: "Choose a screenshot", pastePlaceholder: "Paste the post, e.g. “Charizard ex 199/165 PSA 10 – 120 €”", check: "Check", reading: "Reading the picture…", checking: "Comparing with the market…", asked: "Asked", market: "Market", lowestEbay: "Cheapest on eBay", verdictGood: "Good price", verdictFair: "Fair price", verdictHigh: "Expensive", enterPrice: "Price in {currency}", noPrice: "No price found in the post. Enter it:", changePrice: "Change", pickPrinting: "Which card is it?", guess: "Best guess from the name: check the set and number.", nothing: "No card found", nothingBody: "Try a sharper screenshot, or paste the card name and number (e.g. 199/165).", notEnglish: "This does not look like an English card: the prices here are for English cards.", onlyLink: "Only a link was shared. Take a screenshot of the post and share that, or copy the post text here.", openCard: "Open card", noMarket: "No market price yet for this grade.", needsUpdate: "Reading pictures needs the new app version. You can still paste the text.", footnote: "The post is only read to find the card and the price; it is not stored." },
   card: {
     notFound: 'Card not found',
     illustrator: 'Illus. {name}',
@@ -124,6 +125,7 @@ export const en = {
     remove: 'Stop watching',
   },
   scan: {
+    fromGallery: "From a picture",
     title: 'Scan a card',
     hint: 'Hold the card flat inside the frame',
     reading: 'Reading the card…',

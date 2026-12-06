@@ -10,3 +10,4 @@ export * from './landed.js';
 export * from './deal.js';
 export * from './scan.js';
 export * from './sealed.js';
+export * from './price-text.js';

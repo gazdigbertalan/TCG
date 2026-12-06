@@ -1,0 +1,184 @@
+/**
+ * "Is this a good price?": a sale post (shared text or the text read from a screenshot) → which card(s),
+ * which grade, what price, and how that price compares with the market. Nothing from the post is stored.
+ */
+import {
+  convert, extractNumbers, normalizeName, parseGrading, parsePrices, rateDeal, roundMoney, titleForRules, titleLanguage,
+  type DealLabel, type FxRates, type TextPrice,
+} from '@tcg/core';
+import { sql, type Db } from '@tcg/db';
+import type { ListingsConfig } from './config.js';
+import { getCardListings, refreshCardListings } from './listings.js';
+import { askMedians, loadReferences, pickReference } from './reference.js';
+
+export interface PriceCheckCard {
+  id: string;
+  name: string;
+  number: string;
+  setName: string;
+  setOfficialCount: number | null;
+  releaseDate: string | null;
+  imageUrl: string | null;
+}
+
+export interface PriceCheckItem {
+  card: PriceCheckCard;
+  /** 'raw' | 'PSA:10' ... as read from the post */
+  gradeKey: string;
+  /** the price the post asks, as written and in the display currency */
+  asked: { value: number; currency: string; display: number | null } | null;
+  market: { value: number; currency: string; source: string; priceType: string; sampleSize: number | null } | null;
+  verdict: { label: DealLabel; diffPct: number } | null;
+  /** cheapest buy-now offer of the same grade we know of, incl. shipping (display currency) */
+  lowestAsk: { value: number; currency: string; url: string } | null;
+  /** sure: number + name agree · guess: name only, several printings possible */
+  match: 'sure' | 'guess';
+}
+
+export interface PriceCheckResult {
+  items: PriceCheckItem[];
+  /** other printings when the post named a card without its number */
+  alternatives: PriceCheckCard[];
+  prices: TextPrice[];
+  /** language the post names ('en' unless it says Japanese, German ...) */
+  language: string;
+}
+
+export interface PriceCheckInput {
+  text: string;
+  /** chosen by the user: skip recognition */
+  cardId?: string;
+  gradeKey?: string;
+  price?: { value: number; currency: string };
+}
+
+const toCard = (r: Record<string, unknown>): PriceCheckCard => ({
+  id: r.id as string,
+  name: r.name as string,
+  number: r.number as string,
+  setName: r.set_name as string,
+  setOfficialCount: (r.official_count as number) ?? null,
+  releaseDate: r.release_date ? String(r.release_date).slice(0, 10) : null,
+  imageUrl: (r.image_url as string) ?? null,
+});
+const CARD_COLS = sql`c.id, c.name, c.number, c.image_url, s.name as set_name, s.official_count, s.release_date`;
+
+/** The card a "name 199/165" mention means: the number decides, the name must appear around it. */
+async function cardByNumber(db: Db, context: string, number: string, total: number | null) {
+  const r = await db.execute<Record<string, unknown>>(sql`
+    select ${CARD_COLS}, word_similarity(c.name_normalized, ${context}) as ws,
+           ${total != null ? sql`(s.official_count = ${total})` : sql`false`} as total_match
+    from card c join card_set s on s.id = c.set_id
+    where c.number_normalized = ${number} and c.language = 'en'
+    order by word_similarity(c.name_normalized, ${context}) + case when ${total != null ? sql`s.official_count = ${total}` : sql`false`} then 0.5 else 0 end desc,
+             s.release_date desc nulls last
+    limit 3`);
+  const best = r.rows[0];
+  if (!best || Number(best.ws) < 0.6) return null;
+  // another set's card with the same number: the set size must agree when the post gives one
+  if (total != null && !best.total_match) return null;
+  return toCard(best);
+}
+
+/** Cards a line names without a number: every printing of the best-matching name, newest first. */
+async function cardsByName(db: Db, line: string): Promise<PriceCheckCard[]> {
+  const r = await db.execute<{ name_normalized: string; ws: number }>(sql`
+    select c.name_normalized, max(word_similarity(c.name_normalized, ${line})) as ws
+    from card c
+    where c.language = 'en' and c.name_normalized <% ${line} and length(c.name_normalized) >= 4
+    group by c.name_normalized
+    order by ws desc, length(c.name_normalized) desc
+    limit 1`);
+  const best = r.rows[0];
+  if (!best || Number(best.ws) < 0.8) return [];
+  const cards = await db.execute<Record<string, unknown>>(sql`
+    select ${CARD_COLS} from card c join card_set s on s.id = c.set_id
+    where c.name_normalized = ${best.name_normalized} and c.language = 'en'
+    order by s.release_date desc nulls last limit 12`);
+  return cards.rows.map(toCard);
+}
+
+async function evaluate(
+  db: Db, cfg: ListingsConfig, card: PriceCheckCard, gradeKey: string, price: { value: number; currency: string } | null,
+  to: string, rates: FxRates, country: string, match: PriceCheckItem['match'], refresh: boolean,
+): Promise<PriceCheckItem> {
+  if (refresh) await refreshCardListings(db, cfg, card.id).catch(() => null);
+  const refs = (await loadReferences(db, [card.id])).get(card.id) ?? [];
+  const views = (await getCardListings(db, card.id, { displayCurrency: to, rates, deliveryCountry: country, landed: cfg.landed }))
+    .filter((v) => v.gradeKey === gradeKey);
+  const buyNow = views.filter((v) => v.listingType !== 'auction' && v.converted?.total != null);
+  const ref = pickReference(refs, gradeKey)
+    ?? askMedians(buyNow.map((v) => ({ cardId: card.id, gradeKey, eur: convert(v.total!, v.currency, 'EUR', rates) }))).get(`${card.id}|${gradeKey}`)
+    ?? null;
+  const cheapest = buyNow.sort((a, b) => a.converted!.total! - b.converted!.total!)[0];
+  const priceEur = price ? convert(price.value, price.currency, 'EUR', rates) : null;
+  const refEur = ref ? convert(ref.value, ref.currency, 'EUR', rates) : null;
+  const display = (v: number, cur: string) => { const x = convert(v, cur, to, rates); return x == null ? null : roundMoney(x, to); };
+  const r = priceEur != null && refEur != null ? rateDeal(priceEur, refEur) : null;
+  return {
+    card, gradeKey, match,
+    asked: price ? { ...price, display: display(price.value, price.currency) } : null,
+    market: ref ? { value: display(ref.value, ref.currency) ?? ref.value, currency: display(ref.value, ref.currency) != null ? to : ref.currency, source: ref.source, priceType: ref.priceType, sampleSize: ref.sampleSize } : null,
+    verdict: r,
+    lowestAsk: cheapest ? { value: cheapest.converted!.total!, currency: to, url: cheapest.url } : null,
+  };
+}
+
+const gradeOf = (text: string) => {
+  const g = parseGrading(text);
+  return g.grader && g.grade != null ? g.gradeKey : 'raw';
+};
+
+/**
+ * Read a post. Each "name number" mention becomes an item, priced by the price on its own line, else the next line,
+ * else the post's only price. A post that names a card without its number gives one guessed item plus alternatives.
+ */
+export async function checkPrice(
+  db: Db, cfg: ListingsConfig, input: PriceCheckInput, opts: { currency: string; rates: FxRates; country: string },
+): Promise<PriceCheckResult> {
+  const text = input.text.slice(0, 5000);
+  const prices = parsePrices(text);
+  const language = titleLanguage(titleForRules(text));
+  const single = prices.length && prices.every((p) => p.value === prices[0]!.value && p.currency === prices[0]!.currency) ? prices[0]! : null;
+  const ev = (card: PriceCheckCard, grade: string, price: { value: number; currency: string } | null, match: PriceCheckItem['match'], refresh: boolean) =>
+    evaluate(db, cfg, card, grade, price, opts.currency, opts.rates, opts.country, match, refresh);
+
+  if (input.cardId) {
+    const r = await db.execute<Record<string, unknown>>(sql`select ${CARD_COLS} from card c join card_set s on s.id = c.set_id where c.id = ${input.cardId}`);
+    if (!r.rows[0]) return { items: [], alternatives: [], prices, language };
+    const price = input.price ?? (single ? { value: single.value, currency: single.currency } : null);
+    return { items: [await ev(toCard(r.rows[0]), input.gradeKey ?? gradeOf(text), price, 'sure', true)], alternatives: [], prices, language };
+  }
+
+  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const pricesIn = (l: string | undefined) => (l ? parsePrices(l) : []);
+  const found: { card: PriceCheckCard; grade: string; price: TextPrice | null }[] = [];
+  let numbered = false;
+  for (const [i, line] of lines.entries()) {
+    for (const p of extractNumbers(line).pairs) {
+      numbered = true;
+      const context = normalizeName([lines[i - 1], line, lines[i + 1]].filter(Boolean).join(' '));
+      const card = await cardByNumber(db, context, p.number, p.total);
+      if (!card || found.some((f) => f.card.id === card.id)) continue;
+      const price = pricesIn(line)[0] ?? pricesIn(lines[i + 1])[0] ?? single ?? null;
+      found.push({ card, grade: gradeOf(`${line} ${lines[i + 1] ?? ''}`), price });
+    }
+  }
+  if (found.length) {
+    const items = await Promise.all(found.slice(0, 6).map((f, k) =>
+      ev(f.card, f.grade, f.price ? { value: f.price.value, currency: f.price.currency } : null, 'sure', k === 0)));
+    return { items, alternatives: [], prices, language };
+  }
+
+  // no collector number: the best-named card, newest printing first, the others to choose from.
+  // A number we could not place (another set, a Japanese card) means no guess: only the printings to pick from.
+  for (const line of lines.slice(0, 15)) {
+    const cards = await cardsByName(db, normalizeName(line));
+    if (!cards.length) continue;
+    if (numbered) return { items: [], alternatives: cards, prices, language };
+    const price = pricesIn(line)[0] ?? single ?? null;
+    const item = await ev(cards[0]!, gradeOf(text), price ? { value: price.value, currency: price.currency } : null, 'guess', true);
+    return { items: [item], alternatives: cards.slice(1), prices, language };
+  }
+  return { items: [], alternatives: [], prices, language };
+}

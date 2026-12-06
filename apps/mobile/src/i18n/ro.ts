@@ -36,6 +36,7 @@ export const ro: Translation = {
   },
   deal: { underMarket: 'Sub piață', overMarket: 'Peste piață', fair: 'Corect', belowAsks: 'Sub anunțuri', aboveAsks: 'Peste anunțuri', bid: 'Licitație {pct}' },
   sealed: { tab: 'Sigilate', placeholder: 'Set sau produs, ex. 151 ETB', all: 'Toate', latest: 'Cele mai noi seturi', noResults: 'Niciun produs găsit', noResultsBody: 'Încearcă numele setului, ex. „Surging Sparks”.', from: 'de la {price}', typicalAsk: 'Preț obișnuit', hotDeal: 'Chilipir', notChecked: 'încă neverificat', footnote: 'Articol + livrare în {country}, cursuri BCE din {date}. Afișăm doar produse individuale, sigilate, în engleză: cutiile goale, loturile, baxurile, edițiile Pokémon Center și produsele deschise sunt excluse. Ofertele sunt comparate cu mediana celorlalte anunțuri cumpără acum.' },
+  check: { title: "Este un preț bun?", intro: "Distribuie un anunț sau o captură de ecran către TCG Radar din orice aplicație, alege aici o captură sau lipește textul anunțului.", pickImage: "Alege o captură", pastePlaceholder: "Lipește anunțul, ex. „Charizard ex 199/165 PSA 10 – 600 lei”", check: "Verifică", reading: "Se citește imaginea…", checking: "Comparare cu piața…", asked: "Cerut", market: "Piață", lowestEbay: "Cel mai ieftin pe eBay", verdictGood: "Preț bun", verdictFair: "Preț corect", verdictHigh: "Scump", enterPrice: "Preț în {currency}", noPrice: "Nu am găsit preț în anunț. Introdu-l:", changePrice: "Schimbă", pickPrinting: "Ce carte este?", guess: "Presupunere după nume: verifică setul și numărul.", nothing: "Nicio carte găsită", nothingBody: "Încearcă o captură mai clară sau lipește numele și numărul cărții (ex. 199/165).", notEnglish: "Nu pare o carte în engleză: prețurile de aici sunt pentru cărți în engleză.", onlyLink: "S-a distribuit doar un link. Fă o captură a anunțului și distribuie-o, sau copiază aici textul.", openCard: "Deschide cartea", noMarket: "Încă nu există preț de piață pentru acest grad.", needsUpdate: "Citirea imaginilor necesită noua versiune a aplicației. Poți totuși lipi textul.", footnote: "Anunțul este doar citit pentru a găsi cartea și prețul; nu este salvat." },
   card: {
     notFound: 'Carte negăsită', illustrator: 'Ilustr. {name}', rawMarket: 'Preț raw', cardmarketTrend: 'Trend Cardmarket', noData: 'fără date',
     lowestNow: 'Cea mai ieftină', bestDeal: 'Top ofertă', vsMarket: 'vs piață', liveListings: 'Anunțuri active',
@@ -57,6 +58,7 @@ export const ro: Translation = {
     save: 'Salvează', create: 'Urmărește cartea', remove: 'Nu mai urmări',
   },
   scan: {
+    fromGallery: "Dintr-o imagine",
     title: 'Scanează o carte',
     hint: 'Ține cartea dreaptă în cadru',
     reading: 'Se citește cartea…',

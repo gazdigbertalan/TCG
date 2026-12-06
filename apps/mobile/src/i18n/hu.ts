@@ -75,6 +75,7 @@ export const hu: Translation = {
     bid: 'Licit {pct}',
   },
   sealed: { tab: 'Sealed', placeholder: 'Szett vagy termék, pl. 151 ETB', all: 'Mind', latest: 'Legújabb szettek', noResults: 'Nincs ilyen termék', noResultsBody: 'Próbáld a szett nevével, pl. „Surging Sparks”.', from: '{price}-tól', typicalAsk: 'Jellemző ár', hotDeal: 'Hot deal', notChecked: 'még nincs ellenőrizve', footnote: 'Termék + szállítás ide: {country}, EKB-árfolyam: {date}. Csak egyedi, bontatlan, angol nyelvű termékek szerepelnek: az üres dobozokat, tételeket, karton dobozokat (case), Pokémon Center kiadásokat és bontott termékeket kihagyjuk. Az akciót a többi azonnali vételes hirdetés mediánjához mérjük.' },
+  check: { title: "Jó ez az ár?", intro: "Oszd meg a TCG Radarral bármelyik appból az eladó posztot vagy egy képernyőképet, válassz itt képernyőképet, vagy másold be a poszt szövegét.", pickImage: "Képernyőkép kiválasztása", pastePlaceholder: "Másold be a posztot, pl. „Charizard ex 199/165 PSA 10 – 45 000 Ft”", check: "Ellenőrzés", reading: "Kép olvasása…", checking: "Összevetés a piaccal…", asked: "Kért ár", market: "Piaci ár", lowestEbay: "Legolcsóbb az eBayen", verdictGood: "Jó ár", verdictFair: "Korrekt ár", verdictHigh: "Drága", enterPrice: "Ár ({currency})", noPrice: "Nem találtunk árat a posztban. Add meg:", changePrice: "Módosítás", pickPrinting: "Melyik kártya ez?", guess: "Név alapján tippeltünk: ellenőrizd a szettet és a számot.", nothing: "Nem találtunk kártyát", nothingBody: "Próbálj élesebb képernyőképet, vagy írd be a kártya nevét és számát (pl. 199/165).", notEnglish: "Ez nem angol kártyának tűnik: az árak itt angol kártyákra vonatkoznak.", onlyLink: "Csak egy link érkezett. Készíts képernyőképet a posztról és azt oszd meg, vagy másold ide a poszt szövegét.", openCard: "Kártya megnyitása", noMarket: "Ehhez a gradinghez még nincs piaci ár.", needsUpdate: "A képek olvasásához az új appverzió kell. A szöveget így is bemásolhatod.", footnote: "A posztot csak a kártya és az ár felismeréséhez olvassuk el, nem tároljuk." },
   card: {
     notFound: 'A lap nem található',
     illustrator: 'Illusztráció: {name}',
@@ -121,6 +122,7 @@ export const hu: Translation = {
     remove: 'Figyelés leállítása',
   },
   scan: {
+    fromGallery: "Képből",
     title: 'Lap szkennelése',
     hint: 'Tartsd a lapot laposan a keretben',
     reading: 'A lap olvasása…',

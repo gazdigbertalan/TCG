@@ -36,6 +36,7 @@ export const cs: Translation = {
   },
   deal: { underMarket: 'Pod trhem', overMarket: 'Nad trhem', fair: 'Férová', belowAsks: 'Pod nabídkami', aboveAsks: 'Nad nabídkami', bid: 'Příhoz {pct}' },
   sealed: { tab: 'Sealed', placeholder: 'Edice nebo produkt, např. 151 ETB', all: 'Vše', latest: 'Nejnovější edice', noResults: 'Žádné produkty', noResultsBody: 'Zkus název edice, např. „Surging Sparks“.', from: 'od {price}', typicalAsk: 'Obvyklá cena', hotDeal: 'Výhodná nabídka', notChecked: 'zatím nezkontrolováno', footnote: 'Zboží + doprava do {country}, kurzy ECB z {date}. Zobrazujeme jen jednotlivé, zapečetěné, anglické produkty: prázdné krabice, loty, kartony, edice Pokémon Center a otevřené produkty vynecháváme. Výhodnost porovnáváme s mediánem ostatních nabídek Kup teď.' },
+  check: { title: "Je to dobrá cena?", intro: "Sdílej inzerát nebo snímek obrazovky do TCG Radar z jakékoli aplikace, vyber zde snímek nebo vlož text inzerátu.", pickImage: "Vybrat snímek obrazovky", pastePlaceholder: "Vlož inzerát, např. „Charizard ex 199/165 PSA 10 – 3 000 Kč“", check: "Zkontrolovat", reading: "Čtení obrázku…", checking: "Porovnání s trhem…", asked: "Požadováno", market: "Trh", lowestEbay: "Nejlevněji na eBay", verdictGood: "Dobrá cena", verdictFair: "Férová cena", verdictHigh: "Drahé", enterPrice: "Cena v {currency}", noPrice: "V inzerátu není cena. Zadej ji:", changePrice: "Změnit", pickPrinting: "Která karta to je?", guess: "Odhad podle jména: zkontroluj sadu a číslo.", nothing: "Karta nenalezena", nothingBody: "Zkus ostřejší snímek nebo vlož název a číslo karty (např. 199/165).", notEnglish: "Nevypadá to jako anglická karta: ceny zde platí pro anglické karty.", onlyLink: "Byl sdílen jen odkaz. Udělej snímek inzerátu a sdílej ho, nebo sem zkopíruj jeho text.", openCard: "Otevřít kartu", noMarket: "Pro tento grade zatím není tržní cena.", needsUpdate: "Čtení obrázků vyžaduje novou verzi aplikace. Text můžeš vložit i tak.", footnote: "Inzerát se jen přečte kvůli kartě a ceně; neukládá se." },
   card: {
     notFound: 'Karta nenalezena', illustrator: 'Ilustr. {name}', rawMarket: 'Cena raw', cardmarketTrend: 'Trend Cardmarket', noData: 'bez dat',
     lowestNow: 'Nejlevnější', bestDeal: 'Top koupě', vsMarket: 'vs trh', liveListings: 'Aktuální nabídky',
@@ -57,6 +58,7 @@ export const cs: Translation = {
     save: 'Uložit změny', create: 'Sledovat kartu', remove: 'Přestat sledovat',
   },
   scan: {
+    fromGallery: "Z obrázku",
     title: 'Naskenovat kartu',
     hint: 'Drž kartu rovně v rámečku',
     reading: 'Čtu kartu…',

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppAuth } from './auth';
 import { API_URL } from './config';
 import { usePrefs } from './prefs';
-import type { AlertsResponse, CardDetail, CardHistory, CollectionInput, CollectionResponse, ScanMatch, CardSummary, HotDealsResponse, ListingFilter, ListingsResponse, Me, Product, ProductKind, ProductsResponse, WatchesResponse, WatchInput } from './types';
+import type { AlertsResponse, CardDetail, CardHistory, CollectionInput, CollectionResponse, ScanMatch, CardSummary, HotDealsResponse, ListingFilter, ListingsResponse, Me, PriceCheckInput, PriceCheckResult, Product, ProductKind, ProductsResponse, WatchesResponse, WatchInput } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -247,6 +247,14 @@ export function useHotDeals() {
 // ───────────────────────── scanner + collection ─────────────────────────
 
 /** Match OCR lines (or typed text) to catalog cards. */
+/** "Is this a good price?" for a post or screenshot text; the server reads it and forgets it. */
+export function usePriceCheck() {
+  const api = useApi();
+  const { currency, country } = usePrefs();
+  return (input: PriceCheckInput) =>
+    api<PriceCheckResult>('/v1/price-check', { method: 'POST', body: JSON.stringify({ ...input, currency, ...(country ? { country } : {}) }) });
+}
+
 export function useScanMatch() {
   const api = useApi();
   return (lines: string[], limit = 3) => api<ScanMatch>('/v1/scan/match', { method: 'POST', body: JSON.stringify({ lines, limit }) });

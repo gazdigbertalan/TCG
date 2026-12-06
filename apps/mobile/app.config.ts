@@ -15,5 +15,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       recordAudioAndroid: false,
       barcodeScannerEnabled: false,
     }],
+    // pictures from the gallery for card recognition and price checks: the system photo picker. Its camera
+    // option stays unset: `false` would block the CAMERA permission the scanner needs.
+    ['expo-image-picker', {
+      photosPermission: 'TCG Radar reads the card name and price from the picture you choose.',
+      microphonePermission: false,
+    }],
+    // "Is this a good price?": posts and screenshots shared from other apps
+    ['expo-share-intent', {
+      androidIntentFilters: ['text/*', 'image/*'],
+      iosActivationRules: {
+        NSExtensionActivationSupportsText: true,
+        NSExtensionActivationSupportsWebURLWithMaxCount: 1,
+        NSExtensionActivationSupportsImageWithMaxCount: 1,
+      },
+    }],
   ],
 });

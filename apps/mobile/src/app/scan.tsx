@@ -7,7 +7,7 @@ import { CardImage, lowRes } from '../components/CardImage';
 import { useT } from '../i18n';
 import { useScanMatch } from '../lib/api';
 import { formatMoney } from '../lib/format';
-import { canScan, cameraModule, ocrModule } from '../lib/scanner';
+import { canReadPictures, canScan, cameraModule, ocrModule, pickAndReadPicture } from '../lib/scanner';
 import { radius, space, type as tx, useColors } from '../lib/theme';
 import type { ScanCandidate, ScanMatch } from '../lib/types';
 
@@ -46,6 +46,21 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
   const [candidates, setCandidates] = useState<ScanCandidate[]>([]);
   const match = useScanMatch();
   const done = useRef(false);
+
+  // a photo already in the gallery: same matching, once
+  const fromGallery = async () => {
+    try {
+      const pic = await pickAndReadPicture();
+      if (!pic) return;
+      setStatus('reading');
+      const m = await match(pic.lines);
+      if (m.confident && m.candidates[0]) { done.current = true; return onOpen(m.candidates[0]); }
+      setCandidates(m.candidates);
+      setStatus(m.candidates.length ? 'unsure' : 'nothing');
+    } catch {
+      setStatus('nothing');
+    }
+  };
 
   // photo → OCR → match, again and again until a confident match (or the user picks a candidate)
   useEffect(() => {
@@ -119,9 +134,17 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
             {candidates.map((x) => <CandidateChip key={x.id} c={x} onPress={() => { done.current = true; onOpen(x); }} />)}
           </ScrollView>
         )}
-        <Pressable onPress={onType} hitSlop={8} style={{ alignSelf: 'center' }}>
-          <Text style={[tx.callout, { color: c.brass, fontWeight: '700' }]}>{t('scan.typeInstead')}</Text>
-        </Pressable>
+        <View style={styles.links}>
+          {canReadPictures && (
+            <Pressable onPress={fromGallery} hitSlop={8} style={styles.inline}>
+              <Ionicons name="image-outline" size={18} color={c.brass} />
+              <Text style={[tx.callout, { color: c.brass, fontWeight: '700' }]}>{t('scan.fromGallery')}</Text>
+            </Pressable>
+          )}
+          <Pressable onPress={onType} hitSlop={8}>
+            <Text style={[tx.callout, { color: c.brass, fontWeight: '700' }]}>{t('scan.typeInstead')}</Text>
+          </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -153,11 +176,11 @@ function ManualEntry({ onOpen, onCamera, onClose }: { onOpen: (c: ScanCandidate)
   const [result, setResult] = useState<ScanMatch | null>(null);
   const [failed, setFailed] = useState(false);
 
-  const find = async () => {
-    if (text.trim().length < 2) return;
+  const find = async (lines?: string[]) => {
+    if (!lines && text.trim().length < 2) return;
     setBusy(true); setFailed(false);
     try {
-      const m = await match([text.trim()], 8);
+      const m = await match(lines ?? [text.trim()], 8);
       if (m.confident && m.candidates[0]) return onOpen(m.candidates[0]);
       setResult(m);
     } catch {
@@ -181,7 +204,7 @@ function ManualEntry({ onOpen, onCamera, onClose }: { onOpen: (c: ScanCandidate)
           <TextInput
             value={text}
             onChangeText={setText}
-            onSubmitEditing={find}
+            onSubmitEditing={() => find()}
             placeholder={t('scan.typePlaceholder')}
             placeholderTextColor={c.faint}
             autoFocus
@@ -189,7 +212,7 @@ function ManualEntry({ onOpen, onCamera, onClose }: { onOpen: (c: ScanCandidate)
             returnKeyType="search"
             style={[styles.input, { color: c.text }]}
           />
-          <Pressable onPress={find} disabled={busy} style={({ pressed }) => [styles.findBtn, { backgroundColor: c.brass, opacity: pressed || busy ? 0.75 : 1 }]}>
+          <Pressable onPress={() => find()} disabled={busy} style={({ pressed }) => [styles.findBtn, { backgroundColor: c.brass, opacity: pressed || busy ? 0.75 : 1 }]}>
             {busy ? <ActivityIndicator color={c.onBrass} /> : <Text style={{ color: c.onBrass, fontWeight: '800' }}>{t('scan.find')}</Text>}
           </Pressable>
         </View>
@@ -211,6 +234,13 @@ function ManualEntry({ onOpen, onCamera, onClose }: { onOpen: (c: ScanCandidate)
               </Pressable>
             ))}
           </View>
+        )}
+        {canReadPictures && (
+          <Pressable hitSlop={8} style={styles.inline} disabled={busy}
+            onPress={async () => { const pic = await pickAndReadPicture().catch(() => null); if (pic) find(pic.lines); }}>
+            <Ionicons name="image-outline" size={18} color={c.accent} />
+            <Text style={[tx.callout, { color: c.accent, fontWeight: '700' }]}>{t('scan.fromGallery')}</Text>
+          </Pressable>
         )}
         {onCamera && (
           <Pressable onPress={onCamera} hitSlop={8} style={styles.inline}>
@@ -266,4 +296,5 @@ const styles = StyleSheet.create({
   resultRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm, borderRadius: radius.md, borderWidth: 1 },
   resultImg: { width: 44, height: 61, borderRadius: 4 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center' },
+  links: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.xl },
 });

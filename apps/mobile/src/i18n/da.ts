@@ -36,6 +36,7 @@ export const da: Translation = {
   },
   deal: { underMarket: 'Under markedet', overMarket: 'Over markedet', fair: 'Fair', belowAsks: 'Under udbuddet', aboveAsks: 'Over udbuddet', bid: 'Bud {pct}' },
   sealed: { tab: 'Forseglet', placeholder: 'Sæt eller produkt, f.eks. 151 ETB', all: 'Alle', latest: 'Nyeste sæt', noResults: 'Ingen produkter fundet', noResultsBody: 'Prøv sættets navn, f.eks. “Surging Sparks”.', from: 'fra {price}', typicalAsk: 'Typisk pris', hotDeal: 'Godt tilbud', notChecked: 'ikke tjekket endnu', footnote: 'Vare + fragt til {country}, ECB-kurser fra {date}. Kun enkelte, forseglede, engelske produkter vises: tomme æsker, partier, kasser, Pokémon Center-udgaver og åbnede produkter udelades. Tilbud sammenlignes med medianen af de andre køb nu-annoncer.' },
+  check: { title: "Er det en god pris?", intro: "Del et salgsopslag eller et skærmbillede til TCG Radar fra enhver app, vælg et skærmbillede her, eller indsæt opslagets tekst.", pickImage: "Vælg skærmbillede", pastePlaceholder: "Indsæt opslaget, f.eks. “Charizard ex 199/165 PSA 10 – 900 kr.”", check: "Tjek", reading: "Læser billedet…", checking: "Sammenligner med markedet…", asked: "Ønsket", market: "Marked", lowestEbay: "Billigst på eBay", verdictGood: "God pris", verdictFair: "Rimelig pris", verdictHigh: "Dyrt", enterPrice: "Pris i {currency}", noPrice: "Ingen pris fundet i opslaget. Indtast den:", changePrice: "Ændr", pickPrinting: "Hvilket kort er det?", guess: "Gæt ud fra navnet: tjek sæt og nummer.", nothing: "Intet kort fundet", nothingBody: "Prøv et skarpere skærmbillede, eller indsæt kortets navn og nummer (f.eks. 199/165).", notEnglish: "Det ligner ikke et engelsk kort: priserne her gælder engelske kort.", onlyLink: "Der blev kun delt et link. Tag et skærmbillede af opslaget og del det, eller kopiér teksten hertil.", openCard: "Åbn kort", noMarket: "Endnu ingen markedspris for denne grade.", needsUpdate: "At læse billeder kræver den nye app-version. Du kan stadig indsætte teksten.", footnote: "Opslaget læses kun for at finde kortet og prisen; det gemmes ikke." },
   card: {
     notFound: 'Kortet blev ikke fundet', illustrator: 'Illus. {name}', rawMarket: 'Raw-pris', cardmarketTrend: 'Cardmarket-trend', noData: 'ingen data',
     lowestNow: 'Billigste', bestDeal: 'Bedste køb', vsMarket: 'mod markedet', liveListings: 'Aktuelle annoncer',
@@ -57,6 +58,7 @@ export const da: Translation = {
     save: 'Gem ændringer', create: 'Overvåg kortet', remove: 'Stop overvågning',
   },
   scan: {
+    fromGallery: "Fra et billede",
     title: 'Scan et kort',
     hint: 'Hold kortet fladt inden for rammen',
     reading: 'Læser kortet…',

@@ -237,3 +237,39 @@ export interface ProductsResponse {
   currency: string;
   items: Product[];
 }
+
+export interface PriceCheckCard {
+  id: string;
+  name: string;
+  number: string;
+  setName: string;
+  setOfficialCount: number | null;
+  releaseDate: string | null;
+  imageUrl: string | null;
+}
+
+export interface PriceCheckItem {
+  card: PriceCheckCard;
+  gradeKey: string;
+  asked: { value: number; currency: string; display: number | null } | null;
+  market: { value: number; currency: string; source: string; priceType: string; sampleSize: number | null } | null;
+  verdict: { label: 'underpriced' | 'fair' | 'overpriced'; diffPct: number } | null;
+  lowestAsk: { value: number; currency: string; url: string } | null;
+  match: 'sure' | 'guess';
+}
+
+export interface PriceCheckResult {
+  currency: string;
+  fxDate: string | null;
+  items: PriceCheckItem[];
+  alternatives: PriceCheckCard[];
+  prices: { value: number; currency: string; raw: string }[];
+  language: string;
+}
+
+export interface PriceCheckInput {
+  text: string;
+  cardId?: string;
+  gradeKey?: string;
+  price?: { value: number; currency: string };
+}

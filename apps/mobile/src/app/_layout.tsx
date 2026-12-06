@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, useRootNavigationState, useRouter } from 'expo-router';
+import { ShareIntentModule, ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { I18nProvider, useI18n } from '../i18n';
@@ -9,6 +10,24 @@ import { PrefsProvider, usePrefs } from '../lib/prefs';
 import { usePushNotifications } from '../lib/push';
 import { useColors } from '../lib/theme';
 
+/**
+ * A post or screenshot shared to TCG Radar from another app opens "Is this a good price?". Kept until the user
+ * is signed in; nothing of it is stored.
+ */
+function useSharedPosts(signedIn: boolean) {
+  const router = useRouter();
+  const nav = useRootNavigationState();
+  const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext();
+  useEffect(() => {
+    if (!hasShareIntent || !signedIn || !nav?.key) return;
+    const file = shareIntent.files?.find((f) => f.mimeType.startsWith('image/'));
+    const imageUri = file ? (/^[a-z]+:\/\//.test(file.path) ? file.path : `file://${file.path}`) : undefined;
+    const text = [shareIntent.text, shareIntent.webUrl].filter((x, i, a) => x && a.indexOf(x) === i).join('\n').slice(0, 5000);
+    resetShareIntent();
+    if (imageUri || text) router.push({ pathname: '/check', params: { ...(imageUri ? { imageUri } : {}), ...(text ? { text } : {}) } });
+  }, [hasShareIntent, signedIn, nav?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function RootNavigator() {
   const { isLoaded, isSignedIn } = useAppAuth();
   const c = useColors();
@@ -16,6 +35,7 @@ function RootNavigator() {
   const api = useApi();
   const { currency, country } = usePrefs();
   usePushNotifications();
+  useSharedPosts(!!isSignedIn);
   // the server writes push notifications in the user's language and currency, and prices delivery to their country
   useEffect(() => {
     if (isSignedIn) api('/v1/me', { method: 'PATCH', body: JSON.stringify({ locale: lang, displayCurrency: currency, country }) }).catch(() => {});
@@ -29,6 +49,7 @@ function RootNavigator() {
         <Stack.Screen name="product/[id]" options={{ title: '' }} />
         <Stack.Screen name="watch/[cardId]" options={{ presentation: 'modal', title: t('watch.titleNew') }} />
         <Stack.Screen name="collect/[cardId]" options={{ presentation: 'modal', title: t('collect.titleNew') }} />
+        <Stack.Screen name="check" options={{ title: t('check.title') }} />
         <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', headerShown: false, animation: 'slide_from_bottom' }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
@@ -45,8 +66,11 @@ export default function RootLayout() {
     <AuthProvider>
       <QueryClientProvider client={queryClient}>
         <PrefsProvider>
-          <StatusBar style="light" />
-          <RootNavigator />
+          {/* older app builds have no share module: leave it off there instead of warning */}
+          <ShareIntentProvider options={{ disabled: !ShareIntentModule }}>
+            <StatusBar style="light" />
+            <RootNavigator />
+          </ShareIntentProvider>
         </PrefsProvider>
       </QueryClientProvider>
     </AuthProvider>
