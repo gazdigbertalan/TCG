@@ -12,7 +12,8 @@
     "sync:fx": "tsx src/cli/sync-fx.ts",
     "user:plan": "tsx src/cli/set-plan.ts",
     "measure": "tsx src/cli/measure.ts",
-    "group-audit": "tsx src/cli/group-audit.ts"
+    "group-audit": "tsx src/cli/group-audit.ts",
+    "reports": "tsx src/cli/reports.ts"
   },
   "dependencies": {
     "@tcg/core": "workspace:*",

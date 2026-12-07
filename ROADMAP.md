@@ -135,6 +135,10 @@ and GDPR-risky, so we never collect them. Instead the user shares a post to the 
 
 ## Launch
 
+- [x] Tapping a push opens the alert's card (also when the app was closed)
+- [x] "Not this card" flag on every listing (wrong card / printing / grade) for beta testers; `jelzesek.bat` lists the reports with what today's rules make of them
+- [x] "Shipping X% of the price" label when postage is half the item price or more
+
 - [ ] Weekly "Top 5 deals in the EU" digest (push/e-mail) + a shareable image/post for the Hungarian groups (before the beta)
 - [ ] Referral: the invited user gets a 7-day Pro trial; the inviter is rewarded only when the invitee pays their first
       subscription (self-invites gain nothing). One trial per device, Google Play trial rules, max 12 months of rewards per year

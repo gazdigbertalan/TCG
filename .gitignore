@@ -13,3 +13,4 @@ next-env.d.ts
 *.tsbuildinfo
 measure-report*.md
 group-audit-report*.md
+jelzesek.md

@@ -16,7 +16,7 @@ Notifications.setNotificationHandler({
 
 /**
  * Once signed in: ask for permission, register this device's Expo push token with the API,
- * refresh alert lists when a push arrives and open the Alerts tab when one is tapped.
+ * refresh alert lists when a push arrives and open the alert's card when one is tapped.
  * Fails quietly where push is not available (web, emulators, builds without push credentials).
  */
 export function usePushNotifications() {
@@ -25,6 +25,7 @@ export function usePushNotifications() {
   const qc = useQueryClient();
   const router = useRouter();
   const registered = useRef(false);
+  const handled = useRef<string | null>(null);
 
   useEffect(() => {
     if (Platform.OS === 'web' || (enabled && !isSignedIn) || registered.current) return;
@@ -58,9 +59,18 @@ export function usePushNotifications() {
       void qc.invalidateQueries({ queryKey: ['alerts'] });
       void qc.invalidateQueries({ queryKey: ['hot-deals'] });
     });
-    const tapped = Notifications.addNotificationResponseReceivedListener(() => {
+    // a tapped alert opens its card (the deal list is there); alerts without a card open the Alerts tab
+    const open = (r: Notifications.NotificationResponse | null) => {
+      if (!r) return;
       void qc.invalidateQueries({ queryKey: ['alerts'] });
-      router.navigate('/alerts');
+      const cardId = (r.notification.request.content.data as { cardId?: unknown } | undefined)?.cardId;
+      if (typeof cardId === 'string' && cardId) router.push({ pathname: '/card/[id]', params: { id: cardId } });
+      else router.navigate('/alerts');
+    };
+    const tapped = Notifications.addNotificationResponseReceivedListener(open);
+    // the app was closed and started by tapping a push
+    void Notifications.getLastNotificationResponseAsync().then((r) => {
+      if (r && r.notification.request.identifier !== handled.current) { handled.current = r.notification.request.identifier; open(r); }
     });
     return () => { received.remove(); tapped.remove(); };
   }, [qc, router]);

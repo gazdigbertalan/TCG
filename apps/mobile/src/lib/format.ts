@@ -43,3 +43,13 @@ export function timeLeft(endsAt: string | null): string | null {
 }
 
 export const gradeLabel = (key: string) => (key === 'raw' ? tr('common.raw') : key === 'unknown' ? tr('common.graded') : key.replace(':', ' '));
+
+/**
+ * Shipping as a share of the item price, when it is high enough to note (≥ 50 %): on a cheap card the postage
+ * can be most of what you pay. Null when shipping is unknown or small, or for an auction (the bid still rises).
+ */
+export function highShippingPct(price: number, shipping: number | null, auction = false): number | null {
+  if (auction || shipping == null || shipping <= 0 || price <= 0) return null;
+  const pct = Math.round((shipping / price) * 100);
+  return pct >= 50 ? pct : null;
+}

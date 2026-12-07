@@ -3,6 +3,7 @@ import type { Db } from '@tcg/db';
 import Fastify from 'fastify';
 import { ZodError } from 'zod';
 import { cardRoutes } from './routes/cards.js';
+import { reportRoutes } from './routes/reports.js';
 import { waitlistRoutes } from './routes/waitlist.js';
 import { listingRoutes } from './routes/listings.js';
 import { listingsConfigFromEnv, type ListingsConfig } from '@tcg/services';
@@ -39,6 +40,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; listings?: List
     await watchRoutes(v1, db, auth, listingsCfg);
     await alertRoutes(v1, db, auth, listingsCfg);
     await collectionRoutes(v1, db, auth);
+    await reportRoutes(v1, db, auth);
     await productRoutes(v1, db, listingsCfg);
     await priceCheckRoutes(v1, db, listingsCfg);
   }, { prefix: '/v1' });

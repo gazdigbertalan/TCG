@@ -309,3 +309,14 @@ export function useDeleteCollectionItem() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['collection'] }),
   });
 }
+
+export type MatchReportReason = 'wrong_card' | 'wrong_printing' | 'wrong_grade';
+
+/** "Not this card": tell us a listing is on the wrong card, printing or grade. */
+export function useReportListing() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: ({ listingId, reason }: { listingId: string; reason: MatchReportReason }) =>
+      api(`/v1/listings/${listingId}/report`, { method: 'POST', body: JSON.stringify({ reason }) }),
+  });
+}

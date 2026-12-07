@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useT } from '../i18n';
-import { formatMoney, timeLeft } from '../lib/format';
+import { ApiError, useReportListing, type MatchReportReason } from '../lib/api';
+import { formatMoney, highShippingPct, timeLeft } from '../lib/format';
 import { radius, space, type as tx, useColors } from '../lib/theme';
 import type { Listing } from '../lib/types';
 import { AskSampleSheet } from './AskSampleSheet';
@@ -37,6 +38,29 @@ function deliveredNote(l: Listing, t: ReturnType<typeof useT>): string | null {
   return t('listing.plusVatCustoms', { rate: x.vatRate });
 }
 
+/** "Not this card": a small flag that asks what is wrong and sends it (testers' reports fix the matching). */
+function ReportButton({ listingId }: { listingId: string }) {
+  const c = useColors();
+  const t = useT();
+  const report = useReportListing();
+  const [sent, setSent] = useState(false);
+  const send = (reason: MatchReportReason) => report.mutate({ listingId, reason }, {
+    onSuccess: () => { setSent(true); Alert.alert(t('report.thanksTitle'), t('report.thanksBody')); },
+    onError: (e) => Alert.alert(t('report.title'), t(e instanceof ApiError && e.status === 401 ? 'report.signIn' : 'report.failed')),
+  });
+  const ask = () => Alert.alert(t('report.title'), t('report.body'), [
+    { text: t('report.wrongCard'), onPress: () => send('wrong_card') },
+    { text: t('report.wrongPrinting'), onPress: () => send('wrong_printing') },
+    { text: t('report.wrongGrade'), onPress: () => send('wrong_grade') },
+    { text: t('report.cancel'), style: 'cancel' },
+  ]);
+  return (
+    <Pressable onPress={ask} disabled={sent || report.isPending} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('report.title')}>
+      <Ionicons name={sent ? 'flag' : 'flag-outline'} size={14} color={sent ? c.accent : c.muted} />
+    </Pressable>
+  );
+}
+
 export function ListingRow({ listing, showCard = false }: { listing: Listing; showCard?: boolean }) {
   const c = useColors();
   const t = useT();
@@ -48,6 +72,7 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
   const auction = listing.listingType === 'auction';
   const left = timeLeft(listing.endsAt);
   const kind = auction ? null : listing.listingType === 'best_offer' ? t('listing.bestOffer') : null;
+  const shipPct = highShippingPct(listing.price, listing.shipping, auction);
   const ref = listing.deal?.reference;
   const asks = ref?.priceType === 'ask_median';
   const canShowSample = asks && !!ref?.sampleIds?.length;
@@ -82,6 +107,14 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
             </View>
           )}
           {listing.deal && <DealBadge deal={listing.deal} bid={auction} />}
+          {shipPct != null && (
+            // the delivered total already counts the postage; this says how much of it is postage
+            <View style={[styles.badge, { borderColor: c.warnText, backgroundColor: c.warnBg }]}>
+              <Text style={[styles.badgeText, { color: c.warnText }]}>
+                <Ionicons name="cube-outline" size={11} color={c.warnText} /> {t('listing.highShipping', { pct: shipPct })}
+              </Text>
+            </View>
+          )}
         </View>
         {showCard && <Text style={[styles.card, { color: c.text }]} numberOfLines={1}>{cardLine}</Text>}
         <Text style={[tx.callout, { color: showCard ? c.muted : c.text }]} numberOfLines={2}>{listing.title}</Text>
@@ -96,6 +129,7 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
           <View style={styles.right}>
             <Text style={[tx.caption, { color: c.muted }]}>{market.flag} {market.label}</Text>
             {kind && <Text style={[tx.caption, { color: c.muted, fontWeight: '700' }]}>{kind}</Text>}
+            {!listing.product && <ReportButton listingId={listing.id} />}
           </View>
         </View>
 

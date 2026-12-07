@@ -361,6 +361,28 @@ export const collectionItem = pgTable('collection_item', {
   uniqueIndex('collection_item_uq').on(t.userId, t.cardId, t.gradeKey, t.condition),
 ]);
 
+/**
+ * A user saying a listing is on the wrong card, printing or grade ("not this card"). What the matcher decided is
+ * kept with the report, so the report can be checked later against newer rules. No seller data.
+ */
+export const matchReport = pgTable('match_report', {
+  id: id(),
+  userId: uuid('user_id').notNull().references(() => appUser.id, { onDelete: 'cascade' }),
+  listingId: uuid('listing_id').references(() => listing.id, { onDelete: 'set null' }),
+  /** the card the listing was shown on */
+  cardId: uuid('card_id').references(() => card.id, { onDelete: 'set null' }),
+  title: text('title').notNull(),
+  gradeKey: text('grade_key').notNull(),
+  /** printing group shown ('', '1st-edition', 'reverse' …) */
+  printing: text('printing').notNull().default(''),
+  /** 'wrong_card' | 'wrong_printing' | 'wrong_grade' */
+  reason: text('reason').notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  uniqueIndex('match_report_user_listing_uq').on(t.userId, t.listingId),
+  index('match_report_created_idx').on(t.createdAt),
+]);
+
 // ───────────────────────── Marketing ─────────────────────────
 
 export const waitlist = pgTable('waitlist', {
