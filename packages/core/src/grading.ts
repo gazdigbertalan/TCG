@@ -34,7 +34,7 @@ const GRADER_ALIASES: [RegExp, Grader][] = [
 ];
 const GRADER_TOKEN = '(PSA|BGS|BECKETT|CGC|SGC|TAG|ACE)';
 /** Words slab labels and sellers put between the grader and the grade. */
-const QUALITY = 'GEM ?(?:MINT|MT)|MINT|MT|PRISTINE|BLACK ?LABEL|BLUE ?LABEL|GRADED|GRADE|NM[-/ ]?(?:MT|MINT)|NEAR MINT|NM|EX[-/ ]?(?:MT|NM)|EXCELLENT|EX|VG[-/ ]?EX|VERY GOOD|VG|GOOD|GD|POOR|PR|FAIR|FR|AUTHENTIC';
+const QUALITY = 'GEM ?(?:MINT|MT)|MINT|MT|PRISTINE|PERFECT|BLACK ?LABEL|BLUE ?LABEL|GRADED|GRADE|NM[-/ ]?(?:MT|MINT)|NEAR MINT|NM|EX[-/ ]?(?:MT|NM)|EXCELLENT|EX|VG[-/ ]?EX|VERY GOOD|VG|GOOD|GD|POOR|PR|FAIR|FR|AUTHENTIC';
 
 /** Phrases that mention a grader but describe an UNGRADED card. */
 const RAW_PHRASES: RegExp[] = [
@@ -52,7 +52,7 @@ const RAW_PHRASES: RegExp[] = [
 ];
 
 /** Smaller graders and "Grade 9" without a grader: graded, but not a grade key we compare (each sells apart). */
-const OTHER_GRADER = /\b(PCA|DSG|MGC|AGS|GMA|PCG|TGA|EGS|AOG|CGA|GSG|PGS|ARS|TOC|CGG|CCIC|OCE|AI ?GRAD(?:E|ED|ING)|ARENA ?CLUB|GRAAD|GRAD|GRADO|GRADE)[ :#-]*\d{1,2}(?:[.,]\d)?\b/;
+const OTHER_GRADER = /\b(PCA|DSG|MGC|AGS|GMA|PCG|TGA|EGS|AOG|CGA|GSG|PGS|ARS|TOC|CGG|CCIC|OCE|AI ?GRAD(?:E|ED|ING)|ARENA ?CLUB|GET ?GRADED|GRAAD|GRAD|GRADO|GRADE)[ :#-]*\d{1,2}(?:[.,]\d)?\b/;
 
 /** Not a card at all (slab without card etc.) — handled by listing filter, but keep grading honest. */
 const EMPTY_SLAB = /\b(EMPTY SLAB|SLAB ONLY|CASE ONLY|EMPTY CASE|LABEL ONLY)\b/;
@@ -105,10 +105,13 @@ export function parseGrading(title: string, aspects: GradingAspects = {}): Gradi
   if (/\b(PSA|BGS|BECKETT|CGC|SGC)\b.*\bAUTHENTI(C|CATED)\b|\bAUTHENTIC ALTERED\b/.test(t) && !/\b(PSA|BGS|CGC|SGC) ?\d/.test(t)) {
     return result(aspectGrader(t.match(/\b(PSA|BGS|BECKETT|CGC|SGC)\b/)?.[1]) ?? null, null, certNo, 0.3, 'graded but grade unknown');
   }
-  if (aspects.conditionId === '4000' && !ag) return result(null, null, null, 0.95, 'condition: ungraded');
+  // sellers tick "Ungraded" on slabs too: a clear grade in the title still wins, less surely
+  const ungradedAspect = aspects.conditionId === '4000' && !ag;
 
   // 2) Title: grading bait ("PSA 10 ready", "not graded") means raw.
-  const rawPhrase = RAW_PHRASES.find((re) => re.test(t));
+  // "BGS 8.5 - No PSA", "ACE 10 - Not PSA": the grader named is not this slab's, another may be
+  const negated = new Set([...t.matchAll(/\b(?:NOT|NON|NO)[ -]?(PSA|BGS|CGC|SGC)\b/g)].map((m) => m[1]!));
+  const rawPhrase = RAW_PHRASES.find((re) => re.test(negated.size ? t.replace(/\b(?:NOT|NON|NO)[ -]?(?:PSA|BGS|CGC|SGC)\b( ?\d{1,2}(?:\.\d)?)?/g, ' ') : t));
 
   // Grader immediately followed by an optional quality word then a number:
   // "PSA 10", "PSA10", "PSA GEM MT 10", "BGS 9.5", "CGC PRISTINE 10", "BECKETT BLACK LABEL 10", "PSA: 9"
@@ -120,29 +123,34 @@ export function parseGrading(title: string, aspects: GradingAspects = {}): Gradi
   const found = new Map<string, { grader: Grader; grade: number }>();
   for (const m of t.matchAll(gradeRe)) {
     // "BGS 8.5 strong, near BGS 9": the second is a comparison, not this slab
-    if (/\b(NEAR|ALMOST|LIKE|CLOSE TO|EQUIVALENT|EQUALS?|=|VS\.?|NOT)\s*$/.test(t.slice(0, m.index!))) continue;
+    if (/\b(NEAR|ALMOST|LIKE|CLOSE TO|EQUIVALENT|EQUALS?|=|VS\.?|NOT|NON|NO)\s*$/.test(t.slice(0, m.index!))) continue;
     const g = aspectGrader(m[1]!);
     const n = Number(m[2]!.replace(',', '.'));
-    if (g && validGrade(g, n)) found.set(`${g}:${n}`, { grader: g, grade: n });
+    if (g && validGrade(g, n) && !negated.has(g)) found.set(`${g}:${n}`, { grader: g, grade: n });
   }
   if (found.size === 0) {
     for (const m of t.matchAll(reverseRe)) {
       const g = aspectGrader(m[2]!);
       const n = Number(m[1]!.replace(',', '.'));
       // avoid "4/102 PSA" style number collisions: the reverse form needs a quality word or to be at the end
-      if (g && validGrade(g, n)) found.set(`${g}:${n}`, { grader: g, grade: n });
+      if (g && validGrade(g, n) && !negated.has(g)) found.set(`${g}:${n}`, { grader: g, grade: n });
     }
   }
 
   if (rawPhrase) {
+    if (ungradedAspect) return result(null, null, null, 0.95, 'condition: ungraded');
     return result(null, null, null, found.size ? 0.8 : 0.9, `raw phrase: ${rawPhrase.source}`);
   }
+  // "Charizard … no PSA" with no other slab named: raw
+  if (negated.size && !found.size && !OTHER_GRADER.test(t) && !/\b(BECKETT|TAG|ACE)\b/.test(t)) return result(null, null, null, 0.9, 'raw phrase: not graded');
+  if (ungradedAspect && found.size !== 1) return result(null, null, null, 0.95, 'condition: ungraded');
 
   if (found.size === 1) {
     const [{ grader, grade }] = [...found.values()] as [{ grader: Grader; grade: number }];
     let conf = 0.9;
     if (ag && ag !== grader) conf = 0.4; // item specifics disagree with title
     if (aspects.conditionId === '2750') conf = Math.min(0.97, conf + 0.05);
+    if (ungradedAspect) conf = 0.6;
     return result(grader, grade, certNo, conf, 'title', label);
   }
   if (found.size > 1) {

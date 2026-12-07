@@ -50,6 +50,8 @@ export type TitlePrinting = 'reverse' | 'special' | null;
 // [group, pattern]; the first that matches names the group
 const PRINTINGS: [string, RegExp][] = [
   ['1st-edition', /\b(1st ed(?:ition)?|1st(?! (?:place|prize|anniversary|gen))|first edition|1\. ?(?:edition|auflage)|erstauflage|1(?:ere|ère) [eé]dition|premi[eè]re [eé]dition|prima edizione)\b/],
+  // Base Set Pikachu's red cheeks (1st Edition, Shadowless, E3) sell far above the yellow ones
+  ['red-cheeks', /\bred cheeks?\b/],
   ['shadowless', /\bshadowless\b/],
   // Base Set's 1999-2000 "4th print" (UK) sells apart from the unlimited print
   ['4th-print', /\b(4th print(?:ing)?|1999-2000|uk print)\b/],
@@ -60,10 +62,10 @@ const PRINTINGS: [string, RegExp][] = [
   ['staff', /\bstaff\b/],
   ['prerelease', /\bpre-?release\b/],
   // promos of the same card with a stamp: holiday calendar (snowflake), Pokémon Together, Poké Post, Pokémon Day, Battle Academy
-  ['stamped', /\b(stamp(?:ed)?|league|championships?|holiday calend[ae]r|advent calendar|snowflake|pok[eé]mon together|pok[eé] post|pok[eé]mon day|battle academy|surprise box)\b/],
+  ['stamped', /\b(stamp(?:ed)?|league|championships?|holiday calend[ae]r|advent calendar|snowflake|pok[eé]mon together|pok[eé] post|pok[eé]mon day|battle academy|surprise box|e3)\b/],
   ['cosmos', /\b(cosmos|kosmos|costco|mini tins?)\b/],
   ['cracked-ice', /\bcracked ice\b/],
-  ['jumbo', /\b(jumbo|oversized?)\b/],
+  ['jumbo', /\b(jumbo|oversized?|box ?topper)\b/],
   ['error', /\b(error|misprint|mis-?cut|additional ink|insufficient ink|holo bleed|crimp)\b/],
   ['reverse', /\b(rev(?:erse)?[ -]?holo(?:foil)?|reverse(?: foil)?|rh)\b/],
 ];
@@ -73,6 +75,8 @@ export function printingGroup(title: string, cardName?: string): string {
   // the trainer cards "Poké Ball", "Master Ball" … are not a printing
   let t = title.toLowerCase();
   if (cardName) t = t.split(cardName.toLowerCase()).join(' ');
+  // "No Shadowless Goldstar", "NO ERROR": keyword stuffing names what the card is not
+  t = t.replace(/\b(?:no|not|kein|nicht)\s+(?!\d)[a-z0-9.]+/g, ' ');
   const g = PRINTINGS.find(([, re]) => re.test(t))?.[0] ?? '';
   // an error copy of a special printing ("Shadowless … ink error") sells as both
   return g && g !== 'error' && g !== 'reverse' && ERROR.test(t) ? `${g} · error` : g;

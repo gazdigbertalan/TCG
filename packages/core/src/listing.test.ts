@@ -430,3 +430,58 @@ describe('grouping audit 2026-12-06 18:17 (live eBay titles)', () => {
     expect(id('Pokemon RGB Mew (B/RGB) - 30th Celebrations - ENG')).toBe('30c-b');
   });
 });
+
+describe('grouping audit 2026-12-06 18:32 (live eBay titles)', () => {
+  it.each([
+    ['1st ed unli /111 LUGIA FERALIGATOR NEO GENESIS SET HOLO RARE NR MT POKEMON KARTEN', 'pick_your_card'],
+    ['Lugia Legend Top + Bottom- 113+114/123 - Pokemon HeartGold SoulSilver Card! MP', 'lot'],
+    ['Dark Charizard 4/82 Team Rocket Rare Unlimited Regular 80 HP 50x English', 'lot'],
+    ['Charizard, Blastoise, Venusaur Reverse Holo #6/165 #4 #30 Expedition PSA 8 SEQ', 'lot'],
+    ['30th Anniversary Lugia & Charizard Classic Collection 2x Card Set — NM Condition', 'lot'],
+    ['Charizard (Cosmos Holo) 020/149 Promo Blister Exclusives Pokemon LP/MP', null],
+    ['Giratina V 186/196 Doujin Card Eng Art ** READ *', 'fake'],
+    ['Neuheit Pokemon Art Karte (R17): Shining Charizard 107/105, Green Foil', 'fake'],
+    ['Gold Heavy Métal Pokemon Card - Charizard GX - HP250 - English -SV49/SV94', 'fake'],
+    ['Rare Rainbow Gold Charizard GX Card 150/147', 'fake'],
+    ['POKEMON NEO REVELATION #65 SHINING GYARADOS Homage (4 X 6) Hand-Painted With COA', 'fake'],
+    ['Rayquaza Vmax 218/203 - Präsentationsvitrine', 'accessory'],
+    ['Charizard 11/108 X/Y Evolutions Reverse holo', null],
+    ['Pokemon / Mega Dragonite Ex / SIR / 290/217 / ACE 10', null],
+  ])('%s → %s', (title, exclusion) => {
+    expect(classifyListing(title).exclusion).toBe(exclusion);
+  });
+
+  const R = (id: string, name: string, num: string, setName: string, total: number | null, releaseYear: number, ptcgoCode?: string): MatchCandidate =>
+    ({ id, name, numberNormalized: num, setName, setOfficialCount: total, releaseYear, ptcgoCode });
+  const cands = [
+    R('base1-2', 'Blastoise', '2', 'Base Set', 102, 1999),
+    R('base2-2', 'Blastoise', '2', 'Base Set 2', 130, 2000),
+    R('asc-290', 'Mega Dragonite ex', '290', 'Ascended Heroes', 217, 2026, 'ASC'),
+    R('asc-294', 'Mega Charizard Y ex', '294', 'Ascended Heroes', 217, 2026, 'ASC'),
+    R('base6-60', 'Pikachu', '60', 'Jungle', 64, 1999),
+    R('swsh9-154', 'Charizard V', '154', 'Brilliant Stars', 172, 2022),
+    R('swsh9-18', 'Charizard VSTAR', '18', 'Brilliant Stars', 172, 2022),
+    R('sv3-223', 'Charizard ex', '223', 'Obsidian Flames', 197, 2023),
+  ];
+  const setNames = titleSetNames(cands.map((c) => c.setName));
+  const id = (t: string) => {
+    const r = matchListing(t, cands, { setNames });
+    return r.confidence >= 0.7 ? r.candidate?.id ?? null : null;
+  };
+
+  it('matches what the 18:32 audit left unmatched', () => {
+    // "Base Set 2/102" is Base Set's #2, not Base Set 2
+    expect(id('1999 Pokemon Blastoise Base Set 2/102 Holo Shadowless PSA 2')).toBe('base1-2');
+    // "Hero's" is not a trainer owning the card
+    expect(id('Pokemon Ascended Hero’s Mega Dragonite EX 290/217 SIR CHASE CARD')).toBe('asc-290');
+    // "ex 294": the "ex" belongs to the name, not to an EX grade
+    expect(id('ASCENDED HEROES MEGA CHARIZARD Y EX 294 PSA 9')).toBe('asc-294');
+    // a gold W stamp is a real promo, not a fan-made gold card
+    expect(id('PIKACHU (GOLD W-STAMP) 60/64 1st Edition Jungle Promo 1999 - Pokemon WoTC')).toBe('base6-60');
+  });
+
+  it('keeps other cards off', () => {
+    expect(id('Pokémon TCG Charizard VSTAR Brilliant Stars 154/172')).toBeNull();
+    expect(id('Mega Charizard X ex #223 - PSA 9 - 156075556 - live')).toBeNull();
+  });
+});

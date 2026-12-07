@@ -80,6 +80,8 @@ const ANNIVERSARY_SET = /celebration|mcdonald/;
 
 const VARIANT_SUFFIX = new Set(['v', 'vmax', 'vstar', 'gx', 'ex', 'break', 'lv', 'prime', 'legend']);
 /** Words before a Pokémon's name that make another card: "Dark Charizard", "Shining Charizard", "Lance's Charizard". */
+/** "Ascended Hero's", "McDonald's", "Champion's Path": an apostrophe-s that is not a trainer owning the card. */
+const NOT_OWNER = new Set(["hero's", "heroe's", "mcdonald's", "champion's", "collector's", "nintendo's", "world's", "pokemon's", "children's", "kid's", "kids'"]);
 const OWNER_PREFIX = new Set(['dark', 'light', 'shining', 'radiant', 'mega', 'm', 'galarian', 'alolan', 'hisuian', 'paldean', 'shadow', 'team']);
 
 /** The title token right before the card's name tokens, if the name appears as a run. */
@@ -127,7 +129,7 @@ export function titleSetNames(names: string[]): string[] {
  */
 export function setAliases(titleNorm: string): string {
   return titleNorm
-    .replace(/\bbase (?:set )?(?:ii|2)\b/g, 'base set 2')
+    .replace(/\bbase (?:set )?(?:ii|2)\b(?!\s*\/\s*\d)/g, 'base set 2')
     .replace(/\b(199\d) pokemon (?:game|spiel)\b(?! base)/g, '$1 pokemon base set')
     .replace(/\bbase (unlimited|shadowless|1st edition)\b/g, 'base set $1');
 }
@@ -151,7 +153,8 @@ const hasPhrase = (t: string, phrase: string) => {
   let i = t.indexOf(phrase);
   while (i >= 0) {
     // a plural counts: "30th Celebrations" names "30th Celebration"
-    if (!/[a-z0-9]/.test(t[i - 1] ?? '') && /^s?(?![a-z0-9])/.test(t.slice(i + phrase.length))) return true;
+    // "Base Set 2/102" is Base Set's card #2, not Base Set 2
+    if (!/[a-z0-9]/.test(t[i - 1] ?? '') && /^s?(?![a-z0-9])(?!\s*\/\s*\d)/.test(t.slice(i + phrase.length))) return true;
     i = t.indexOf(phrase, i + 1);
   }
   return false;
@@ -163,13 +166,13 @@ const LETTER_COLOR: Record<string, string> = { g: 'green', r: 'red', b: 'blue' }
 export function matchListing(title: string, candidates: MatchCandidate[], opts: MatchOptions = {}): MatchResult {
   if (!candidates.length) return { candidate: null, confidence: 0, reason: 'no candidates' };
   // "Jumpluff … nicht Lugia": the word after "not" is what the listing is not
-  const titleList = tokenize(title).filter((_, i, all) => !/^(nicht|not)$/.test(all[i - 1] ?? ''));
+  const titleList = tokenize(title).filter((tk, i, all) => !/^(nicht|not|no)$/.test(all[i - 1] ?? '') || /^\d/.test(tk));
   const titleTokens = new Set(titleList);
   const titleNorm = setAliases(normalizeName(title));
   const nums = extractNumbers(title);
   const otherSets = opts.setNames ?? [];
   const years = titleYears(titleNorm);
-  const gold = /\bgold\b/.test(titleNorm) && !/\bgold ?star\b/.test(titleNorm);
+  const gold = /\bgold\b/.test(titleNorm) && !/\bgold ?(star|w|stamp(ed)?|border|label)\b/.test(titleNorm);
   const energyCard = ENERGY_CARD.test(titleNorm);
   // a bare number inside a set name ("Base Set 2", "151") is the set's, not the card's
   const setFree = [...otherSets].sort((a, b) => b.length - a.length).reduce((acc, n) => (hasPhrase(acc, n) ? acc.split(n).join(' ') : acc), titleNorm);
@@ -182,10 +185,16 @@ export function matchListing(title: string, candidates: MatchCandidate[], opts: 
     if (present === nameTokens.length) { score += 0.45; why.push('name'); }
     else if (present / nameTokens.length >= 0.5) { score += 0.2; why.push('partial-name'); }
     else return { c, score: 0, why: 'name missing' };
+    const missing = nameTokens.filter((tk) => !titleTokens.has(tk));
+    if (missing.some((tk) => VARIANT_SUFFIX.has(tk))) {
+      const next = tokenAfterName(titleList, nameTokens.filter((tk) => !VARIANT_SUFFIX.has(tk)));
+      if (next && VARIANT_SUFFIX.has(next)) return { c, score: 0, why: `other variant ${next}` };
+    }
 
     // "Lance's Charizard", "Shining Charizard", "Charizard V": another card of the same Pokémon
-    const before = tokenBeforeName(titleList, nameTokens);
-    const owner = before && (before.endsWith("'s") || OWNER_PREFIX.has(before)) && !nameTokens.includes(before);
+    // "Mega Charizard X ex" holds "Charizard … ex" apart: look before the first name token too
+    const before = tokenBeforeName(titleList, nameTokens) ?? tokenBeforeName(titleList, nameTokens.slice(0, 1));
+    const owner = before && ((before.endsWith("'s") && !NOT_OWNER.has(before)) || OWNER_PREFIX.has(before)) && !nameTokens.includes(before);
     const after = tokenAfterName(titleList, nameTokens);
     const variant = after && VARIANT_SUFFIX.has(after) && !nameTokens.includes(after);
     // "Mega Charizard X ex" is not "Mega Charizard Y ex"
@@ -265,7 +274,7 @@ export function matchListing(title: string, candidates: MatchCandidate[], opts: 
     // "2022 Silver Tempest 186 Lugia V": a bare number counts next to the set's name or code
     const numbered = !!pair || nums.hashed.includes(c.numberNormalized) || letterPair || letterColor;
     const bareHit = !numbered && !nums.pairs.length && (ownSet || ownCode)
-      && extractNumbers(setFree.split(setName).join(' ')).bare.includes(c.numberNormalized);
+      && extractNumbers(setFree.split(setName).join(' ').split(normalizeName(c.name)).join(' ')).bare.includes(c.numberNormalized);
     if (bareHit) { score += 0.4; why.push('bare-number+set'); }
     // "1999 … #4": the year the set came out tells Base Set from Base Set 2
     if (!pair && (numbered || bareHit) && c.releaseYear && years.includes(c.releaseYear)) { score += 0.15; why.push('year'); }

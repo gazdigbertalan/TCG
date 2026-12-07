@@ -150,3 +150,15 @@ describe('printing groups (audit 2026-12-06 17:48)', () => {
     expect(printingGroup(title)).toBe(group);
   });
 });
+
+describe('printing groups (audit 18:32)', () => {
+  it.each([
+    ['Blaine’s Charizard 2/132 Holo ENG Unlimited BGS 9 NO ERROR', ''],
+    ['Pokemon Shining Gyarados Neo Revelation 65/64 BGS No Shadowless Goldstar', ''],
+    ['Blastoise No Stage Error 2/102 Base Set Holo', 'error'],
+    ['Pikachu 58/102 Shadowless Base Set Red Cheeks Pokemon English', 'red-cheeks'],
+    ['Pokemon Charizard Skyridge Crystal Holo Promo Box Topper #9 PSA 10', 'jumbo'],
+  ])('%s → %s', (title, group) => {
+    expect(printingGroup(title)).toBe(group);
+  });
+});

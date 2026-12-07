@@ -157,3 +157,22 @@ describe('label words between grader and grade (audit 2026-12-06 17:48)', () => 
     expect(isUnknownGrade(g)).toBe(true);
   });
 });
+
+describe('negated graders and the "Ungraded" tick (audit 18:32)', () => {
+  it.each([
+    ['Pokemon - Crystal Charizard 146/144 - Skyridge Holo - BGS 8.5 - No PSA', 'BGS:8.5'],
+    ['Charizard V - 154/172 - Brilliant Stars - Ace 10 - Not PSA', 'ACE:10'],
+    ['Pokemon Shining Gyarados DOUBLE HOLO ERROR PSA 9 Neo Revelation 65/64 / No BGS', 'PSA:9'],
+    ['Pokemon - 2019 Hidden Fates - Charizard GX SV49 - CGC PERFECT 10 (10/10/10/10)', 'CGC:10'],
+    ['Charizard 4/102 Holo not PSA', 'raw'],
+  ])('%s → %s', (title, key) => {
+    expect(parseGrading(title).gradeKey).toBe(key);
+  });
+
+  it('trusts a clear title grade over an "Ungraded" tick, less surely', () => {
+    const r = parseGrading('Pokemon TCG Iono 269/193 Special Illustration Rare PSA 10 English', { conditionId: '4000' });
+    expect(r.gradeKey).toBe('PSA:10');
+    expect(r.confidence).toBeLessThan(0.95);
+    expect(parseGrading('Charizard 4/102 Base Set Holo', { conditionId: '4000' }).reason).toBe('condition: ungraded');
+  });
+});

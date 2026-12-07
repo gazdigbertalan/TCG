@@ -67,22 +67,22 @@ const groupOf = (v: ListingView) => {
 
 try {
   const fx = await getLatestRates(db);
-  const trapCards = await db.execute<{ id: string; name: string; number: string; set_name: string; official_count: number | null }>(sql`
-    select c.id, c.name, c.number, s.name as set_name, s.official_count
+  const trapCards = await db.execute<{ id: string; name: string; number: string; set_name: string; official_count: number | null; rarity: string | null }>(sql`
+    select c.id, c.name, c.number, c.rarity, s.name as set_name, s.official_count
     from card c join card_set s on s.id = c.set_id
     where (s.code, c.number_normalized) in (${sql.join(TRAPS.map(([code, n]) => sql`(${code}, ${n.toLowerCase().replace(/^([a-z]*)0*(\d+)/, '$1$2')})`), sql`, `)})`);
-  const wideCards = await db.execute<{ id: string; name: string; number: string; set_name: string; official_count: number | null }>(sql`
-    select c.id, c.name, c.number, s.name as set_name, s.official_count
+  const wideCards = await db.execute<{ id: string; name: string; number: string; set_name: string; official_count: number | null; rarity: string | null }>(sql`
+    select c.id, c.name, c.number, c.rarity, s.name as set_name, s.official_count
     from card c join card_set s on s.id = c.set_id
     where (s.code, lower(c.number)) in (${sql.join(WIDE.map(([code, n]) => sql`(${code}, ${n.toLowerCase()})`), sql`, `)})
     order by s.release_date nulls last, c.number`);
-  const others = await db.execute<{ id: string; name: string; number: string; set_name: string; official_count: number | null }>(sql`
+  const others = await db.execute<{ id: string; name: string; number: string; set_name: string; official_count: number | null; rarity: string | null }>(sql`
     with latest as (
       select distinct on (card_id) card_id, value from reference_price
       where grade_key = 'raw' and source = 'cardmarket' and price_type = 'trend' and currency = 'EUR'
       order by card_id, as_of_date desc
     )
-    select c.id, c.name, c.number, s.name as set_name, s.official_count
+    select c.id, c.name, c.number, c.rarity, s.name as set_name, s.official_count
     from latest l join card c on c.id = l.card_id join card_set s on s.id = c.set_id
     where c.id not in (${sql.join([...trapCards.rows, ...wideCards.rows].map((r) => sql`${r.id}`).concat( sql`'00000000-0000-0000-0000-000000000000'`), sql`, `)})
     order by l.value desc limit ${TOP_OTHERS}`);
@@ -120,7 +120,8 @@ try {
           const p = price(v);
           const flags = [
             med != null && p != null && list.length >= 3 && (p < med / 2 || p > med * 2) ? '⚠' : '',
-            SUSPICIOUS.test(v.title) ? '🔎' : '',
+            // "gold" on a gold card (hyper rare, gold star) says nothing
+            SUSPICIOUS.test(/hyper|gold|star/i.test(c.rarity ?? '') || /☆|star/i.test(c.name) ? v.title.replace(/\bgold(en)?\b/gi, ' ') : v.title) ? '🔎' : '',
             // Classic Collection and lettered cards are not written with their own number
             /classic collection/i.test(c.set_name) || /^[a-z]$/i.test(c.number) || new RegExp(`(^|[^0-9])0*${c.number.replace(/^[a-z]+0*|^0+/i, '')}([^0-9]|$)`, 'i').test(v.title) ? '' : '#',
           ].filter(Boolean).join('');
