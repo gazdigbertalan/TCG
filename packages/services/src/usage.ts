@@ -19,20 +19,27 @@ export async function callsLast24h(db: Db, source: string): Promise<number> {
 }
 
 /**
- * Housekeeping, once a day: listings not seen for `listingDays` days are gone from the marketplace (their daily
- * price summary in price_daily stays), stored eBay payloads are dropped (nothing reads them), and old fetch and
- * usage records are removed. Batched, so a large backlog does not hold long locks.
+ * Housekeeping, every few hours. eBay's API licence (8.1(b)) wants a listing gone from the app once it is no longer
+ * public, and copies kept only while needed: ended listings, auctions past their end and listings not seen for
+ * `listingDays` days (the app shows only those seen in the last 24 h) are deleted, with the in-app notifications
+ * that showed them. Stored eBay payloads are dropped, the eBay ask figures of the daily summary are kept for
+ * `askDays` days only, and old fetch and usage records go. Batched, so a backlog does not hold long locks.
  */
-export async function cleanup(db: Db, o: { listingDays?: number } = {}): Promise<{ listings: number; payloads: number; fetches: number; usage: number }> {
-  const days = o.listingDays ?? 30;
+export async function cleanup(db: Db, o: { listingDays?: number; askDays?: number } = {}): Promise<{ listings: number; notifications: number; payloads: number; asks: number; fetches: number; usage: number }> {
+  const days = o.listingDays ?? 2;
   let listings = 0;
   for (;;) {
     const r = await db.execute(sql`
       delete from listing where id in (
-        select id from listing where last_seen_at < now() - make_interval(days => ${days}) limit 2000)`);
+        select id from listing
+        where ended_at is not null or ends_at < now() - interval '1 hour' or last_seen_at < now() - make_interval(days => ${days})
+        limit 2000)`);
     listings += r.rowCount ?? 0;
     if ((r.rowCount ?? 0) < 2000) break;
   }
+  // a deleted listing leaves its notification with listing_id null: the snapshot (price, photo, link) goes too
+  const notifications = (await db.execute(sql`
+    delete from notification where listing_id is null and kind in ('watch', 'hot_deal')`)).rowCount ?? 0;
   let payloads = 0;
   for (;;) {
     const r = await db.execute(sql`
@@ -40,7 +47,10 @@ export async function cleanup(db: Db, o: { listingDays?: number } = {}): Promise
     payloads += r.rowCount ?? 0;
     if ((r.rowCount ?? 0) < 2000) break;
   }
+  const asks = (await db.execute(sql`
+    update price_daily set min_ask_eur = null, median_ask_eur = null, active_listings = 0
+    where date < current_date - ${o.askDays ?? 30}::int and (min_ask_eur is not null or median_ask_eur is not null or active_listings <> 0)`)).rowCount ?? 0;
   const fetches = (await db.execute(sql`delete from listing_fetch where fetched_at < now() - interval '7 days'`)).rowCount ?? 0;
   const usage = (await db.execute(sql`delete from api_usage where hour < now() - interval '30 days'`)).rowCount ?? 0;
-  return { listings, payloads, fetches, usage };
+  return { listings, notifications, payloads, asks, fetches, usage };
 }

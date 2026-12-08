@@ -14,6 +14,7 @@ import { alertRoutes } from './routes/alerts.js';
 import { collectionRoutes } from './routes/collection.js';
 import { productRoutes } from './routes/products.js';
 import { priceCheckRoutes } from './routes/pricecheck.js';
+import { ebayDeletionRoutes } from './routes/ebay-deletion.js';
 
 export async function buildApp(db: Db, opts: { logger?: boolean; listings?: ListingsConfig; auth?: AuthConfig } = {}) {
   const authCfg = opts.auth ?? await authConfigFromEnv();
@@ -31,6 +32,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; listings?: List
 
   if (authCfg.devUser) app.log.warn('auth: no CLERK_PUBLISHABLE_KEY, every request acts as the dev user');
   app.get('/health', async () => ({ ok: true }));
+  await ebayDeletionRoutes(app);
   await app.register(async (v1) => {
     await cardRoutes(v1, db);
     await waitlistRoutes(v1, db);

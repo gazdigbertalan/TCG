@@ -48,6 +48,8 @@ export interface Listing {
   sellerFeedbackPct: number | null;
   itemCountry: string | null;
   endsAt: string | null;
+  /** when the listing was last seen on eBay */
+  lastSeenAt?: string;
   demo: boolean;
   card: { id: string; name: string; number: string; setName: string; setOfficialCount: number | null; imageUrl: string | null };
   /** Set for sealed product listings (then `card` describes the product) */

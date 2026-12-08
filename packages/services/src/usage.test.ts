@@ -60,13 +60,13 @@ describe('eBay call accounting', () => {
 });
 
 describe('cleanup', () => {
-  it('drops listings not seen for a month and stored payloads', async () => {
+  it('drops listings not seen for two days and stored payloads', async () => {
     const [l] = await db.select().from(listing).where(sql`external_id like 'usage-test-%'`).limit(1);
     expect(l!.rawPayload).toBeNull(); // new listings no longer keep the payload
     await db.execute(sql`update listing set raw_payload = '{"x":1}'::jsonb where id = ${l!.id}`);
     const r1 = await cleanup(db);
     expect(r1.payloads).toBeGreaterThanOrEqual(1);
-    await db.execute(sql`update listing set last_seen_at = now() - interval '40 days' where id = ${l!.id}`);
+    await db.execute(sql`update listing set last_seen_at = now() - interval '3 days' where id = ${l!.id}`);
     const r2 = await cleanup(db);
     expect(r2.listings).toBeGreaterThanOrEqual(1);
     expect((await db.execute(sql`select 1 from listing where id = ${l!.id}`)).rows).toHaveLength(0);

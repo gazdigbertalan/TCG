@@ -64,7 +64,7 @@ if (await redisAvailable(env.redisUrl)) {
   await queue.upsertJobScheduler('fx-sync', { pattern: '23 16,18 * * 1-5', tz: 'Europe/Berlin' }, { name: 'fx' });
   await queue.upsertJobScheduler('alerts', { every: env.alertsEveryMin * 60 * 1000 }, { name: 'alerts' });
   await queue.upsertJobScheduler('images', { every: 6 * 60 * 60 * 1000 }, { name: 'images' });
-  await queue.upsertJobScheduler('cleanup', { pattern: '41 4 * * *', tz: 'Europe/Budapest' }, { name: 'cleanup' });
+  await queue.upsertJobScheduler('cleanup', { every: 3 * 60 * 60 * 1000 }, { name: 'cleanup' });
   await queue.add('cleanup', {});
   await queue.add('fx', {}, { jobId: 'fx-startup' });
 
@@ -104,7 +104,7 @@ if (await redisAvailable(env.redisUrl)) {
   every('enrich', 30);
   every('fx', 6 * 60);
   every('sync-sets', 24 * 60);
-  every('cleanup', 24 * 60);
+  every('cleanup', 3 * 60);
   every('images', 6 * 60);
   closers.push(() => chain);
   log.info({ alertsEveryMin: env.alertsEveryMin }, 'worker started (in-process scheduler)');

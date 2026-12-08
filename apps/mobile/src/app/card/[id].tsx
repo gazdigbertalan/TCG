@@ -11,7 +11,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Row, Section } from '../../components/ui/Section';
 import { ListingSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { useCard, useCardListings, useCollection, useForceRefreshCard, useWatches } from '../../lib/api';
-import { formatMoney } from '../../lib/format';
+import { formatMoney, timeAgo } from '../../lib/format';
 import { radius, shadow, space, type as tx, useColors } from '../../lib/theme';
 import type { CardDetail, ReferencePrice } from '../../lib/types';
 import { CardImage, highRes, lowRes } from '../../components/CardImage';
@@ -90,6 +90,8 @@ export default function CardScreen() {
   }
 
   const items = listings.data?.items ?? [];
+  // eBay's licence: show how old the listing data is (the oldest copy shown)
+  const oldestSeen = items.reduce<string | null>((m, l) => (l.lastSeenAt && (!m || l.lastSeenAt < m) ? l.lastSeenAt : m), null);
   const trend = rawTrend(card);
   // a current bid is not a price you can pay now: stats use fixed-price listings only
   const buyable = items.filter((l) => l.listingType !== 'auction');
@@ -165,6 +167,9 @@ export default function CardScreen() {
         <Section title={`${t('card.liveListings')}${items.length ? ` · ${items.length}` : ''}`} right={<SortToggle value={filter} onChange={setFilter} />} plain>
           <View style={{ gap: space.md }}>
             <ListingFilters value={filter} onChange={setFilter} inset={PAD} />
+            {oldestSeen && (
+              <Text style={[tx.caption, { color: c.muted, paddingHorizontal: space.xs }]}>{t('card.fromEbay', { ago: timeAgo(oldestSeen) })}</Text>
+            )}
             {listings.data?.demo && <DemoBanner />}
             {listings.isLoading && <><ListingSkeleton /><ListingSkeleton /></>}
             {listings.updating && (
