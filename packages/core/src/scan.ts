@@ -64,11 +64,13 @@ export function parseScanText(lines: string[]): ScanText {
   // "When your Pokémon ex is Knocked Out", "Pokémon ex rule", "VSTAR rule"
   const rule = clean.map((l) => l.match(/\bpokemon[ -]?(ex|gx|vmax|vstar|v)\b(?= is knocked| rule)|\b(vmax|vstar|v) rule\b/)).find(Boolean);
   const suffix = rule ? (rule[1] ?? rule[2])! : null;
+  // "When your Mega Evolution Pokémon ex is Knocked Out": a Mega card ("Mega Rayquaza ex")
+  const mega = suffix === 'ex' && clean.some((l) => /\bmega evolution pokemon ex\b/.test(l));
 
   for (const raw of clean) {
     let l = raw
       .replace(/\bhp\s*\d+|\d+\s*hp\b/g, ' ')                // "hp 200", "120 hp"
-      .replace(/^(basic|stage\s*[12]|mega|tera)\b\s*/, '')  // "basic pikachu ex" on one line
+      .replace(/^(basic|stage\s*[12]|tera)\b\s*/, '')       // "basic pikachu ex" on one line ("Mega Rayquaza ex" keeps its Mega)
       .replace(/[^a-z0-9'&.\- ]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -83,6 +85,7 @@ export function parseScanText(lines: string[]): ScanText {
   }
   // "pidgeot" read, the rule box says ex: the card is "pidgeot ex", not the plain Pidgeot of other sets
   if (suffix) out.names = [...new Set(out.names.map((n) => (n.endsWith(` ${suffix}`) ? n : `${n} ${suffix}`)))];
+  if (mega) out.names = [...new Set(out.names.map((n) => (n.startsWith('mega ') ? n : `mega ${n}`)))];
   out.names = out.names.slice(0, 6);
   return out;
 }
