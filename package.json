@@ -18,7 +18,6 @@
   "devDependencies": {
     "typescript": "~5.9.3",
     "@types/node": "^22",
-    "tsx": "^4.23.15",
     "vitest": "^5.1.2"
   },
   "pnpm": {
@@ -26,5 +25,11 @@
       "esbuild",
       "msgpackr-extract"
     ]
+  },
+  "dependencies": {
+    "tsx": "^4.23.15"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
