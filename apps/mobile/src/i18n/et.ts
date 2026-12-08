@@ -149,7 +149,7 @@ export const et: Translation = {
     findCard: 'Leia kaart', footer: 'Jälgitavate eksemplaride madalaim hind koos saatmisega. Värskendamiseks tõmba.',
   },
   alerts: {
-    markAllRead: 'Märgi kõik loetuks', mine: 'Minu teavitused', mineCount: 'Minu teavitused · {count}', hot: '🔥 Hot deals',
+    select: 'Vali', selectAll: 'Kõik', selectNone: 'Mitte ühtegi', cancel: 'Tühista', delete: 'Kustuta', deleteCount: 'Kustuta {count}', deleteTitle: 'Kustutada {count} märguannet?', markAllRead: 'Märgi kõik loetuks', mine: 'Minu teavitused', mineCount: 'Minu teavitused · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Teavitusi veel pole', emptyBody: 'Jälgi kaarti ja anname teada, kui hind jõuab sinu sihini või ilmub alla turu kuulutus.',
     hotCount: { one: 'Praegu {count} hot deal', other: 'Praegu {count} hot deali' }, hotTitle: 'Hot deals', upTo: 'kuni {pct}% alla turu',
     lockedBody: 'Pro liikmed saavad kohe teavituse iga kuulutuse kohta, mis on turust tunduvalt odavam — iga kaardi puhul, mitte ainult jälgitavate.',

@@ -219,7 +219,7 @@ export const it: Translation = {
     footer: 'Prezzo più basso spedizione inclusa per le copie seguite. Trascina per aggiornare.',
   },
   alerts: {
-    markAllRead: 'Segna tutto letto',
+    select: 'Seleziona', selectAll: 'Tutti', selectNone: 'Nessuno', cancel: 'Annulla', delete: 'Elimina', deleteCount: 'Elimina {count}', deleteTitle: 'Eliminare {count} avvisi?', markAllRead: 'Segna tutto letto',
     mine: 'I miei avvisi',
     mineCount: 'I miei avvisi · {count}',
     hot: '🔥 Hot deals',

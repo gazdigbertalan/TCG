@@ -149,7 +149,7 @@ export const bg: Translation = {
     findCard: 'Намери карта', footer: 'Най-ниска цена с доставка за следените екземпляри. Плъзни за обновяване.',
   },
   alerts: {
-    markAllRead: 'Всички прочетени', mine: 'Моите известия', mineCount: 'Моите известия · {count}', hot: '🔥 Hot deals',
+    select: 'Избери', selectAll: 'Всички', selectNone: 'Нито едно', cancel: 'Отказ', delete: 'Изтрий', deleteCount: 'Изтрий {count}', deleteTitle: 'Да се изтрият ли {count} известия?', markAllRead: 'Всички прочетени', mine: 'Моите известия', mineCount: 'Моите известия · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Все още няма известия', emptyBody: 'Следи карта и ще ти кажем, когато цената стигне целта ти или се появи обява под пазара.',
     hotCount: { one: '{count} hot deal в момента', other: '{count} hot deals в момента' }, hotTitle: 'Hot deals', upTo: 'до {pct}% под пазара',
     lockedBody: 'Членовете на Pro получават веднага известие за всяка обява далеч под пазара — за всяка карта, не само за следените.',

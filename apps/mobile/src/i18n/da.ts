@@ -149,7 +149,7 @@ export const da: Translation = {
     findCard: 'Find et kort', footer: 'Laveste pris inkl. fragt for de eksemplarer, du overvåger. Træk for at opdatere.',
   },
   alerts: {
-    markAllRead: 'Marker alle læst', mine: 'Mine advarsler', mineCount: 'Mine advarsler · {count}', hot: '🔥 Hot deals',
+    select: 'Vælg', selectAll: 'Alle', selectNone: 'Ingen', cancel: 'Annuller', delete: 'Slet', deleteCount: 'Slet {count}', deleteTitle: 'Slet {count} alarmer?', markAllRead: 'Marker alle læst', mine: 'Mine advarsler', mineCount: 'Mine advarsler · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Ingen advarsler endnu', emptyBody: 'Overvåg et kort, så siger vi til, når prisen når dit mål, eller en annonce under markedet dukker op.',
     hotCount: { one: '{count} hot deal lige nu', other: '{count} hot deals lige nu' }, hotTitle: 'Hot deals', upTo: 'op til {pct} % under markedet',
     lockedBody: 'Pro-medlemmer får straks en pushbesked om hver annonce langt under markedet — på alle kort, ikke kun de overvågede.',

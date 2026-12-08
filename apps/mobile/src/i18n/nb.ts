@@ -149,7 +149,7 @@ export const nb: Translation = {
     findCard: 'Finn et kort', footer: 'Laveste pris inkl. frakt for eksemplarene du følger. Dra for å oppdatere.',
   },
   alerts: {
-    markAllRead: 'Merk alle som lest', mine: 'Mine varsler', mineCount: 'Mine varsler · {count}', hot: '🔥 Hot deals',
+    select: 'Velg', selectAll: 'Alle', selectNone: 'Ingen', cancel: 'Avbryt', delete: 'Slett', deleteCount: 'Slett {count}', deleteTitle: 'Slette {count} varsler?', markAllRead: 'Merk alle som lest', mine: 'Mine varsler', mineCount: 'Mine varsler · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Ingen varsler ennå', emptyBody: 'Følg et kort, så sier vi fra når prisen når målet ditt eller en annonse under markedet dukker opp.',
     hotCount: { one: '{count} hot deal akkurat nå', other: '{count} hot deals akkurat nå' }, hotTitle: 'Hot deals', upTo: 'opptil {pct} % under markedet',
     lockedBody: 'Pro-medlemmer får straks et pushvarsel for hver annonse langt under markedet — på alle kort, ikke bare dem de følger.',

@@ -149,7 +149,7 @@ export const lv: Translation = {
     findCard: 'Atrast kārti', footer: 'Zemākā cena ar piegādi sekotajiem eksemplāriem. Pavelc, lai atjaunotu.',
   },
   alerts: {
-    markAllRead: 'Atzīmēt visus kā lasītus', mine: 'Mani paziņojumi', mineCount: 'Mani paziņojumi · {count}', hot: '🔥 Hot deals',
+    select: 'Atlasīt', selectAll: 'Visus', selectNone: 'Nevienu', cancel: 'Atcelt', delete: 'Dzēst', deleteCount: 'Dzēst {count}', deleteTitle: 'Dzēst {count} paziņojumus?', markAllRead: 'Atzīmēt visus kā lasītus', mine: 'Mani paziņojumi', mineCount: 'Mani paziņojumi · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Vēl nav paziņojumu', emptyBody: 'Seko kārtij, un mēs pateiksim, kad cena sasniegs mērķi vai parādīsies sludinājums zem tirgus.',
     hotCount: { zero: 'Pašlaik {count} hot deals', one: 'Pašlaik {count} hot deal', other: 'Pašlaik {count} hot deals' },
     hotTitle: 'Hot deals', upTo: 'līdz {pct}% zem tirgus',

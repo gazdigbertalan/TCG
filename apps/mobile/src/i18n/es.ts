@@ -219,7 +219,7 @@ export const es: Translation = {
     footer: 'Precio más bajo con envío de las copias que sigues. Desliza para actualizar.',
   },
   alerts: {
-    markAllRead: 'Marcar todo leído',
+    select: 'Seleccionar', selectAll: 'Todo', selectNone: 'Nada', cancel: 'Cancelar', delete: 'Eliminar', deleteCount: 'Eliminar {count}', deleteTitle: '¿Eliminar {count} alertas?', markAllRead: 'Marcar todo leído',
     mine: 'Mis alertas',
     mineCount: 'Mis alertas · {count}',
     hot: '🔥 Hot deals',

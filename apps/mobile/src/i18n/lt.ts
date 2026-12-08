@@ -149,7 +149,7 @@ export const lt: Translation = {
     findCard: 'Rasti kortelę', footer: 'Mažiausia kaina su pristatymu stebimiems egzemplioriams. Patrauk, kad atnaujintum.',
   },
   alerts: {
-    markAllRead: 'Pažymėti perskaitytus', mine: 'Mano pranešimai', mineCount: 'Mano pranešimai · {count}', hot: '🔥 Hot deals',
+    select: 'Pasirinkti', selectAll: 'Visus', selectNone: 'Nieko', cancel: 'Atšaukti', delete: 'Ištrinti', deleteCount: 'Ištrinti {count}', deleteTitle: 'Ištrinti {count} pranešimus?', markAllRead: 'Pažymėti perskaitytus', mine: 'Mano pranešimai', mineCount: 'Mano pranešimai · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Pranešimų dar nėra', emptyBody: 'Stebėk kortelę ir pranešime, kai kaina pasieks tikslą arba atsiras skelbimas žemiau rinkos.',
     hotCount: { one: 'Dabar {count} hot deal', few: 'Dabar {count} hot deals', many: 'Dabar {count} hot deals', other: 'Dabar {count} hot deals' },
     hotTitle: 'Hot deals', upTo: 'iki {pct} % žemiau rinkos',

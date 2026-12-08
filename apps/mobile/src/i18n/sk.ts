@@ -149,7 +149,7 @@ export const sk: Translation = {
     findCard: 'Nájsť kartu', footer: 'Najnižšia cena vrát. poštovného pre sledované kusy. Potiahni na obnovenie.',
   },
   alerts: {
-    markAllRead: 'Všetko prečítané', mine: 'Moje upozornenia', mineCount: 'Moje upozornenia · {count}', hot: '🔥 Hot deals',
+    select: 'Vybrať', selectAll: 'Všetko', selectNone: 'Nič', cancel: 'Zrušiť', delete: 'Zmazať', deleteCount: 'Zmazať {count}', deleteTitle: 'Zmazať {count} upozornení?', markAllRead: 'Všetko prečítané', mine: 'Moje upozornenia', mineCount: 'Moje upozornenia · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Zatiaľ žiadne upozornenia', emptyBody: 'Sleduj kartu a dáme ti vedieť, keď cena klesne na tvoj cieľ alebo sa objaví ponuka pod trhom.',
     hotCount: { one: 'Práve {count} hot deal', few: 'Práve {count} hot dealy', many: 'Práve {count} hot dealov', other: 'Práve {count} hot dealov' },
     hotTitle: 'Hot deals', upTo: 'až o {pct} % pod trhom',

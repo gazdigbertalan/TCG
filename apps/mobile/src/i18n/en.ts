@@ -222,7 +222,7 @@ export const en = {
     footer: 'Lowest price incl. shipping for the copies you watch. Pull to refresh.',
   },
   alerts: {
-    markAllRead: 'Mark all read',
+    select: 'Select', selectAll: 'Select all', selectNone: 'Select none', cancel: 'Cancel', delete: 'Delete', deleteCount: 'Delete {count}', deleteTitle: 'Delete {count} alerts?', markAllRead: 'Mark all read',
     mine: 'My alerts',
     mineCount: 'My alerts · {count}',
     hot: '🔥 Hot deals',

@@ -219,7 +219,7 @@ export const pl: Translation = {
     footer: 'Najniższa cena z wysyłką dla obserwowanych egzemplarzy. Przeciągnij, aby odświeżyć.',
   },
   alerts: {
-    markAllRead: 'Oznacz wszystkie',
+    select: 'Zaznacz', selectAll: 'Wszystkie', selectNone: 'Żadne', cancel: 'Anuluj', delete: 'Usuń', deleteCount: 'Usuń {count}', deleteTitle: 'Usunąć {count} alertów?', markAllRead: 'Oznacz wszystkie',
     mine: 'Moje alerty',
     mineCount: 'Moje alerty · {count}',
     hot: '🔥 Hot deals',

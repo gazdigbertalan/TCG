@@ -149,7 +149,7 @@ export const pt: Translation = {
     findCard: 'Encontrar uma carta', footer: 'Preço mais baixo com portes dos exemplares que segues. Puxa para atualizar.',
   },
   alerts: {
-    markAllRead: 'Marcar tudo lido', mine: 'Os meus alertas', mineCount: 'Os meus alertas · {count}', hot: '🔥 Hot deals',
+    select: 'Selecionar', selectAll: 'Todos', selectNone: 'Nenhum', cancel: 'Cancelar', delete: 'Eliminar', deleteCount: 'Eliminar {count}', deleteTitle: 'Eliminar {count} alertas?', markAllRead: 'Marcar tudo lido', mine: 'Os meus alertas', mineCount: 'Os meus alertas · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Ainda sem alertas', emptyBody: 'Segue uma carta e avisamos-te quando o preço chegar ao teu alvo ou surgir um anúncio abaixo do mercado.',
     hotCount: { one: '{count} hot deal agora', other: '{count} hot deals agora' }, hotTitle: 'Hot deals', upTo: 'até {pct}% abaixo do mercado',
     lockedBody: 'Os membros Pro recebem uma notificação imediata para cada anúncio muito abaixo do mercado — em qualquer carta, não só nas seguidas.',

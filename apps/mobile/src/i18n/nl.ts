@@ -219,7 +219,7 @@ export const nl: Translation = {
     footer: 'Laagste prijs incl. verzending voor de gevolgde exemplaren. Trek om te verversen.',
   },
   alerts: {
-    markAllRead: 'Alles gelezen',
+    select: 'Selecteren', selectAll: 'Alles', selectNone: 'Geen', cancel: 'Annuleren', delete: 'Verwijderen', deleteCount: '{count} verwijderen', deleteTitle: '{count} meldingen verwijderen?', markAllRead: 'Alles gelezen',
     mine: 'Mijn meldingen',
     mineCount: 'Mijn meldingen · {count}',
     hot: '🔥 Hot deals',

@@ -219,7 +219,7 @@ export const fr: Translation = {
     footer: 'Prix le plus bas port compris pour les exemplaires suivis. Tire pour actualiser.',
   },
   alerts: {
-    markAllRead: 'Tout marquer lu',
+    select: 'Sélectionner', selectAll: 'Tout', selectNone: 'Aucun', cancel: 'Annuler', delete: 'Supprimer', deleteCount: 'Supprimer {count}', deleteTitle: 'Supprimer {count} alertes ?', markAllRead: 'Tout marquer lu',
     mine: 'Mes alertes',
     mineCount: 'Mes alertes · {count}',
     hot: '🔥 Hot deals',

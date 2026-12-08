@@ -219,7 +219,7 @@ export const de: Translation = {
     footer: 'Günstigster Preis inkl. Versand für die beobachteten Exemplare. Zum Aktualisieren ziehen.',
   },
   alerts: {
-    markAllRead: 'Alle gelesen',
+    select: 'Auswählen', selectAll: 'Alle', selectNone: 'Keine', cancel: 'Abbrechen', delete: 'Löschen', deleteCount: '{count} löschen', deleteTitle: '{count} Alarme löschen?', markAllRead: 'Alle gelesen',
     mine: 'Meine Alarme',
     mineCount: 'Meine Alarme · {count}',
     hot: '🔥 Hot Deals',

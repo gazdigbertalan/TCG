@@ -149,7 +149,7 @@ export const ro: Translation = {
     findCard: 'Găsește o carte', footer: 'Cel mai mic preț cu transport pentru exemplarele urmărite. Trage pentru reîmprospătare.',
   },
   alerts: {
-    markAllRead: 'Marchează citite', mine: 'Alertele mele', mineCount: 'Alertele mele · {count}', hot: '🔥 Hot deals',
+    select: 'Selectează', selectAll: 'Toate', selectNone: 'Niciuna', cancel: 'Anulează', delete: 'Șterge', deleteCount: 'Șterge {count}', deleteTitle: 'Ștergi {count} alerte?', markAllRead: 'Marchează citite', mine: 'Alertele mele', mineCount: 'Alertele mele · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Încă nu ai alerte', emptyBody: 'Urmărește o carte și te anunțăm când prețul ajunge la țintă sau apare un anunț sub piață.',
     hotCount: { one: '{count} hot deal acum', few: '{count} hot deals acum', other: '{count} de hot deals acum' },
     hotTitle: 'Hot deals', upTo: 'până la {pct}% sub piață',

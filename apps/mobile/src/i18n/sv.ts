@@ -149,7 +149,7 @@ export const sv: Translation = {
     findCard: 'Hitta ett kort', footer: 'Lägsta pris inkl. frakt för exemplaren du bevakar. Dra för att uppdatera.',
   },
   alerts: {
-    markAllRead: 'Markera alla lästa', mine: 'Mina aviseringar', mineCount: 'Mina aviseringar · {count}', hot: '🔥 Hot deals',
+    select: 'Välj', selectAll: 'Alla', selectNone: 'Inga', cancel: 'Avbryt', delete: 'Radera', deleteCount: 'Radera {count}', deleteTitle: 'Radera {count} aviseringar?', markAllRead: 'Markera alla lästa', mine: 'Mina aviseringar', mineCount: 'Mina aviseringar · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Inga aviseringar än', emptyBody: 'Bevaka ett kort så säger vi till när priset når ditt mål eller en annons under marknad dyker upp.',
     hotCount: { one: '{count} hot deal just nu', other: '{count} hot deals just nu' }, hotTitle: 'Hot deals', upTo: 'upp till {pct} % under marknad',
     lockedBody: 'Pro-medlemmar får direkt en pushnotis för varje annons långt under marknad — på alla kort, inte bara bevakade.',

@@ -149,7 +149,7 @@ export const fi: Translation = {
     findCard: 'Etsi kortti', footer: 'Seurattujen kappaleiden alin hinta postikuluineen. Päivitä vetämällä.',
   },
   alerts: {
-    markAllRead: 'Merkitse luetuiksi', mine: 'Omat hälytykset', mineCount: 'Omat hälytykset · {count}', hot: '🔥 Hot deals',
+    select: 'Valitse', selectAll: 'Kaikki', selectNone: 'Ei mitään', cancel: 'Peruuta', delete: 'Poista', deleteCount: 'Poista {count}', deleteTitle: 'Poistetaanko {count} hälytystä?', markAllRead: 'Merkitse luetuiksi', mine: 'Omat hälytykset', mineCount: 'Omat hälytykset · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Ei vielä hälytyksiä', emptyBody: 'Seuraa korttia, niin kerromme, kun hinta laskee tavoitteeseesi tai alle markkinan oleva ilmoitus ilmestyy.',
     hotCount: { one: '{count} hot deal nyt', other: '{count} hot dealia nyt' }, hotTitle: 'Hot deals', upTo: 'jopa {pct} % alle markkinan',
     lockedBody: 'Pro-jäsenet saavat heti ilmoituksen jokaisesta selvästi alle markkinan olevasta ilmoituksesta — mistä tahansa kortista, ei vain seuratuista.',

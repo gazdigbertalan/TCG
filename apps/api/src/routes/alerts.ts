@@ -37,6 +37,17 @@ export async function alertRoutes(app: FastifyInstance, db: Db, auth: preHandler
     return { ok: true };
   });
 
+  /** Delete alerts from the notification centre: the given ids, or all with { all: true }. */
+  app.post('/alerts/delete', { preHandler: auth }, async (req, reply) => {
+    const b = z.object({ ids: z.array(z.uuid()).max(500).optional(), all: z.boolean().optional() }).strict().parse(req.body ?? {});
+    if (!b.all && !b.ids?.length) return reply.status(400).send({ error: 'nothing_to_delete' });
+    const user = req.user!;
+    const r = await db.execute(sql`
+      delete from notification where user_id = ${user.id}
+      ${b.all ? sql`` : sql`and id in (${sql.join(b.ids!.map((i) => sql`${i}`), sql`, `)})`}`);
+    return { deleted: r.rowCount ?? 0 };
+  });
+
   /**
    * Hot deals of the last 72 h that are still listed. Premium only; free users get the count,
    * so the app can show what they are missing.

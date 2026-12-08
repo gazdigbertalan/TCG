@@ -149,7 +149,7 @@ export const el: Translation = {
     findCard: 'Βρες μια κάρτα', footer: 'Χαμηλότερη τιμή με μεταφορικά για τα αντίτυπα που παρακολουθείς. Σύρε για ανανέωση.',
   },
   alerts: {
-    markAllRead: 'Όλα αναγνωσμένα', mine: 'Οι ειδοποιήσεις μου', mineCount: 'Οι ειδοποιήσεις μου · {count}', hot: '🔥 Hot deals',
+    select: 'Επιλογή', selectAll: 'Όλα', selectNone: 'Κανένα', cancel: 'Άκυρο', delete: 'Διαγραφή', deleteCount: 'Διαγραφή {count}', deleteTitle: 'Διαγραφή {count} ειδοποιήσεων;', markAllRead: 'Όλα αναγνωσμένα', mine: 'Οι ειδοποιήσεις μου', mineCount: 'Οι ειδοποιήσεις μου · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Καμία ειδοποίηση ακόμη', emptyBody: 'Παρακολούθησε μια κάρτα και θα σου πούμε όταν η τιμή φτάσει τον στόχο ή εμφανιστεί αγγελία κάτω από την αγορά.',
     hotCount: { one: '{count} hot deal τώρα', other: '{count} hot deals τώρα' }, hotTitle: 'Hot deals', upTo: 'έως {pct}% κάτω από την αγορά',
     lockedBody: 'Τα μέλη Pro λαμβάνουν αμέσως ειδοποίηση για κάθε αγγελία πολύ κάτω από την αγορά — σε κάθε κάρτα, όχι μόνο σε όσες παρακολουθούν.',

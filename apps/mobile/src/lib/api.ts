@@ -274,6 +274,15 @@ export function useMarkRead() {
   });
 }
 
+export function useDeleteAlerts() {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ids: string[]) => api('/v1/alerts/delete', { method: 'POST', body: JSON.stringify({ ids }) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['alerts'] }),
+  });
+}
+
 export function useHotDeals() {
   const api = useApi();
   const { currency } = usePrefs();

@@ -149,7 +149,7 @@ export const hr: Translation = {
     findCard: 'Pronađi kartu', footer: 'Najniža cijena uklj. dostavu za praćene primjerke. Povuci za osvježavanje.',
   },
   alerts: {
-    markAllRead: 'Označi sve pročitano', mine: 'Moje obavijesti', mineCount: 'Moje obavijesti · {count}', hot: '🔥 Hot deals',
+    select: 'Odaberi', selectAll: 'Sve', selectNone: 'Ništa', cancel: 'Odustani', delete: 'Obriši', deleteCount: 'Obriši {count}', deleteTitle: 'Obrisati {count} upozorenja?', markAllRead: 'Označi sve pročitano', mine: 'Moje obavijesti', mineCount: 'Moje obavijesti · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Još nema obavijesti', emptyBody: 'Prati kartu i javit ćemo ti kad cijena padne na tvoj cilj ili se pojavi oglas ispod tržišta.',
     hotCount: { one: 'Trenutno {count} hot deal', few: 'Trenutno {count} hot deala', other: 'Trenutno {count} hot deala' },
     hotTitle: 'Hot deals', upTo: 'do {pct} % ispod tržišta',

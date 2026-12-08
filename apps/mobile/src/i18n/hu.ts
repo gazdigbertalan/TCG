@@ -219,7 +219,7 @@ export const hu: Translation = {
     footer: 'A figyelt példányok legalacsonyabb ára szállítással. Húzd le a frissítéshez.',
   },
   alerts: {
-    markAllRead: 'Mind olvasott',
+    select: 'Kijelölés', selectAll: 'Mind', selectNone: 'Egyik sem', cancel: 'Mégse', delete: 'Törlés', deleteCount: '{count} törlése', deleteTitle: 'Törlöd a(z) {count} riasztást?', markAllRead: 'Mind olvasott',
     mine: 'Riasztásaim',
     mineCount: 'Riasztásaim · {count}',
     hot: '🔥 Hot deals',

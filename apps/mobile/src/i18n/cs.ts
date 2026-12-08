@@ -149,7 +149,7 @@ export const cs: Translation = {
     findCard: 'Najít kartu', footer: 'Nejnižší cena vč. poštovného pro sledované kusy. Stáhni pro obnovení.',
   },
   alerts: {
-    markAllRead: 'Vše přečteno', mine: 'Moje upozornění', mineCount: 'Moje upozornění · {count}', hot: '🔥 Hot deals',
+    select: 'Vybrat', selectAll: 'Vše', selectNone: 'Nic', cancel: 'Zrušit', delete: 'Smazat', deleteCount: 'Smazat {count}', deleteTitle: 'Smazat {count} upozornění?', markAllRead: 'Vše přečteno', mine: 'Moje upozornění', mineCount: 'Moje upozornění · {count}', hot: '🔥 Hot deals',
     emptyTitle: 'Zatím žádná upozornění', emptyBody: 'Sleduj kartu a dáme ti vědět, až cena klesne na tvůj cíl nebo se objeví nabídka pod trhem.',
     hotCount: { one: 'Právě {count} hot deal', few: 'Právě {count} hot dealy', many: 'Právě {count} hot dealů', other: 'Právě {count} hot dealů' },
     hotTitle: 'Hot deals', upTo: 'až o {pct} % pod trhem',
