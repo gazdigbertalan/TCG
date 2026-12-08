@@ -48,8 +48,15 @@ export async function listingRoutes(app: FastifyInstance, db: Db, cfg: ListingsC
     const f = Filters.parse(req.query);
     let refreshed = null;
     if (f.refresh !== 'never') {
-      refreshed = await refreshCardListings(db, cfg, id, { force: f.refresh === 'force' });
+      // the app waits for one result page per site (a few seconds); the deeper pages (up to ~1 000 listings per
+      // site, a minute or more) are read in the background and show on the next visit
+      const force = f.refresh === 'force';
+      refreshed = await refreshCardListings(db, cfg, id, { force, maxPages: 1 });
       if (!refreshed) return reply.status(404).send({ error: 'not_found' });
+      if (cfg.maxPages > 1 && refreshed.some((r) => !r.cached && !r.error)) {
+        refreshCardListings(db, cfg, id, { force: true })
+          .catch((err) => req.log.warn({ err: String(err) }, 'deep listing refresh failed'));
+      }
     }
     const fx = await getLatestRates(db);
     // fresh marketplace data: check watches and hot deals in the background (every user's browsing feeds the alerts)
