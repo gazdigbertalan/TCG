@@ -10,6 +10,8 @@ export interface ScanText {
   setCode?: string;
   /** lines that may be the card name, best first, normalised */
   names: string[];
+  /** illustrator from "Illus. takuyoo" at the bottom: tells printings of the same name apart */
+  illustrator?: string;
 }
 
 // words on a card that are never its name
@@ -53,6 +55,16 @@ export function parseScanText(lines: string[]): ScanText {
     }
   }
 
+  // "Illus. takuyoo": the artist, a strong clue when the number is too small to read
+  for (const l of clean) {
+    const m = l.match(/^illus(?:trator)?\.?\s*([a-z][a-z0-9 .'&-]{1,40})$/);
+    if (m) out.illustrator = m[1]!.trim();
+  }
+  // the rule box names the kind of card even when the stylised "ex" / "V" logo after the name is not read:
+  // "When your Pokémon ex is Knocked Out", "Pokémon ex rule", "VSTAR rule"
+  const rule = clean.map((l) => l.match(/\bpokemon[ -]?(ex|gx|vmax|vstar|v)\b(?= is knocked| rule)|\b(vmax|vstar|v) rule\b/)).find(Boolean);
+  const suffix = rule ? (rule[1] ?? rule[2])! : null;
+
   for (const raw of clean) {
     let l = raw
       .replace(/\bhp\s*\d+|\d+\s*hp\b/g, ' ')                // "hp 200", "120 hp"
@@ -69,6 +81,8 @@ export function parseScanText(lines: string[]): ScanText {
     if (l.split(' ').length > 4) continue;
     if (!out.names.includes(l)) out.names.push(l);
   }
+  // "pidgeot" read, the rule box says ex: the card is "pidgeot ex", not the plain Pidgeot of other sets
+  if (suffix) out.names = [...new Set(out.names.map((n) => (n.endsWith(` ${suffix}`) ? n : `${n} ${suffix}`)))];
   out.names = out.names.slice(0, 6);
   return out;
 }

@@ -42,13 +42,14 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
              ${nameScore}::float as name_score,
              ${t.number ? sql`(c.number_normalized = ${t.number})` : sql`false`} as number_match,
              ${t.setTotal ? sql`(s.official_count = ${t.setTotal})` : sql`false`} as total_match,
-             ${t.setCode ? sql`(upper(s.ptcgo_code) = ${t.setCode})` : sql`false`} as code_match
+             ${t.setCode ? sql`(upper(s.ptcgo_code) = ${t.setCode})` : sql`false`} as code_match,
+             ${t.illustrator ? sql`(similarity(lower(coalesce(c.illustrator, '')), ${t.illustrator}) > 0.5)` : sql`false`} as illus_match
       from card c join card_set s on s.id = c.set_id
       where ${numberFilter} or ${nameFilter}
     )
     select sc.*, hint.value as hint_value, hint.currency as hint_currency, hint.source as hint_source,
            (name_score + case when number_match then 2 else 0 end + case when total_match then 1 else 0 end
-              + case when code_match then 1 else 0 end) as score
+              + case when code_match then 1 else 0 end + case when illus_match then 0.8 else 0 end) as score
     from scored sc
     left join lateral (
       select rp.value, rp.currency, rp.source from reference_price rp
