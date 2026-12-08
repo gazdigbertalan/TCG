@@ -68,6 +68,22 @@ export async function listingRoutes(app: FastifyInstance, db: Db, cfg: ListingsC
     return { ...meta(refreshed), deliveryCountry: f.country ?? cfg.deliveryCountry, currency: f.currency, fxDate: fx.date, items };
   });
 
+  /** The listings a median ask was taken from, by id (the sample sheet): stored data only, cheapest first. */
+  app.post('/cards/:id/listings/sample', async (req, reply) => {
+    const { id } = z.object({ id: z.uuid() }).parse(req.params);
+    const b = z.object({
+      ids: z.array(z.uuid()).min(1).max(1000),
+      currency: z.enum(DISPLAY_CURRENCIES).default('EUR'),
+      country: z.enum(EU_COUNTRIES).optional(),
+    }).parse(req.body);
+    const fx = await getLatestRates(db);
+    const items = await getCardListings(db, id, {
+      displayCurrency: b.currency, rates: fx.rates, deliveryCountry: b.country ?? cfg.deliveryCountry, landed: cfg.landed,
+      sort: 'price', listingIds: b.ids, limit: 1000,
+    });
+    return { currency: b.currency, items };
+  });
+
   /**
    * Free-text search across the marketplace, e.g. /v1/listings/search?q=Pikachu&graders=PSA&minGrade=5
    * Results are matched to catalog cards; listings we cannot tie to a card are left out.

@@ -81,7 +81,7 @@ export const en = {
     medianAsk: 'Median ask {price} · {count} listings',
     medianLine: "Median {price}",
     sampleTitle: "The {count} listings behind the median",
-    sampleBody: "Buy-now listings of the same card and grade, item + shipping, cheapest first. Tap one to open it on eBay.",
+    sampleBody: "The same card's buy-now listings of the same grade, item price without postage, cheapest first. Tap one to open it on eBay; long press to see its photo.",
     thisOne: "This listing",
     sampleGone: "{count} of them have ended since.",
     market: 'Market {price} · {source}',

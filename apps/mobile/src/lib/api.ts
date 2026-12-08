@@ -117,25 +117,23 @@ export function useCardListings(cardId: string, f: ListingFilter) {
 }
 
 /** The listings a median ask was taken from (stored listings of the card or product, nothing re-fetched from eBay). */
-/** the listing's own grade only: the 200 cheapest of all grades are raw copies, and would leave a slab's sample empty */
-function gradeParams(gradeKey: string): Record<string, string> {
-  const m = gradeKey.match(/^([A-Z]+):(\d+(?:\.\d)?)$/);
-  return m ? { graders: m[1]!, minGrade: m[2]!, maxGrade: m[2]! } : gradeKey === 'raw' ? { grading: 'raw' } : { grading: 'all' };
-}
-
 export function useAskSample(listing: Listing, enabled: boolean) {
   const api = useApi();
   const { currency, country } = usePrefs();
   const ids = listing.deal?.reference.sampleIds ?? [];
-  const path = listing.product
-    ? `/v1/products/${listing.product.id}/listings?${new URLSearchParams({ currency, country, sort: 'price', refresh: 'never' })}`
-    : `/v1/cards/${listing.card.id}/listings?${new URLSearchParams({ currency, country, sort: 'price', refresh: 'never', limit: '200', ...gradeParams(listing.gradeKey) })}`;
   return useQuery({
-    queryKey: ['askSample', path, ids.join(',')],
+    queryKey: ['askSample', listing.product?.id ?? listing.card.id, currency, country, ids.join(',')],
     queryFn: async () => {
-      const r = await api<ListingsResponse>(path);
       const want = new Set(ids);
-      return r.items.filter((l) => want.has(l.id));
+      if (listing.product) {
+        const r = await api<ListingsResponse>(`/v1/products/${listing.product.id}/listings?${new URLSearchParams({ currency, country, sort: 'price', refresh: 'never' })}`);
+        return r.items.filter((l) => want.has(l.id));
+      }
+      // exactly the listings the median was taken from, however many cheaper copies of other grades or conditions exist
+      const r = await api<ListingsResponse>(`/v1/cards/${listing.card.id}/listings/sample`, {
+        method: 'POST', body: JSON.stringify({ ids, currency, country }),
+      });
+      return r.items;
     },
     enabled: enabled && ids.length > 0,
     staleTime: 2 * 60_000,

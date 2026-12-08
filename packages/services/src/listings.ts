@@ -372,6 +372,8 @@ export interface ListingFilters {
   marketplaces?: string[];
   /** 'buyNow': fixed-price listings only · 'auction': auctions only */
   type?: 'all' | 'buyNow' | 'auction';
+  /** only these listings (the ones a median was taken from) */
+  listingIds?: string[];
   limit?: number;
   /** Convert prices to this currency (needs FX rates) and sort by the converted total */
   displayCurrency?: string;
@@ -458,6 +460,7 @@ async function queryListings(db: Db, by: 'card' | 'product', ids: string[], f: L
     sql`l.last_seen_at > now() - interval '24 hours'`,
     sql`(l.ends_at is null or l.ends_at > now())`,
   ];
+  if (f.listingIds?.length) conds.push(sql`l.id in (${sql.join(f.listingIds.map((i) => sql`${i}`), sql`, `)})`);
   if (f.grading === 'raw') conds.push(sql`l.grade_key = 'raw'`);
   if (f.grading === 'graded') conds.push(sql`l.grade_key not in ('raw', 'unknown')`);
   if (f.graders?.length) conds.push(sql`l.grader in (${sql.join(f.graders.map((g) => sql`${g}`), sql`, `)})`);

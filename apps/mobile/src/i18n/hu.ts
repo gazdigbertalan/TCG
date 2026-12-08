@@ -78,7 +78,7 @@ export const hu: Translation = {
     medianAsk: 'Ajánlatok mediánja {price} · {count} hirdetés',
     medianLine: "Medián {price}",
     sampleTitle: "A medián mögötti {count} hirdetés",
-    sampleBody: "Ugyanennek a kártyának azonos gradingű, azonnal megvehető hirdetései, ár + posta, a legolcsóbbtól. Koppints egyre, és megnyílik az eBayen.",
+    sampleBody: "Ugyanennek a kártyának azonos gradingű, azonnal megvehető hirdetései, posta nélküli áron, a legolcsóbbtól. Koppints egyre, és megnyílik az eBayen; hosszan nyomva nagyban látod a képét.",
     thisOne: "Ez a hirdetés",
     sampleGone: "Közülük {count} azóta lejárt.",
     market: 'Piaci ár {price} · {source}',
