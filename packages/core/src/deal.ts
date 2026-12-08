@@ -31,7 +31,7 @@ export function median(values: number[]): number | null {
  */
 export type RawCondition = 'nm' | 'worn' | null;
 
-const WORN = /\b(LP|MP|HP|DMG|lightly played|moderately played|heavily played|played|damaged|creased?|bent|poor|excellent|good condition|EX\b(?!-?\s?MT)|VG)\b/i;
+const WORN = /\b(LP|MP|HP|DMG|lightly played|moderately played|heavily played|played|damaged|besch(ä|ae)digt|bespielt|abîmée?|ab[iî]m[ée]e?|danneggiat[ao]|da[ñn]ad[ao]|s[ée]r[üu]lt|creased?|bent|poor|excellent|good condition|EX\b(?!-?\s?MT)|VG)\b/i;
 const NM = /\b(NM|near mint|mint|pack fresh|M\/NM|NM\/M)\b/i;
 
 export function rawCondition(title: string): RawCondition {
