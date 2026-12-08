@@ -21,17 +21,15 @@ echo [2/3] Csomagok frissitese...
 call pnpm install
 if errorlevel 1 goto hiba
 echo.
-echo [3/3] Adatbazis frissitese...
-call pnpm --filter @tcg/db migrate
+echo [3/3] Az app a felhoben futo szervert hasznalja...
+powershell -NoProfile -Command "$f='apps\mobile\.env'; $u='EXPO_PUBLIC_API_URL=https://tcgapi-production-305b6363.up.railway.app'; if (Test-Path $f) { $c = Get-Content $f | Where-Object { $_ -notmatch '^EXPO_PUBLIC_API_URL=' } } else { $c = @() }; Set-Content $f (@($u) + $c)"
 if errorlevel 1 goto hiba
 echo.
-echo Inditas: API, worker es az app (3 kulon ablak)...
-start "TCG Radar API" cmd /k pnpm dev:api
-start "TCG Radar worker" cmd /k pnpm dev:worker
+echo Inditas: az app (a szerver es a worker a felhoben fut)...
 start "TCG Radar app" cmd /k pnpm dev:mobile
 echo.
 echo  ==========================================
-echo   KESZ! Megnyilt 3 uj ablak, ezeket hagyd nyitva.
+echo   KESZ! Megnyilt 1 uj ablak, ezt hagyd nyitva.
 echo   Kb. 30 masodperc mulva nyisd meg az appot a telefonon.
 echo   Ez az ablak bezarhato.
 echo  ==========================================
