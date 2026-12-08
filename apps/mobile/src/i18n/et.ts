@@ -13,7 +13,7 @@ export const et: Translation = {
     minutesLeft: 'jäänud {n} min', hoursLeft: 'jäänud {n} h', daysLeft: 'jäänud {n} p', ended: 'lõppenud',
   },
   search: {
-    allSets: 'Kõik sarjad',
+    pickSet: 'Vali sari', findSet: 'Otsi sarju', allSets: 'Kõik sarjad',
     recent: 'Hiljutised', popular: 'Populaarsed', cards: 'Kaardid', listings: 'Kuulutused',
     placeholderCards: 'Kaardi nimi või number', placeholderListings: 'Otsi eBay kuulutusi',
     idleCardsTitle: 'Üle 20 000 Pokémoni kaardi',

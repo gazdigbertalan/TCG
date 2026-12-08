@@ -13,7 +13,7 @@ export const da: Translation = {
     minutesLeft: '{n} min. tilbage', hoursLeft: '{n} t. tilbage', daysLeft: '{n} d. tilbage', ended: 'slut',
   },
   search: {
-    allSets: 'Alle sæt',
+    pickSet: 'Vælg et sæt', findSet: 'Søg sæt', allSets: 'Alle sæt',
     recent: 'Seneste', popular: 'Populære', cards: 'Kort', listings: 'Annoncer',
     placeholderCards: 'Kortnavn eller nummer', placeholderListings: 'Søg i eBay-annoncer',
     idleCardsTitle: 'Over 20.000 Pokémon-kort',

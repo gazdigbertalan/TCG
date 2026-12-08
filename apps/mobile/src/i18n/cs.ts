@@ -13,7 +13,7 @@ export const cs: Translation = {
     minutesLeft: 'zbývá {n} min', hoursLeft: 'zbývá {n} h', daysLeft: 'zbývá {n} d', ended: 'skončila',
   },
   search: {
-    allSets: 'Všechny sady',
+    pickSet: 'Vyber sadu', findSet: 'Hledat sady', allSets: 'Všechny sady',
     recent: 'Nedávné', popular: 'Oblíbené', cards: 'Karty', listings: 'Nabídky',
     placeholderCards: 'Název nebo číslo karty', placeholderListings: 'Hledat nabídky na eBay',
     idleCardsTitle: 'Přes 20 000 karet Pokémon',

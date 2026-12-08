@@ -28,7 +28,7 @@ export const en = {
     ended: 'ended',
   },
   search: {
-    allSets: 'All sets',
+    pickSet: 'Choose a set', findSet: 'Search sets', allSets: 'All sets',
     recent: 'Recent',
     popular: 'Popular',
     cards: 'Cards',

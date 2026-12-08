@@ -8,6 +8,7 @@ import { DEFAULT_FILTER, ListingFilters, SortToggle } from '../../components/Lis
 import { ListingRow } from '../../components/ListingRow';
 import { KIND_LABEL, ProductRow } from '../../components/ProductRow';
 import { Chips } from '../../components/Chips';
+import { SetPicker } from '../../components/SetPicker';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { LargeHeader } from '../../components/ui/LargeHeader';
 import { SearchBar } from '../../components/ui/SearchBar';
@@ -154,12 +155,7 @@ export default function SearchScreen() {
           renderItem={({ item }) => <CardTile card={item} width={tileW} />}
           ListHeaderComponent={active && (sets.data?.items.length ?? 0) > 1 ? (
             <View style={styles.listHead}>
-              <Chips<string | null>
-                inset={PAD}
-                value={setId}
-                onChange={setSetId}
-                options={[{ label: t('search.allSets'), value: null }, ...sets.data!.items.map((s) => ({ label: s.count > 1 ? `${s.name} · ${s.count}` : s.name, value: s.id }))]}
-              />
+              <SetPicker sets={sets.data!.items} value={setId} onChange={setSetId} />
             </View>
           ) : undefined}
           contentContainerStyle={styles.list}

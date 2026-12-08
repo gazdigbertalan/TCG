@@ -13,7 +13,7 @@ export const sl: Translation = {
     minutesLeft: 'še {n} min', hoursLeft: 'še {n} h', daysLeft: 'še {n} d', ended: 'končano',
   },
   search: {
-    allSets: 'Vsi kompleti',
+    pickSet: 'Izberi komplet', findSet: 'Išči komplete', allSets: 'Vsi kompleti',
     recent: 'Nedavno', popular: 'Priljubljeno', cards: 'Karte', listings: 'Oglasi',
     placeholderCards: 'Ime ali številka karte', placeholderListings: 'Išči oglase na eBayu',
     idleCardsTitle: 'Več kot 20.000 kart Pokémon',

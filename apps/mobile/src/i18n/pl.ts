@@ -25,7 +25,7 @@ export const pl: Translation = {
     ended: 'zakończona',
   },
   search: {
-    allSets: 'Wszystkie dodatki',
+    pickSet: 'Wybierz dodatek', findSet: 'Szukaj dodatków', allSets: 'Wszystkie dodatki',
     recent: 'Ostatnie',
     popular: 'Popularne',
     cards: 'Karty',

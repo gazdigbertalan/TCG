@@ -13,7 +13,7 @@ export const nb: Translation = {
     minutesLeft: '{n} min igjen', hoursLeft: '{n} t igjen', daysLeft: '{n} d igjen', ended: 'avsluttet',
   },
   search: {
-    allSets: 'Alle sett',
+    pickSet: 'Velg et sett', findSet: 'Søk i sett', allSets: 'Alle sett',
     recent: 'Nylige', popular: 'Populære', cards: 'Kort', listings: 'Annonser',
     placeholderCards: 'Kortnavn eller nummer', placeholderListings: 'Søk i eBay-annonser',
     idleCardsTitle: 'Over 20 000 Pokémon-kort',
