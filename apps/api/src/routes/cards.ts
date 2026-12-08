@@ -39,7 +39,10 @@ export async function cardRoutes(app: FastifyInstance, db: Db) {
     // A number with no name must match exactly; with a name it is only a ranking boost.
     const numberFilter = !name && num ? sql`c.number_normalized = ${num}` : sql`true`;
 
+    // equal scores ("Pikachu": every Pikachu) list one card per set first, newest set first, so a set with
+    // dozens of the same name (30th Celebration's 30 Pikachus) does not fill the first page
     const rows = await db.execute<Record<string, unknown>>(sql`
+      select * from (
       select c.id, c.name, c.number, c.rarity, c.image_url,
              s.id as set_id, s.name as set_name, s.code as set_code, s.official_count, s.release_date, s.series,
              hint.value as hint_value, hint.currency as hint_currency, hint.source as hint_source,
@@ -58,7 +61,8 @@ export async function cardRoutes(app: FastifyInstance, db: Db) {
         order by rp.as_of_date desc, (rp.variant = 'normal' or rp.variant = 'holo') desc limit 1
       ) hint on true
       where ${nameFilter} and ${numberFilter}
-      order by score desc, s.release_date desc nulls last, c.number_normalized
+      ) r
+      order by score desc, row_number() over (partition by set_id, score order by number) , release_date desc nulls last, number
       limit ${limit} offset ${offset}
     `);
 
