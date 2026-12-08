@@ -3,7 +3,7 @@
  * which grade, what price, and how that price compares with the market. Nothing from the post is stored.
  */
 import {
-  convert, extractNumbers, normalizeName, parseGrading, parsePrices, parseScanText, rateDeal, roundMoney, titleForRules, titleLanguage,
+  convert, extractNumbers, parseGradeKey, normalizeName, parseGrading, parsePrices, parseScanText, rateDeal, roundMoney, titleForRules, titleLanguage,
   type DealLabel, type FxRates, type TextPrice,
 } from '@tcg/core';
 import { sql, type Db } from '@tcg/db';
@@ -118,7 +118,12 @@ async function evaluate(
 ): Promise<PriceCheckItem> {
   if (refresh) await refreshCardListings(db, cfg, card.id).catch(() => null);
   const refs = (await loadReferences(db, [card.id])).get(card.id) ?? [];
-  const views = (await getCardListings(db, card.id, { displayCurrency: to, rates, deliveryCountry: country, landed: cfg.landed }))
+  // only this grade's listings: the 100 cheapest of all grades are raw copies for most cards, and would leave a slab with none
+  const pg = parseGradeKey(gradeKey);
+  const views = (await getCardListings(db, card.id, {
+    displayCurrency: to, rates, deliveryCountry: country, landed: cfg.landed, limit: 200,
+    ...(pg ? { grading: 'graded' as const, graders: [pg.grader], minGrade: pg.grade, maxGrade: pg.grade } : { grading: 'raw' as const }),
+  }))
     .filter((v) => v.gradeKey === gradeKey);
   const buyNow = views.filter((v) => v.listingType !== 'auction' && v.converted?.total != null);
   const ref = pickReference(refs, gradeKey)
