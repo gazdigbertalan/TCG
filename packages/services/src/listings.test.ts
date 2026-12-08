@@ -119,13 +119,13 @@ describe('refreshCardListings + getCardListings', () => {
     const rates = { EUR: 1, USD: 1.25, HUF: 400 };
     const items = await getCardListings(db, cardId, { displayCurrency: 'EUR', rates, deliveryCountry: 'HU', sort: 'deal' });
     const psa9 = items.find((l) => l.gradeKey === 'PSA:9')!;
-    // 90 + 10 USD = 80 EUR vs any-grader grade 9 at 120 EUR
-    expect(psa9.deal).toMatchObject({ label: 'underpriced', diffPct: -33, reference: { source: 'pricecharting', gradeKey: 'G:9', displayValue: 120 } });
+    // the item price without postage: 90 USD = 72 EUR vs any-grader grade 9 at 120 EUR
+    expect(psa9.deal).toMatchObject({ label: 'underpriced', diffPct: -40, reference: { source: 'pricecharting', gradeKey: 'G:9', displayValue: 120 } });
     // US seller, item under €150 → eBay adds 27% VAT at checkout
     expect(psa9.landed).toMatchObject({ regime: 'ioss', vatRate: 27, vat: 21.6, total: 101.6 });
     const raw = items.find((l) => l.gradeKey === 'raw')!;
-    // 50 + 10 USD = 48 EUR vs Cardmarket trend 50 EUR
-    expect(raw.deal).toMatchObject({ label: 'fair', diffPct: -4, reference: { source: 'cardmarket' } });
+    // the item price without postage: 50 USD = 40 EUR vs Cardmarket trend 50 EUR
+    expect(raw.deal).toMatchObject({ label: 'underpriced', diffPct: -20, reference: { source: 'cardmarket' } });
     // no reference for BGS 8.5, too few asks for a median; unknown grade is never rated
     expect(items.find((l) => l.gradeKey === 'BGS:8.5')!.deal).toBeNull();
     expect(items.find((l) => l.gradeKey === 'unknown')!.deal).toBeNull();
@@ -165,7 +165,7 @@ describe('refreshCardListings + getCardListings', () => {
     // 3 days left: the bid of 5 + 10 USD says nothing yet
     expect(byId('auc-late').deal).toBeNull();
     // 1 hour left: 8 + 10 USD = 14.4 EUR vs 50 EUR trend
-    expect(byId('auc-soon').deal).toMatchObject({ label: 'underpriced', diffPct: -71 });
+    expect(byId('auc-soon').deal).toMatchObject({ label: 'underpriced', diffPct: -87, suspicious: true });
     // 30 + 10 USD = 32 EUR (−36%) leads although the ending auction is further under market
     expect(items[0]!.externalId).toBe('svc-test-bin');
     const buyNow = await getCardListings(db, cardId, { grading: 'raw', type: 'buyNow' });

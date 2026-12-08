@@ -96,7 +96,7 @@ describe('evaluateCard', () => {
     expect(notes.rows).toHaveLength(2);
     const proNote = notes.rows.find((n) => n.user_id === pro)!;
     expect(proNote.kind).toBe('hot_deal');
-    expect(proNote.title).toContain('-50% Raw Alertazard 4/102');
+    expect(proNote.title).toContain('-55% Raw Alertazard 4/102');
     // in the pro user's currency and language
     expect(proNote.body).toMatch(/Ft szállítással · piaci ár .*Ft · eBay US/);
     const freeNote = notes.rows.find((n) => n.user_id === free)!;

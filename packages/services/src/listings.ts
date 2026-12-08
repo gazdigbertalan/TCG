@@ -12,6 +12,9 @@ import type { ListingsConfig } from './config.js';
 /** Minimum matcher confidence to attach a listing to a catalog card. */
 export const MATCH_THRESHOLD = 0.7;
 
+/** at or below this difference a listing is "suspiciously cheap" rather than a deal */
+export const SUSPICIOUS_PCT = -70;
+
 export interface CardRow {
   id: string;
   name: string;
@@ -387,6 +390,8 @@ export interface DealView {
   reference: MarketReference & { displayValue: number; displayCurrency: string };
   /** 20 = 20 % cheaper than the cheapest other buy-now ask of this card and grade (null: no other ask) */
   gapToNextPct?: number | null;
+  /** 70 % or more under the reference: almost always a fake, a copy or a damaged card; shown as a warning, never alerted */
+  suspicious?: boolean;
 }
 
 export interface ListingView {
@@ -588,7 +593,9 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
   const group = (v: ListingView) => `${v.card.id}#${printingGroup(v.title, v.card.name)}#${slab(v)}`;
   const askItems = views.filter((v) => v.listingType !== 'auction' && !(v.gradeKey === 'raw' && rawCondition(v.title) === 'worn')).map((v) => ({
     id: v.id, cardId: group(v), gradeKey: v.gradeKey,
-    eur: v.shipping != null ? convert(v.price + v.shipping, v.currency, 'EUR', rates) : null,
+    // the item price without postage: US sellers charge a flat ~€10 to Europe, which would make every
+    // cheap card's median the postage and every UK/EU copy a "deal"
+    eur: convert(v.price, v.currency, 'EUR', rates),
   }));
   const asks = askMedians(askItems);
   // every buy-now ask per card, printing and grade, cheapest first: a real mispricing stands apart from the next ask
@@ -608,7 +615,8 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
       : null;
     const ref = catalogRef ?? asks.get(`${group(v)}|${v.gradeKey}`) ?? null;
     if (!ref) continue;
-    const itemEur = convert(v.total ?? v.price, v.currency, 'EUR', rates);
+    // the item price against the reference (both without postage); the postage shows separately on the listing
+    const itemEur = convert(v.price, v.currency, 'EUR', rates);
     const refEur = convert(ref.value, ref.currency, 'EUR', rates);
     const refDisplay = convert(ref.value, ref.currency, to, rates);
     if (itemEur == null || refEur == null || refDisplay == null) continue;
@@ -616,6 +624,6 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
     if (v.gradeKey === 'raw' && refEur < MIN_RAW_REFERENCE_EUR) continue;
     const r = rateDeal(itemEur, refEur);
     if (!r) continue;
-    v.deal = { ...r, reference: { ...ref, displayValue: roundMoney(refDisplay, to), displayCurrency: to }, gapToNextPct: gapToNext(askLists.get(`${group(v)}|${v.gradeKey}`), itemEur) };
+    v.deal = { ...r, reference: { ...ref, displayValue: roundMoney(refDisplay, to), displayCurrency: to }, gapToNextPct: gapToNext(askLists.get(`${group(v)}|${v.gradeKey}`), itemEur), suspicious: r.diffPct <= SUSPICIOUS_PCT };
   }
 }

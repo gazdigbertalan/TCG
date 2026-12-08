@@ -76,7 +76,8 @@ export function AskSampleSheet({ listing, visible, onClose }: { listing: Listing
   );
 }
 
-const price = (l: Listing) => l.converted?.total ?? l.converted?.price ?? l.total ?? l.price;
+// the median is taken on item prices without postage
+const price = (l: Listing) => l.converted?.price ?? l.price;
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },

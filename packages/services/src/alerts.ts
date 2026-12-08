@@ -66,7 +66,7 @@ export function watchRules(
     const cut = priceCutPct(v, previousHigh);
     if (cut != null && cut >= w.dropPct) rules.push('price_drop');
   }
-  if (w.notifyUnderpriced && v.deal?.label === 'underpriced') rules.push('underpriced');
+  if (w.notifyUnderpriced && v.deal?.label === 'underpriced' && !v.deal.suspicious) rules.push('underpriced');
   return rules;
 }
 
@@ -110,7 +110,7 @@ export function hotDealConfigFromEnv(env: NodeJS.ProcessEnv = process.env): HotD
  */
 export function isHotDeal(v: ListingView, cfg: HotDealConfig = DEFAULT_HOT_DEAL): boolean {
   const d = v.deal;
-  if (!d || d.reference.displayCurrency !== 'EUR') return false;
+  if (!d || d.suspicious || d.reference.displayCurrency !== 'EUR') return false;
   if (v.listingType === 'auction' || v.shipping == null) return false;
   // sealed: boxes only (single packs are weighed and searched), and no condition words to check
   if (v.product && !BOXED_KINDS.includes(v.product.kind as ProductKind)) return false;

@@ -127,7 +127,7 @@ async function evaluate(
     .filter((v) => v.gradeKey === gradeKey);
   const buyNow = views.filter((v) => v.listingType !== 'auction' && v.converted?.total != null);
   const ref = pickReference(refs, gradeKey)
-    ?? askMedians(buyNow.map((v) => ({ cardId: card.id, gradeKey, eur: convert(v.total!, v.currency, 'EUR', rates) }))).get(`${card.id}|${gradeKey}`)
+    ?? askMedians(buyNow.map((v) => ({ cardId: card.id, gradeKey, eur: convert(v.price, v.currency, 'EUR', rates) }))).get(`${card.id}|${gradeKey}`)
     ?? null;
   const cheapest = buyNow.sort((a, b) => a.converted!.total! - b.converted!.total!)[0];
   const priceEur = price ? convert(price.value, price.currency, 'EUR', rates) : null;

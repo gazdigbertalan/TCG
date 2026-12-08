@@ -75,6 +75,8 @@ export interface LandedCost {
 export interface Deal {
   label: 'underpriced' | 'fair' | 'overpriced';
   diffPct: number;
+  /** 70 %+ under the reference: almost always a fake, a copy or a damaged card */
+  suspicious?: boolean;
   reference: {
     value: number;
     currency: string;

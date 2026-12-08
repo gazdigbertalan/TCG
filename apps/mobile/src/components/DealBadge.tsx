@@ -12,10 +12,10 @@ const ASK_LABEL = { underpriced: 'deal.belowAsks', fair: 'deal.fair', overpriced
 export function DealBadge({ deal, bid = false }: { deal: Deal; bid?: boolean }) {
   const c = useColors();
   const t = useT();
-  const label = t((deal.reference.priceType === 'ask_median' ? ASK_LABEL : LABEL)[deal.label]);
-  const [fg, bg] = deal.label === 'underpriced' ? [c.good, c.goodBg] : deal.label === 'overpriced' ? [c.bad, c.badBg] : [c.muted, c.fill];
+  const label = deal.suspicious ? t('deal.suspicious') : t((deal.reference.priceType === 'ask_median' ? ASK_LABEL : LABEL)[deal.label]);
+  const [fg, bg] = deal.suspicious ? [c.warnText, c.warnBg] : deal.label === 'underpriced' ? [c.good, c.goodBg] : deal.label === 'overpriced' ? [c.bad, c.badBg] : [c.muted, c.fill];
   const pct = `${deal.diffPct > 0 ? '+' : deal.diffPct < 0 ? '−' : '±'}${Math.abs(deal.diffPct)}%`;
-  const icon = deal.label === 'underpriced' ? 'trending-down' : deal.label === 'overpriced' ? 'trending-up' : 'remove';
+  const icon = deal.suspicious ? 'alert-circle' : deal.label === 'underpriced' ? 'trending-down' : deal.label === 'overpriced' ? 'trending-up' : 'remove';
   return (
     <View style={[styles.badge, { backgroundColor: bg }]}>
       <Ionicons name={icon} size={12} color={fg} />
