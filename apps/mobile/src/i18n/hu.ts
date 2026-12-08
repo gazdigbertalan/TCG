@@ -86,7 +86,7 @@ export const hu: Translation = {
     noImage: 'Nincs kép',
   },
   deal: {
-    suspicious: 'Gyanúsan olcsó',
+    thin: 'csak {count} ajánlat', suspicious: 'Gyanúsan olcsó',
     underMarket: 'Piaci ár alatt',
     overMarket: 'Piaci ár felett',
     fair: 'Korrekt',

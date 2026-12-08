@@ -77,6 +77,8 @@ export interface Deal {
   diffPct: number;
   /** 70 %+ under the reference: almost always a fake, a copy or a damaged card */
   suspicious?: boolean;
+  /** compared with fewer than 10 asks: a rough guide only */
+  thin?: boolean;
   reference: {
     value: number;
     currency: string;

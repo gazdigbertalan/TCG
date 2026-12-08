@@ -14,6 +14,8 @@ export const MATCH_THRESHOLD = 0.7;
 
 /** at or below this difference a listing is "suspiciously cheap" rather than a deal */
 export const SUSPICIOUS_PCT = -70;
+/** a median of fewer asks than this is shown as a rough guide */
+export const THIN_SAMPLE = 10;
 
 export interface CardRow {
   id: string;
@@ -394,6 +396,8 @@ export interface DealView {
   gapToNextPct?: number | null;
   /** 70 % or more under the reference: almost always a fake, a copy or a damaged card; shown as a warning, never alerted */
   suspicious?: boolean;
+  /** compared with fewer than 10 other asks: a rough guide only, never alerted as a deal */
+  thin?: boolean;
 }
 
 export interface ListingView {
@@ -627,6 +631,7 @@ async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: 
     if (v.gradeKey === 'raw' && refEur < MIN_RAW_REFERENCE_EUR) continue;
     const r = rateDeal(itemEur, refEur);
     if (!r) continue;
-    v.deal = { ...r, reference: { ...ref, displayValue: roundMoney(refDisplay, to), displayCurrency: to }, gapToNextPct: gapToNext(askLists.get(`${group(v)}|${v.gradeKey}`), itemEur), suspicious: r.diffPct <= SUSPICIOUS_PCT };
+    v.deal = { ...r, reference: { ...ref, displayValue: roundMoney(refDisplay, to), displayCurrency: to }, gapToNextPct: gapToNext(askLists.get(`${group(v)}|${v.gradeKey}`), itemEur), suspicious: r.diffPct <= SUSPICIOUS_PCT,
+      thin: ref.source === 'listings' && (ref.sampleSize ?? 0) < THIN_SAMPLE };
   }
 }

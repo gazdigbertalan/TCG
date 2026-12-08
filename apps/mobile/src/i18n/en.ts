@@ -89,7 +89,7 @@ export const en = {
     noImage: 'No image',
   },
   deal: {
-    suspicious: 'Suspiciously cheap',
+    thin: 'only {count} asks', suspicious: 'Suspiciously cheap',
     underMarket: 'Under market',
     overMarket: 'Over market',
     fair: 'Fair',

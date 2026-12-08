@@ -66,7 +66,7 @@ export function watchRules(
     const cut = priceCutPct(v, previousHigh);
     if (cut != null && cut >= w.dropPct) rules.push('price_drop');
   }
-  if (w.notifyUnderpriced && v.deal?.label === 'underpriced' && !v.deal.suspicious) rules.push('underpriced');
+  if (w.notifyUnderpriced && v.deal?.label === 'underpriced' && !v.deal.suspicious && !v.deal.thin) rules.push('underpriced');
   return rules;
 }
 

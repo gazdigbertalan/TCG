@@ -86,7 +86,7 @@ export const it: Translation = {
     noImage: 'Nessuna immagine',
   },
   deal: {
-    suspicious: 'Sospettosamente economico',
+    thin: 'solo {count} offerte', suspicious: 'Sospettosamente economico',
     underMarket: 'Sotto mercato',
     overMarket: 'Sopra mercato',
     fair: 'Giusto',

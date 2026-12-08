@@ -86,7 +86,7 @@ export const nl: Translation = {
     noImage: 'Geen afbeelding',
   },
   deal: {
-    suspicious: 'Verdacht goedkoop',
+    thin: 'slechts {count} aanbiedingen', suspicious: 'Verdacht goedkoop',
     underMarket: 'Onder de markt',
     overMarket: 'Boven de markt',
     fair: 'Redelijk',
