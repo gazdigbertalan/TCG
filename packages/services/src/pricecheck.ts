@@ -31,7 +31,13 @@ export interface PriceCheckItem {
   market: { value: number; currency: string; source: string; priceType: string; sampleSize: number | null } | null;
   verdict: { label: DealLabel; diffPct: number } | null;
   /** cheapest buy-now offer of the same grade we know of, incl. shipping (display currency) */
-  lowestAsk: { value: number; currency: string; url: string } | null;
+  /** the cheapest buy-now copy of this card and grade, delivered: value = price + postage + VAT + customs (estimate) */
+  lowestAsk: {
+    value: number; currency: string; url: string; marketplace: string;
+    price: number; shipping: number | null; vat: number; duty: number; vatRate: number;
+    /** -12: the asked price is 12 % under this delivered price */
+    askedDiffPct: number | null;
+  } | null;
   /** sure: number + name agree · guess: name only, several printings possible */
   match: 'sure' | 'guess';
 }
@@ -129,7 +135,9 @@ async function evaluate(
   const ref = pickReference(refs, gradeKey)
     ?? askMedians(buyNow.map((v) => ({ cardId: card.id, gradeKey, eur: convert(v.price, v.currency, 'EUR', rates) }))).get(`${card.id}|${gradeKey}`)
     ?? null;
-  const cheapest = buyNow.sort((a, b) => a.converted!.total! - b.converted!.total!)[0];
+  // cheapest at the buyer's door (VAT and customs included), not by sticker price
+  const door = (v: (typeof buyNow)[number]) => v.landed?.currency === to ? v.landed.total : v.converted!.total!;
+  const cheapest = buyNow.slice().sort((a, b) => door(a) - door(b))[0];
   const priceEur = price ? convert(price.value, price.currency, 'EUR', rates) : null;
   const refEur = ref ? convert(ref.value, ref.currency, 'EUR', rates) : null;
   const display = (v: number, cur: string) => { const x = convert(v, cur, to, rates); return x == null ? null : roundMoney(x, to); };
@@ -139,7 +147,17 @@ async function evaluate(
     asked: price ? { ...price, display: display(price.value, price.currency) } : null,
     market: ref ? { value: display(ref.value, ref.currency) ?? ref.value, currency: display(ref.value, ref.currency) != null ? to : ref.currency, source: ref.source, priceType: ref.priceType, sampleSize: ref.sampleSize } : null,
     verdict: r,
-    lowestAsk: cheapest ? { value: cheapest.converted!.total!, currency: to, url: cheapest.url } : null,
+    lowestAsk: cheapest ? (() => {
+      const landed = cheapest.landed?.currency === to ? cheapest.landed : null;
+      const value = roundMoney(door(cheapest), to);
+      const askedTo = price ? display(price.value, price.currency) : null;
+      return {
+        value, currency: to, url: cheapest.url, marketplace: cheapest.marketplace,
+        price: cheapest.converted!.price, shipping: cheapest.converted!.shipping,
+        vat: landed ? roundMoney(landed.vat, to) : 0, duty: landed ? roundMoney(landed.duty + landed.fees, to) : 0, vatRate: landed?.vatRate ?? 0,
+        askedDiffPct: askedTo != null && value > 0 ? Math.round((askedTo / value - 1) * 100) : null,
+      };
+    })() : null,
   };
 }
 

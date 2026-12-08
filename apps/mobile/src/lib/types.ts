@@ -258,7 +258,10 @@ export interface PriceCheckItem {
   asked: { value: number; currency: string; display: number | null } | null;
   market: { value: number; currency: string; source: string; priceType: string; sampleSize: number | null } | null;
   verdict: { label: 'underpriced' | 'fair' | 'overpriced'; diffPct: number } | null;
-  lowestAsk: { value: number; currency: string; url: string } | null;
+  lowestAsk: {
+    value: number; currency: string; url: string; marketplace?: string;
+    price?: number; shipping?: number | null; vat?: number; duty?: number; vatRate?: number; askedDiffPct?: number | null;
+  } | null;
   match: 'sure' | 'guess';
 }
 

@@ -159,6 +159,16 @@ export default function CheckScreen() {
   );
 }
 
+function Part({ label, value }: { label: string; value: string }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      <Text style={[tx.caption, { color: c.muted }]}>{label}</Text>
+      <Text style={[tx.caption, { color: c.muted }]}>{value}</Text>
+    </View>
+  );
+}
+
 function ItemCard({ item, onPrice, onOpen }: { item: PriceCheckItem; onPrice: (p: { value: number; currency: string }) => void; onOpen: () => void }) {
   const c = useColors();
   const t = useT();
@@ -217,8 +227,23 @@ function ItemCard({ item, onPrice, onOpen }: { item: PriceCheckItem; onPrice: (p
               hint={askBased ? undefined : SOURCE[market.source] ?? market.source} />
           : <Text style={[tx.callout, { color: c.muted }]}>{t('check.noMarket')}</Text>}
         {lowestAsk && (
-          <Line label={t('check.lowestEbay')} value={formatMoney(lowestAsk.value, lowestAsk.currency)}
-            action={{ label: 'eBay', onPress: () => Linking.openURL(lowestAsk.url) }} />
+          <View style={[styles.cheapest, { borderColor: c.border }]}>
+            <Line label={t('check.lowestEbay')} value={formatMoney(lowestAsk.value, lowestAsk.currency)}
+              action={{ label: 'eBay', onPress: () => Linking.openURL(lowestAsk.url) }} />
+            {lowestAsk.price != null && (
+              <View style={{ gap: 2 }}>
+                <Part label={t('check.partItem')} value={formatMoney(lowestAsk.price, lowestAsk.currency)} />
+                {lowestAsk.shipping != null && <Part label={t('check.partShipping')} value={formatMoney(lowestAsk.shipping, lowestAsk.currency)} />}
+                {!!lowestAsk.vat && <Part label={t('check.partVat', { rate: lowestAsk.vatRate ?? 0 })} value={formatMoney(lowestAsk.vat, lowestAsk.currency)} />}
+                {!!lowestAsk.duty && <Part label={t('check.partDuty')} value={formatMoney(lowestAsk.duty, lowestAsk.currency)} />}
+              </View>
+            )}
+            {lowestAsk.askedDiffPct != null && (
+              <Text style={[tx.callout, { color: lowestAsk.askedDiffPct <= 0 ? c.good : c.bad, fontWeight: '700' }]}>
+                {t(lowestAsk.askedDiffPct <= 0 ? 'check.cheaperThanEbay' : 'check.dearerThanEbay', { pct: Math.abs(lowestAsk.askedDiffPct) })}
+              </Text>
+            )}
+          </View>
         )}
       </View>
 
@@ -283,6 +308,7 @@ function Note({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: stri
 }
 
 const styles = StyleSheet.create({
+  cheapest: { gap: 6, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8 },
   secondary: { height: 52, borderRadius: radius.lg, borderWidth: 1, flexDirection: 'row', gap: space.sm, alignItems: 'center', justifyContent: 'center' },
   paste: { minHeight: 110, maxHeight: 220, borderWidth: 1, borderRadius: radius.lg, padding: space.md, fontSize: 15 },
   primary: { height: 52, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
