@@ -11,6 +11,7 @@ import { AskSampleSheet } from './AskSampleSheet';
 import { DealBadge } from './DealBadge';
 import { PressableScale } from './ui/PressableScale';
 import { CardImage, lowRes } from './CardImage';
+import { ImagePreview } from './ImagePreview';
 
 const MARKET: Record<string, { label: string; flag: string }> = {
   ebay_us: { label: 'eBay US', flag: '🇺🇸' }, ebay_gb: { label: 'eBay UK', flag: '🇬🇧' }, ebay_de: { label: 'eBay DE', flag: '🇩🇪' },
@@ -78,12 +79,15 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
   const canShowSample = asks && !!ref?.sampleIds?.length;
   const [sampleOpen, setSampleOpen] = useState(false);
   const card = listing.card;
+  const [preview, setPreview] = useState(false);
   const cardLine = `${card.name} · ${card.setName} ${card.setOfficialCount ? `${card.number}/${card.setOfficialCount}` : card.number}`;
 
   return (
     <>
     <PressableScale
       onPress={() => WebBrowser.openBrowserAsync(listing.url)}
+      onLongPress={() => setPreview(true)}
+      delayLongPress={350}
       style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}
       accessibilityRole="link"
       accessibilityLabel={`${listing.title}, ${price}`}
@@ -162,6 +166,7 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
       </View>
     </PressableScale>
     {canShowSample && sampleOpen && <AskSampleSheet listing={listing} visible onClose={() => setSampleOpen(false)} />}
+    {preview && <ImagePreview uri={listing.imageUrl} fallback={card.imageUrl} title={listing.title} onClose={() => setPreview(false)} />}
     </>
   );
 }
