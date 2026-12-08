@@ -132,6 +132,7 @@ export default function CheckScreen() {
         {result && !busy && (
           <View style={{ gap: space.md }}>
             {result.language !== 'en' && <Note icon="language" text={t('check.notEnglish')} />}
+            {result.bundle && <BundleCard b={result.bundle} />}
             {result.items.map((item, i) => (
               <ItemCard key={`${item.card.id}|${item.gradeKey}|${i}`} item={item}
                 onPrice={(price) => recheck(i, { cardId: item.card.id, gradeKey: item.gradeKey, price })}
@@ -156,6 +157,35 @@ export default function CheckScreen() {
         <Text style={[tx.caption, { color: c.faint }]}>{t('check.footnote')}</Text>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+function BundleCard({ b }: { b: NonNullable<PriceCheckResult['bundle']> }) {
+  const c = useColors();
+  const t = useT();
+  const v = b.verdict;
+  const [fg, bg, word] = !v ? [c.muted, c.fill, ''] : v.label === 'underpriced' ? [c.good, c.goodBg, t('check.verdictGood')]
+    : v.label === 'overpriced' ? [c.bad, c.badBg, t('check.verdictHigh')] : [c.text, c.fill, t('check.verdictFair')];
+  const pct = v ? `${v.diffPct > 0 ? '+' : v.diffPct < 0 ? '−' : '±'}${Math.abs(v.diffPct)}%` : '';
+  return (
+    <View style={[styles.item, { backgroundColor: c.card, borderColor: c.border }]}>
+      <Text style={[tx.headline, { color: c.text }]}>{t('check.bundleTitle', { count: b.count })}</Text>
+      {v && (
+        <View style={[styles.verdict, { backgroundColor: bg }]}>
+          <Text style={[tx.title, { color: fg }]}>{word}</Text>
+          <Text style={[tx.callout, { color: fg, fontWeight: '700' }]}>{pct}</Text>
+        </View>
+      )}
+      <View style={{ gap: 6 }}>
+        <Line label={t('check.asked')} value={formatMoney(b.asked.display ?? b.asked.value, b.asked.display != null ? b.currency : b.asked.currency)} />
+        {b.marketSum != null
+          ? <Line label={t('check.bundleMarket')} value={formatMoney(b.marketSum, b.currency)} />
+          : <Text style={[tx.callout, { color: c.muted }]}>{t('check.noMarket')}</Text>}
+        {b.marketSum != null && b.pricedCount < b.count && (
+          <Text style={[tx.caption, { color: c.muted }]}>{t('check.bundlePartial', { priced: b.pricedCount, count: b.count })}</Text>
+        )}
+      </View>
+    </View>
   );
 }
 

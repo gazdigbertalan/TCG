@@ -29,4 +29,19 @@ describe('POST /v1/price-check', () => {
       expect(res.json().items.map((i: { card: { name: string } }) => i.card.name)).not.toContain('Aron');
     }
   });
+
+  it('reads several cards without numbers, and one price for all of them', async () => {
+    const res = await app.inject({ method: 'POST', url: '/v1/price-check', payload: { currency: 'HUF',
+      text: 'Eladó!\nCharizard ex PSA 10 - 180 000 Ft\nPikachu V - 15 000 Ft\nUmbreon VMAX - 900 000 Ft' } });
+    expect(res.statusCode).toBe(200);
+    const names = res.json().items.map((i: { card: { name: string } }) => i.card.name);
+    expect(names).toEqual(expect.arrayContaining(['Charizard ex', 'Pikachu V', 'Umbreon VMAX']));
+    expect(res.json().items.every((i: { match: string }) => i.match === 'guess')).toBe(true);
+
+    const lot = await app.inject({ method: 'POST', url: '/v1/price-check', payload: { currency: 'HUF',
+      text: 'Charizard ex 199/165\nPikachu V TG16/TG30\nA kettő együtt 300 000 Ft' } });
+    expect(lot.json().items).toHaveLength(2);
+    expect(lot.json().items.every((i: { asked: unknown }) => i.asked === null)).toBe(true);
+    expect(lot.json().bundle).toMatchObject({ asked: { value: 300000, currency: 'HUF' }, count: 2 });
+  });
 });

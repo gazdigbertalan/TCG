@@ -42,6 +42,11 @@ export interface PriceCheckItem {
   match: 'sure' | 'guess';
 }
 
+// a post with more cards than this shows the first ones
+const MAX_ITEMS = 15;
+// one price for every card of the post: "all for 50e", "a három együtt 45e", "zusammen 80€"
+const BUNDLE = /\b(egy[uü]tt|[oö]sszesen|egyben|csomagban|for all|all for|together|the lot|lot price|bundle price|zusammen|insgesamt|im paket|le tout|en lot|tutto a|todo por)\b/i;
+
 export interface PriceCheckResult {
   items: PriceCheckItem[];
   /** other printings when the post named a card without its number */
@@ -49,6 +54,12 @@ export interface PriceCheckResult {
   prices: TextPrice[];
   /** language the post names ('en' unless it says Japanese, German ...) */
   language: string;
+  /** one price for all the post's cards: the asked price against the sum of their market prices (display currency) */
+  bundle?: {
+    asked: { value: number; currency: string; display: number | null };
+    marketSum: number | null; currency: string; pricedCount: number; count: number;
+    verdict: { label: DealLabel; diffPct: number } | null;
+  } | null;
 }
 
 export interface PriceCheckInput {
@@ -189,22 +200,51 @@ export async function checkPrice(
 
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const pricesIn = (l: string | undefined) => (l ? parsePrices(l) : []);
-  const found: { card: PriceCheckCard; grade: string; price: TextPrice | null }[] = [];
+  const found: { card: PriceCheckCard; grade: string; price: TextPrice | null; match: PriceCheckItem['match']; alternatives?: PriceCheckCard[] }[] = [];
+  const bundle = BUNDLE.test(text) && prices.length > 0 && new Set(prices.map((p) => `${p.value}|${p.currency}`)).size === 1;
   let numbered = false;
+  const numberedLines = new Set<number>();
   for (const [i, line] of lines.entries()) {
     for (const p of extractNumbers(line).pairs) {
       numbered = true;
+      numberedLines.add(i);
       const context = normalizeName([lines[i - 1], line, lines[i + 1]].filter(Boolean).join(' '));
       const card = await cardByNumber(db, context, p.number, p.total);
       if (!card || found.some((f) => f.card.id === card.id)) continue;
-      const price = pricesIn(line)[0] ?? pricesIn(lines[i + 1])[0] ?? single ?? null;
-      found.push({ card, grade: gradeOf(`${line} ${lines[i + 1] ?? ''}`), price });
+      const price = bundle ? null : pricesIn(line)[0] ?? pricesIn(lines[i + 1])[0] ?? single ?? null;
+      found.push({ card, grade: gradeOf(`${line} ${lines[i + 1] ?? ''}`), price, match: 'sure' });
+    }
+  }
+  // a post listing several cards, some without a number ("Charizard ex PSA 10 – 180e"): each priced line names
+  // its own card; the name gives no printing, so these are guesses
+  const pricedNameLines = lines.map((l, i) => ({ l, i })).filter(({ l, i }) => !numberedLines.has(i) && pricesIn(l).length > 0);
+  if (found.length + pricedNameLines.length >= 2) {
+    for (const { l } of pricedNameLines) {
+      if (found.length >= MAX_ITEMS) break;
+      const r = await cardsByName(db, normalizeName(l));
+      const card = r.cards[0];
+      if (!card || found.some((f) => f.card.name === card.name && f.match === 'guess')) continue;
+      found.push({ card, grade: gradeOf(l), price: bundle ? null : pricesIn(l)[0] ?? null, match: 'guess', alternatives: r.cards.slice(1) });
     }
   }
   if (found.length) {
-    const items = await Promise.all(found.slice(0, 6).map((f, k) =>
-      ev(f.card, f.grade, f.price ? { value: f.price.value, currency: f.price.currency } : null, 'sure', k === 0)));
-    return { items, alternatives: [], prices, language };
+    const items = await Promise.all(found.slice(0, MAX_ITEMS).map((f, k) =>
+      ev(f.card, f.grade, f.price ? { value: f.price.value, currency: f.price.currency } : null, f.match, k < 3)));
+    // "all three for 50e": one price for the lot, against the sum of the cards' market prices
+    let lot: PriceCheckResult['bundle'] = null;
+    if (bundle && items.length >= 2) {
+      const p = prices[0]!;
+      const askedTo = convert(p.value, p.currency, opts.currency, opts.rates);
+      const priced = items.filter((it) => it.market && it.market.currency === opts.currency);
+      const sum = priced.reduce((a, it) => a + it.market!.value, 0);
+      lot = {
+        asked: { value: p.value, currency: p.currency, display: askedTo != null ? roundMoney(askedTo, opts.currency) : null },
+        marketSum: priced.length ? roundMoney(sum, opts.currency) : null, currency: opts.currency,
+        pricedCount: priced.length, count: items.length,
+        verdict: askedTo != null && priced.length === items.length ? rateDeal(askedTo, sum) : null,
+      };
+    }
+    return { items, alternatives: found.length === 1 ? found[0]!.alternatives ?? [] : [], prices, language, bundle: lot };
   }
 
   // A screenshot of a card photo: name and number on different lines, as the camera scanner reads them.
