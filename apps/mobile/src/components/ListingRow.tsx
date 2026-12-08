@@ -17,6 +17,9 @@ const MARKET: Record<string, { label: string; flag: string }> = {
   ebay_us: { label: 'eBay US', flag: '🇺🇸' }, ebay_gb: { label: 'eBay UK', flag: '🇬🇧' }, ebay_de: { label: 'eBay DE', flag: '🇩🇪' },
   ebay_fr: { label: 'eBay FR', flag: '🇫🇷' }, ebay_it: { label: 'eBay IT', flag: '🇮🇹' }, ebay_es: { label: 'eBay ES', flag: '🇪🇸' }, ebay_nl: { label: 'eBay NL', flag: '🇳🇱' },
 };
+/** "GB" → 🇬🇧 */
+const flagOf = (cc: string) => cc.toUpperCase().replace(/[A-Z]/g, (ch) => String.fromCodePoint(0x1f1e6 + ch.charCodeAt(0) - 65));
+const MARKET_COUNTRY: Record<string, string> = { ebay_us: 'US', ebay_gb: 'GB', ebay_de: 'DE', ebay_fr: 'FR', ebay_it: 'IT', ebay_es: 'ES', ebay_nl: 'NL' };
 const REF_SOURCE: Record<string, string> = { cardmarket: 'Cardmarket', tcgplayer: 'TCGplayer', pricecharting: 'PriceCharting', listings: 'median ask' };
 
 export function GradeBadge({ listing }: { listing: Pick<Listing, 'grader' | 'grade' | 'gradeKey'> }) {
@@ -131,7 +134,12 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
             </Text>
           </View>
           <View style={styles.right}>
-            <Text style={[tx.caption, { color: c.muted }]}>{market.flag} {market.label}</Text>
+            {/* where the card ships from counts (VAT, customs, postage); the site it was found on comes second */}
+            <Text style={[tx.caption, { color: c.muted }]}>
+              {listing.itemCountry && /^[A-Za-z]{2}$/.test(listing.itemCountry) && listing.itemCountry.toUpperCase() !== MARKET_COUNTRY[listing.marketplace]
+                ? `${flagOf(listing.itemCountry)} ${listing.itemCountry.toUpperCase()} · ${market.label}`
+                : `${market.flag} ${market.label}`}
+            </Text>
             {kind && <Text style={[tx.caption, { color: c.muted, fontWeight: '700' }]}>{kind}</Text>}
             {!listing.product && <ReportButton listingId={listing.id} />}
           </View>
