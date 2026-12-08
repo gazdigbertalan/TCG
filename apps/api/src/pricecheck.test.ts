@@ -21,4 +21,12 @@ describe('POST /v1/price-check', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ currency: 'HUF', items: [], prices: [{ value: 12500, currency: 'HUF' }], language: 'en' });
   });
+
+  it('reads no card from a sealed post or the word "áron"', async () => {
+    for (const text of ['Eladó 30th boosterek, 30k/db áron', 'Charizard lap jó áron, 15 000 Ft']) {
+      const res = await app.inject({ method: 'POST', url: '/v1/price-check', payload: { text, currency: 'HUF' } });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().items.map((i: { card: { name: string } }) => i.card.name)).not.toContain('Aron');
+    }
+  });
 });

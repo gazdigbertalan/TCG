@@ -86,7 +86,16 @@ async function cardByNumber(db: Db, context: string, number: string, total: numb
 }
 
 /** Cards a line names without a number: every printing of the best-matching name, newest first. */
-async function cardsByName(db: Db, line: string): Promise<{ cards: PriceCheckCard[]; ws: number }> {
+// everyday words that spell a short Pokémon name: "30k/db áron" (HU: "at a price of") is not Aron,
+// "abra" (ES/PT: open) not Abra, "paras" (FI: best) not Paras
+const NAME_LOOKALIKES = /(^|[^\p{L}])(áron|aron|abra|paras)(?=[^\p{L}]|$)/giu;
+// a post about sealed product ("30th boosterek", "ETB", "display") names no single card unless it gives a number
+const SEALED_WORDS = /\b(boosters?\w*|packs?|box(es)?|display|etb|elite trainer|tins?|bundles?|doboz\w*|csomag\w*|kiszerel\w*)\b/i;
+
+async function cardsByName(db: Db, rawLine: string): Promise<{ cards: PriceCheckCard[]; ws: number }> {
+  if (SEALED_WORDS.test(rawLine)) return { cards: [], ws: 0 };
+  const line = rawLine.replace(NAME_LOOKALIKES, '$1 ');
+  if (!line.trim()) return { cards: [], ws: 0 };
   const r = await db.execute<{ name_normalized: string; ws: number }>(sql`
     select c.name_normalized, max(word_similarity(c.name_normalized, ${line})) as ws
     from card c
