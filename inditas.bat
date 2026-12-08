@@ -14,7 +14,7 @@ taskkill /FI "WINDOWTITLE eq TCG Radar worker*" /T /F >nul 2>&1
 taskkill /FI "WINDOWTITLE eq TCG Radar app*" /T /F >nul 2>&1
 echo.
 echo [1/3] Legujabb verzio letoltese...
-git pull
+git -c gc.auto=0 pull
 if errorlevel 1 goto hiba
 echo.
 echo [2/3] Csomagok frissitese...

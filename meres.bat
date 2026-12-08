@@ -9,7 +9,7 @@ echo   Nem kell semmit beirnod, csak varj.
 echo  ==========================================
 echo.
 echo [1/4] Legujabb verzio letoltese...
-git pull
+git -c gc.auto=0 pull
 if errorlevel 1 goto hiba
 echo.
 echo [2/4] Csomagok frissitese...

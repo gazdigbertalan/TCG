@@ -9,7 +9,7 @@ echo   Az APK az Expo felhojeben keszul, kb. 15-25 perc.
 echo  ==========================================
 echo.
 echo [1/5] Legujabb verzio letoltese...
-git pull
+git -c gc.auto=0 pull
 if errorlevel 1 goto hiba
 echo.
 echo [2/5] Csomagok frissitese...
