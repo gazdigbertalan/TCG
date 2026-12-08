@@ -28,6 +28,7 @@ export const en = {
     ended: 'ended',
   },
   search: {
+    allSets: 'All sets',
     recent: 'Recent',
     popular: 'Popular',
     cards: 'Cards',

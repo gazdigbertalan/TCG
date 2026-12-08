@@ -13,6 +13,7 @@ export const bg: Translation = {
     minutesLeft: 'остават {n} мин', hoursLeft: 'остават {n} ч', daysLeft: 'остават {n} д', ended: 'приключил',
   },
   search: {
+    allSets: 'Всички серии',
     recent: 'Скорошни', popular: 'Популярни', cards: 'Карти', listings: 'Обяви',
     placeholderCards: 'Име или номер на карта', placeholderListings: 'Търси обяви в eBay',
     idleCardsTitle: 'Над 20 000 карти Pokémon',

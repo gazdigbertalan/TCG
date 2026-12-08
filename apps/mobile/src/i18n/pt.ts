@@ -13,6 +13,7 @@ export const pt: Translation = {
     minutesLeft: 'faltam {n} min', hoursLeft: 'faltam {n} h', daysLeft: 'faltam {n} d', ended: 'terminado',
   },
   search: {
+    allSets: 'Todas as coleções',
     recent: 'Recentes', popular: 'Populares', cards: 'Cartas', listings: 'Anúncios',
     placeholderCards: 'Nome ou número da carta', placeholderListings: 'Pesquisar anúncios do eBay',
     idleCardsTitle: 'Mais de 20 000 cartas Pokémon',

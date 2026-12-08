@@ -13,6 +13,7 @@ export const hr: Translation = {
     minutesLeft: 'još {n} min', hoursLeft: 'još {n} h', daysLeft: 'još {n} d', ended: 'završeno',
   },
   search: {
+    allSets: 'Svi setovi',
     recent: 'Nedavno', popular: 'Popularno', cards: 'Karte', listings: 'Oglasi',
     placeholderCards: 'Naziv ili broj karte', placeholderListings: 'Traži oglase na eBayu',
     idleCardsTitle: 'Više od 20.000 Pokémon karata',

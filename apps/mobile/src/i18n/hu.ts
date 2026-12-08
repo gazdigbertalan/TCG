@@ -25,6 +25,7 @@ export const hu: Translation = {
     ended: 'lejárt',
   },
   search: {
+    allSets: 'Minden sorozat',
     recent: 'Legutóbbi',
     popular: 'Népszerű',
     cards: 'Lapok',

@@ -13,6 +13,7 @@ export const el: Translation = {
     minutesLeft: 'απομένουν {n} λ.', hoursLeft: 'απομένουν {n} ώ.', daysLeft: 'απομένουν {n} ημ.', ended: 'έληξε',
   },
   search: {
+    allSets: 'Όλες οι σειρές',
     recent: 'Πρόσφατα', popular: 'Δημοφιλή', cards: 'Κάρτες', listings: 'Αγγελίες',
     placeholderCards: 'Όνομα ή αριθμός κάρτας', placeholderListings: 'Αναζήτηση αγγελιών eBay',
     idleCardsTitle: 'Πάνω από 20.000 κάρτες Pokémon',

@@ -26,15 +26,29 @@ export function useApi() {
   };
 }
 
-export function useCardSearch(q: string) {
+export function useCardSearch(q: string, setId: string | null = null) {
   const api = useApi();
   const query = q.trim();
   return useQuery({
-    queryKey: ['cards', 'search', query],
-    queryFn: () => api<{ items: CardSummary[] }>(`/v1/cards/search?limit=30&q=${encodeURIComponent(query)}`),
+    queryKey: ['cards', 'search', query, setId],
+    queryFn: () => api<{ items: CardSummary[] }>(`/v1/cards/search?limit=30&q=${encodeURIComponent(query)}${setId ? `&setId=${setId}` : ''}`),
     enabled: query.length >= 2,
     staleTime: 5 * 60_000,
     placeholderData: (prev) => prev,
+  });
+}
+
+export interface SearchSet { id: string; name: string; series: string | null; releaseDate: string | null; count: number }
+
+/** The sets a card search's results come from (the set chips), newest first */
+export function useSearchSets(q: string) {
+  const api = useApi();
+  const query = q.trim();
+  return useQuery({
+    queryKey: ['cards', 'search-sets', query],
+    queryFn: () => api<{ items: SearchSet[] }>(`/v1/cards/search/sets?q=${encodeURIComponent(query)}`),
+    enabled: query.length >= 2,
+    staleTime: 5 * 60_000,
   });
 }
 

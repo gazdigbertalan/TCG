@@ -13,6 +13,7 @@ export const fi: Translation = {
     minutesLeft: '{n} min jäljellä', hoursLeft: '{n} h jäljellä', daysLeft: '{n} pv jäljellä', ended: 'päättynyt',
   },
   search: {
+    allSets: 'Kaikki sarjat',
     recent: 'Viimeisimmät', popular: 'Suositut', cards: 'Kortit', listings: 'Ilmoitukset',
     placeholderCards: 'Kortin nimi tai numero', placeholderListings: 'Hae eBay-ilmoituksia',
     idleCardsTitle: 'Yli 20 000 Pokémon-korttia',

@@ -25,6 +25,7 @@ export const es: Translation = {
     ended: 'terminada',
   },
   search: {
+    allSets: 'Todas las expansiones',
     recent: 'Recientes',
     popular: 'Populares',
     cards: 'Cartas',

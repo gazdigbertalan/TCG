@@ -13,6 +13,7 @@ export const sv: Translation = {
     minutesLeft: '{n} min kvar', hoursLeft: '{n} h kvar', daysLeft: '{n} d kvar', ended: 'avslutad',
   },
   search: {
+    allSets: 'Alla set',
     recent: 'Senaste', popular: 'Populära', cards: 'Kort', listings: 'Annonser',
     placeholderCards: 'Kortnamn eller nummer', placeholderListings: 'Sök eBay-annonser',
     idleCardsTitle: 'Över 20 000 Pokémonkort',

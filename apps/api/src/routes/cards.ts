@@ -8,6 +8,8 @@ const SearchQuery = z.object({
   q: z.string().trim().min(1).max(100),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   offset: z.coerce.number().int().min(0).max(1000).default(0),
+  /** only cards of this set (the set chips above the results) */
+  setId: z.uuid().optional(),
 });
 
 export interface CardSummary {
@@ -27,7 +29,7 @@ export async function cardRoutes(app: FastifyInstance, db: Db) {
    * Name similarity (pg_trgm) + exact number / set-size boosts.
    */
   app.get('/cards/search', async (req) => {
-    const { q, limit, offset } = SearchQuery.parse(req.query);
+    const { q, limit, offset, setId } = SearchQuery.parse(req.query);
     const p = parseCardQuery(q);
     const name = p.name;
     const num = p.number ?? null;
@@ -60,7 +62,7 @@ export async function cardRoutes(app: FastifyInstance, db: Db) {
         where rp.card_id = c.id and rp.grade_key = 'raw' and rp.source = 'cardmarket' and rp.price_type = 'trend'
         order by rp.as_of_date desc, (rp.variant = 'normal' or rp.variant = 'holo') desc limit 1
       ) hint on true
-      where ${nameFilter} and ${numberFilter}
+      where ${nameFilter} and ${numberFilter} and ${setId ? sql`c.set_id = ${setId}` : sql`true`}
       ) r
       order by score desc, row_number() over (partition by set_id, score order by number) , release_date desc nulls last, number
       limit ${limit} offset ${offset}
@@ -113,6 +115,21 @@ export async function cardRoutes(app: FastifyInstance, db: Db) {
         display: display(Number(p.value), String(p.currency).trim()),
       })),
     };
+  });
+
+  /** The sets a search's cards come from, newest first, with how many of its cards each holds: "Pikachu" → 151 (1), … */
+  app.get('/cards/search/sets', async (req) => {
+    const { q } = SearchQuery.parse(req.query);
+    const p = parseCardQuery(q);
+    if (!p.name) return { items: [] };
+    const name = p.name;
+    const rows = await db.execute<{ id: string; name: string; series: string | null; release_date: string | null; n: number }>(sql`
+      select s.id, s.name, s.series, s.release_date, count(*)::int as n
+      from card c join card_set s on s.id = c.set_id
+      where (c.name_normalized % ${name} or c.name_normalized like ${'%' + name.replace(/[%_]/g, '') + '%'})
+      group by s.id order by s.release_date desc nulls last limit 200
+    `);
+    return { items: rows.rows.map((r) => ({ id: r.id, name: r.name, series: r.series, releaseDate: r.release_date, count: r.n })) };
   });
 
   app.get('/sets', async () => {

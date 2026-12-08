@@ -13,6 +13,7 @@ export const lt: Translation = {
     minutesLeft: 'liko {n} min.', hoursLeft: 'liko {n} val.', daysLeft: 'liko {n} d.', ended: 'baigėsi',
   },
   search: {
+    allSets: 'Visi rinkiniai',
     recent: 'Naujausi', popular: 'Populiarūs', cards: 'Kortelės', listings: 'Skelbimai',
     placeholderCards: 'Kortelės pavadinimas arba numeris', placeholderListings: 'Ieškoti „eBay“ skelbimų',
     idleCardsTitle: 'Daugiau nei 20 000 Pokémon kortelių',

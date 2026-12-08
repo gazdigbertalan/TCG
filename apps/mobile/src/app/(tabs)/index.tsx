@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { CardTile } from '../../components/CardTile';
 import { DemoBanner } from '../../components/DemoBanner';
@@ -13,7 +13,7 @@ import { LargeHeader } from '../../components/ui/LargeHeader';
 import { SearchBar } from '../../components/ui/SearchBar';
 import { Segmented } from '../../components/ui/Segmented';
 import { CardTileSkeleton, ListingSkeleton } from '../../components/ui/Skeleton';
-import { useCardSearch, useListingSearch, useProducts } from '../../lib/api';
+import { useCardSearch, useListingSearch, useProducts, useSearchSets } from '../../lib/api';
 import { usePrefs } from '../../lib/prefs';
 import type { ProductKind } from '../../lib/types';
 import { useDebounced } from '../../lib/format';
@@ -37,7 +37,11 @@ export default function SearchScreen() {
   const tileW = Math.floor((Math.min(width, 700) - PAD * 2 - space.md) / 2);
   const debounced = useDebounced(q, mode === 'cards' ? 300 : 600);
   const active = debounced.trim().length >= 2;
-  const cards = useCardSearch(mode === 'cards' ? debounced : '');
+  // the set chips: which set's cards to show ("Pikachu" has one in 100+ sets); a new search shows every set again
+  const [setId, setSetId] = useState<string | null>(null);
+  useEffect(() => { setSetId(null); }, [debounced]);
+  const cards = useCardSearch(mode === 'cards' ? debounced : '', setId);
+  const sets = useSearchSets(mode === 'cards' ? debounced : '');
   const listings = useListingSearch(mode === 'listings' ? debounced : '', filter);
   const [kind, setKind] = useState<ProductKind | null>(null);
   const { currency } = usePrefs();
@@ -148,6 +152,16 @@ export default function SearchScreen() {
           numColumns={2}
           columnWrapperStyle={styles.gridRow}
           renderItem={({ item }) => <CardTile card={item} width={tileW} />}
+          ListHeaderComponent={active && (sets.data?.items.length ?? 0) > 1 ? (
+            <View style={styles.listHead}>
+              <Chips<string | null>
+                inset={PAD}
+                value={setId}
+                onChange={setSetId}
+                options={[{ label: t('search.allSets'), value: null }, ...sets.data!.items.map((s) => ({ label: s.count > 1 ? `${s.name} · ${s.count}` : s.name, value: s.id }))]}
+              />
+            </View>
+          ) : undefined}
           contentContainerStyle={styles.list}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"

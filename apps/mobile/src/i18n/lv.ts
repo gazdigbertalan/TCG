@@ -13,6 +13,7 @@ export const lv: Translation = {
     minutesLeft: 'atlikušas {n} min', hoursLeft: 'atlikušas {n} st.', daysLeft: 'atlikušas {n} d.', ended: 'beigusies',
   },
   search: {
+    allSets: 'Visas sērijas',
     recent: 'Nesenie', popular: 'Populārie', cards: 'Kārtis', listings: 'Sludinājumi',
     placeholderCards: 'Kārts nosaukums vai numurs', placeholderListings: 'Meklēt eBay sludinājumus',
     idleCardsTitle: 'Vairāk nekā 20 000 Pokémon kāršu',

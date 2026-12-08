@@ -13,6 +13,7 @@ export const ro: Translation = {
     minutesLeft: 'mai sunt {n} min', hoursLeft: 'mai sunt {n} h', daysLeft: 'mai sunt {n} z', ended: 'încheiată',
   },
   search: {
+    allSets: 'Toate seriile',
     recent: 'Recente', popular: 'Populare', cards: 'Cărți', listings: 'Anunțuri',
     placeholderCards: 'Numele sau numărul cărții', placeholderListings: 'Caută anunțuri pe eBay',
     idleCardsTitle: 'Peste 20.000 de cărți Pokémon',

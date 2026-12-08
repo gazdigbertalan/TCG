@@ -25,6 +25,7 @@ export const nl: Translation = {
     ended: 'afgelopen',
   },
   search: {
+    allSets: 'Alle sets',
     recent: 'Recent',
     popular: 'Populair',
     cards: 'Kaarten',

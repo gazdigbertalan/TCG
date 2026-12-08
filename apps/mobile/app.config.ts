@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 /**
@@ -8,7 +6,7 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
  */
 // Firebase (Android push): EAS builds get google-services.json from the GOOGLE_SERVICES_JSON file variable
 // set on expo.dev; a local copy next to this file works too. Without it the app builds, just without push.
-const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? (existsSync(join(__dirname, 'google-services.json')) ? './google-services.json' : undefined);
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? ((require('fs') as { existsSync(p: string): boolean }).existsSync('./google-services.json') ? './google-services.json' : undefined);
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
