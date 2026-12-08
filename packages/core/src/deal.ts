@@ -52,6 +52,8 @@ const PRINTINGS: [string, RegExp][] = [
   ['1st-edition', /\b(1st ed(?:ition)?|1st(?! (?:place|prize|anniversary|gen))|first edition|1\. ?(?:edition|auflage)|erstauflage|1(?:ere|ère) [eé]dition|premi[eè]re [eé]dition|prima edizione)\b/],
   // Base Set Pikachu's red cheeks (1st Edition, Shadowless, E3) sell far above the yellow ones
   ['red-cheeks', /\bred cheeks?\b/],
+  // Legendary Collection's theme-deck reprints (Charizard 3/110 of the Lava deck) are not holo and sell for a quarter
+  ['non-holo', /\blegendary collection\b.*\b(non[- ]?holo|deck exclusives?|lava|theme deck|regular)\b|\b(non[- ]?holo|deck exclusives?|lava (theme )?deck)\b.*\blegendary collection\b/],
   ['shadowless', /\bshadowless\b/],
   // Base Set's 1999-2000 "4th print" (UK) sells apart from the unlimited print
   ['4th-print', /\b(4th print(?:ing)?|1999-2000|uk print)\b/],
@@ -62,7 +64,9 @@ const PRINTINGS: [string, RegExp][] = [
   ['staff', /\bstaff\b/],
   ['prerelease', /\bpre-?release\b/],
   // promos of the same card with a stamp: holiday calendar (snowflake), Pokémon Together, Poké Post, Pokémon Day, Battle Academy
-  ['stamped', /\b(stamp(?:ed)?|league|championships?|holiday calend[ae]r|advent calendar|snowflake|pok[eé]mon together|pok[eé] post|pok[eé]mon day|battle academy|surprise box|e3)\b/],
+  // the Holiday Calendar's snowflake stamp sells far below other stamps (Pikachu 025/165: ~€15 vs ~€130 Pokémon Together)
+  ['holiday', /\b(holiday calend[ae]r|advent calendar|snowflake)\b/],
+  ['stamped', /\b(stamp(?:ed)?|league|championships?|pok[eé]mon together|pok[eé] post|pok[eé]mon day|battle academy|surprise box|e3)\b/],
   ['cosmos', /\b(cosmos|kosmos|costco|mini tins?)\b/],
   ['cracked-ice', /\bcracked ice\b/],
   ['jumbo', /\b(jumbo|oversized?|box ?topper)\b/],
@@ -77,7 +81,8 @@ export function printingGroup(title: string, cardName?: string): string {
   if (cardName) t = t.split(cardName.toLowerCase()).join(' ');
   // "No Shadowless Goldstar", "NO ERROR": keyword stuffing names what the card is not
   t = t.replace(/\b(?:no|not|kein|nicht)\s+(?!\d)[a-z0-9.]+/g, ' ');
-  const g = PRINTINGS.find(([, re]) => re.test(t))?.[0] ?? '';
+  // of Legendary Collection's cards only Charizard is a holo rare that also came non-holo (Lava deck)
+  const g = PRINTINGS.find(([name, re]) => re.test(t) && (name !== 'non-holo' || /^charizard$/i.test(cardName ?? '')))?.[0] ?? '';
   // an error copy of a special printing ("Shadowless … ink error") sells as both
   return g && g !== 'error' && g !== 'reverse' && ERROR.test(t) ? `${g} · error` : g;
 }

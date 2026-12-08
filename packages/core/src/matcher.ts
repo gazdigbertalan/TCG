@@ -65,17 +65,19 @@ const tokenize = (s: string) => normalizeName(s).replace(/[^a-z0-9δ'\s-]/g, ' '
 // "Classic Sammlung" / "Collezione Classica": eBay DE/IT titles; "CCC": TCGplayer's code for the Celebrations one
 const CLASSIC = /\b(classic (coll(?:ection)?|sammlung|collezione|coleccion)|collezione classica|ccc)\b/;
 const isReprintSet = (setName: string) => setName.includes('classic collection');
+// "30C": TCGplayer's code; "30 Jahre" / "30 Years" / "30 anni": how sellers name the 30th anniversary
+const THIRTY = /\b(30th|30c|30 (?:jahre|years|anni))\b/;
 /** how surely the title names this reprint set: 'specific' (its anniversary is named), 'generic', or null */
 function reprintFit(setName: string, title: string): 'specific' | 'generic' | null {
   const is30 = setName.includes('30th');
   // the 2021 and the 2026 collections reprint the same cards: the other anniversary named means the other set
-  if (is30 ? /\b(25th|celebrations)\b/.test(title) && !/\b30th\b/.test(title) : /\b30th\b/.test(title)) return null;
-  const year = is30 ? /\b30th\b/ : /\b(celebrations?|25th|gran fiesta|feierlichkeiten)\b/;
+  if (is30 ? /\b(25th|celebrations)\b/.test(title) && !THIRTY.test(title) : THIRTY.test(title)) return null;
+  const year = is30 ? THIRTY : /\b(celebrations?|25th|gran fiesta|feierlichkeiten)\b/;
   if (year.test(title) && (CLASSIC.test(title) || !setName.includes('30th'))) return 'specific';
   return CLASSIC.test(title) ? 'generic' : null;
 }
 /** a title naming a reprint or an anniversary set: the plain original printing is not meant */
-const namesReprint = (title: string) => CLASSIC.test(title) || /\b(celebrations?|25th|30th|gran fiesta|grand party|feierlichkeiten)\b/.test(title);
+const namesReprint = (title: string) => CLASSIC.test(title) || THIRTY.test(title) || /\b(celebrations?|25th|gran fiesta|grand party|feierlichkeiten)\b/.test(title);
 const ANNIVERSARY_SET = /celebration|mcdonald/;
 
 const VARIANT_SUFFIX = new Set(['v', 'vmax', 'vstar', 'gx', 'ex', 'break', 'lv', 'prime', 'legend']);

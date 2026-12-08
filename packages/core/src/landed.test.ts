@@ -127,7 +127,7 @@ describe('titlePrinting', () => {
 describe('printing groups from the 2026-12-06 grouping audit', () => {
   it.each([
     ['Pokemon 2000 Lugia Holo 1st #9 Neo Genesis Psa 1 Pr', '1st-edition'],
-    ['2025 Pokemon Pikachu 025/165 Holo Rare Holiday Calendar Promo PSA 10 GEM MINT', 'stamped'],
+    ['2025 Pokemon Pikachu 025/165 Holo Rare Holiday Calendar Promo PSA 10 GEM MINT', 'holiday'],
     ['Pokemon TCG: 2023 Pikachu Pokemon Together 025/165 Regular PSA 10', 'stamped'],
     ['Fire Energy (#11 Charizard Stamped) Promo Battle Academy', 'stamped'],
     ['Eevee (Pokemon Day 2025) (Reverse Cosmos Holo) 074/131 Promo', 'stamped'],
