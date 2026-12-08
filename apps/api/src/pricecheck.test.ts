@@ -16,10 +16,10 @@ describe('POST /v1/price-check', () => {
     expect((await app.inject({ method: 'POST', url: '/v1/price-check', payload: { text: '  ' } })).statusCode).toBe(400);
   });
 
-  it('reads the prices of a post even when no card is recognised', async () => {
-    const res = await app.inject({ method: 'POST', url: '/v1/price-check', payload: { text: 'Zzzyxx Qwerty 999/998 - 12 500 Ft', currency: 'HUF' } });
+  it('returns no card and no prices for unknown text', async () => {
+    const res = await app.inject({ method: 'POST', url: '/v1/identify', payload: { text: 'Zzzyxx Qwerty 999/998 - 12 500 Ft', currency: 'HUF' } });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ currency: 'HUF', items: [], prices: [{ value: 12500, currency: 'HUF' }], language: 'en' });
+    expect(res.json()).toMatchObject({ currency: 'HUF', items: [], prices: [], language: 'en' });
   });
 
   it('reads no card from a sealed post or the word "áron"', async () => {
@@ -30,7 +30,7 @@ describe('POST /v1/price-check', () => {
     }
   });
 
-  it('reads several cards without numbers, and one price for all of them', async () => {
+  it('reads several cards without numbers, and a numbered list', async () => {
     const res = await app.inject({ method: 'POST', url: '/v1/price-check', payload: { currency: 'HUF',
       text: 'Eladó!\nCharizard ex PSA 10 - 180 000 Ft\nPikachu V - 15 000 Ft\nUmbreon VMAX - 900 000 Ft' } });
     expect(res.statusCode).toBe(200);
@@ -42,6 +42,6 @@ describe('POST /v1/price-check', () => {
       text: 'Charizard ex 199/165\nPikachu V TG16/TG30\nA kettő együtt 300 000 Ft' } });
     expect(lot.json().items).toHaveLength(2);
     expect(lot.json().items.every((i: { asked: unknown }) => i.asked === null)).toBe(true);
-    expect(lot.json().bundle).toMatchObject({ asked: { value: 300000, currency: 'HUF' }, count: 2 });
+    expect(lot.json().bundle).toBeUndefined();
   });
 });

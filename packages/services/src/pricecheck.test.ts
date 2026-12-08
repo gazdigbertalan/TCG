@@ -45,25 +45,27 @@ afterAll(async () => {
 });
 
 describe('checkPrice', () => {
-  it('reads the card, the price and rates it against the market', async () => {
+  it('reads the card, and no price', async () => {
     const r = await checkPrice(db, cfg, { text: 'Eladó!\nQuizzard ex 199/165 NM\n32 000 Ft + posta' }, opts);
     expect(r.items).toHaveLength(1);
     const it = r.items[0]!;
     expect(it.card.id).toBe(ids.ex);
     expect(it.match).toBe('sure');
-    expect(it.asked).toEqual({ value: 32000, currency: 'HUF', display: 32000 });
-    expect(it.market).toMatchObject({ value: 40000, currency: 'HUF', source: 'cardmarket' });
-    expect(it.verdict).toEqual({ label: 'underpriced', diffPct: -20 });
+    expect(it.asked).toBeNull();
+    expect(it.market).toBeNull();
+    expect(it.verdict).toBeNull();
+    expect(it.lowestAsk).toBeNull();
+    expect(r.prices).toEqual([]);
   });
 
-  it('uses the graded market price when the post names a grade', async () => {
+  it('reads the grade', async () => {
     const r = await checkPrice(db, cfg, { text: 'Quizzard ex 199/165 PSA 10 - 150 000 Ft' }, opts);
-    expect(r.items[0]).toMatchObject({ gradeKey: 'PSA:10', verdict: { diffPct: -6 } });
+    expect(r.items[0]).toMatchObject({ gradeKey: 'PSA:10' });
   });
 
-  it('keeps several cards apart, each with the price on its line', async () => {
+  it('keeps several cards apart', async () => {
     const r = await checkPrice(db, cfg, { text: 'Quizzard ex 199/165 - 50 000 Ft\nVoltorbix 025/165 - 2000 Ft' }, opts);
-    expect(r.items.map((i) => [i.card.id, i.asked?.value, i.verdict?.label])).toEqual([[ids.ex, 50000, 'overpriced'], [ids.volt, 2000, 'underpriced']]);
+    expect(r.items.map((i) => i.card.id)).toEqual([ids.ex, ids.volt]);
   });
 
   it('does not take another set\'s card with the same number', async () => {
@@ -74,21 +76,20 @@ describe('checkPrice', () => {
 
   it('without a number: the newest printing as a guess, the others to choose from', async () => {
     const r = await checkPrice(db, cfg, { text: 'Eladó egy szép Quizzard, 20e ft' }, opts);
-    expect(r.items[0]).toMatchObject({ match: 'guess', asked: { value: 20000, currency: 'HUF' } });
+    expect(r.items[0]).toMatchObject({ match: 'guess' });
     expect(r.items[0]!.card.name).toBe('Quizzard');
     expect(r.alternatives).toEqual([]);
   });
 
-  it('checks the card the user picked, with their price', async () => {
+  it('takes the card the user picked', async () => {
     const r = await checkPrice(db, cfg, { text: '', cardId: ids.volt, price: { value: 15, currency: 'EUR' } }, opts);
-    expect(r.items[0]).toMatchObject({ card: { id: ids.volt }, verdict: { label: 'overpriced', diffPct: 50 } });
+    expect(r.items[0]).toMatchObject({ card: { id: ids.volt }, match: 'sure' });
   });
 
   it('reads a screenshot: app lines first, the card photo\'s name and number on separate lines', async () => {
     const junk = Array.from({ length: 20 }, (_, i) => `Kovacs Peter ${i} perce · Csoport tag`);
     const r = await checkPrice(db, cfg, { text: [...junk, 'Elado, 12 000 Ft', 'Voltorbix', 'HP 70', '025/165'].join('\n') }, opts);
     expect(r.items[0]?.card.id).toBe(ids.volt);
-    expect(r.items[0]?.asked).toMatchObject({ value: 12000, currency: 'HUF' });
   });
 
   it('finds a card named far down a screenshot', async () => {

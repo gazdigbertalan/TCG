@@ -26,7 +26,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       photosPermission: 'TCG Radar reads the card name and price from the picture you choose.',
       microphonePermission: false,
     }],
-    // "Is this a good price?": posts and screenshots shared from other apps
+    // card identification: texts and screenshots shared from other apps
     ['expo-share-intent', {
       androidIntentFilters: ['text/*', 'image/*'],
       iosActivationRules: {

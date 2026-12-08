@@ -294,12 +294,12 @@ export function useHotDeals() {
 // ───────────────────────── scanner + collection ─────────────────────────
 
 /** Match OCR lines (or typed text) to catalog cards. */
-/** "Is this a good price?" for a post or screenshot text; the server reads it and forgets it. */
+/** Card identification from a text or screenshot text; the server reads it and forgets it. */
 export function usePriceCheck() {
   const api = useApi();
   const { currency, country } = usePrefs();
   return (input: PriceCheckInput) =>
-    api<PriceCheckResult>('/v1/price-check', { method: 'POST', body: JSON.stringify({ ...input, currency, ...(country ? { country } : {}) }) });
+    api<PriceCheckResult>('/v1/identify', { method: 'POST', body: JSON.stringify({ ...input, currency, ...(country ? { country } : {}) }) });
 }
 
 export function useScanMatch() {

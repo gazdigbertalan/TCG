@@ -274,12 +274,6 @@ export interface PriceCheckResult {
   alternatives: PriceCheckCard[];
   prices: { value: number; currency: string; raw: string }[];
   language: string;
-  /** one price for all the post's cards, against the sum of their market prices */
-  bundle?: {
-    asked: { value: number; currency: string; display: number | null };
-    marketSum: number | null; currency: string; pricedCount: number; count: number;
-    verdict: { label: 'underpriced' | 'fair' | 'overpriced'; diffPct: number } | null;
-  } | null;
 }
 
 export interface PriceCheckInput {

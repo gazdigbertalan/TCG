@@ -1,11 +1,11 @@
 import { DISPLAY_CURRENCIES, EU_COUNTRIES } from '@tcg/core';
 import type { Db } from '@tcg/db';
-import { checkPrice, getLatestRates, type ListingsConfig } from '@tcg/services';
+import { checkPrice, type ListingsConfig } from '@tcg/services';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 
 const Body = z.object({
-  /** the shared post, or the lines read from a screenshot joined with newlines */
+  /** the text, or the lines read from a screenshot joined with newlines */
   text: z.string().max(5000).default(''),
   /** chosen by the user after a first check: skip recognition */
   cardId: z.uuid().optional(),
@@ -17,13 +17,14 @@ const Body = z.object({
 
 export async function priceCheckRoutes(app: FastifyInstance, db: Db, cfg: ListingsConfig) {
   /**
-   * "Is this a good price?" for a sale post shared to the app. Free for everyone; the post is read, not stored.
+   * Card identification from text: which card(s) and grade. No prices are compared; the text is read, not stored.
+   * '/price-check' stays for app builds that still call it.
    */
-  app.post('/price-check', async (req) => {
+  const identify = async (req: { body: unknown }) => {
     const b = Body.parse(req.body);
-    const fx = await getLatestRates(db);
-    const result = await checkPrice(db, cfg, { text: b.text, cardId: b.cardId, gradeKey: b.gradeKey, price: b.price },
-      { currency: b.currency, rates: fx.rates, country: b.country ?? cfg.deliveryCountry });
-    return { currency: b.currency, fxDate: fx.date, ...result };
-  });
+    const result = await checkPrice(db, cfg, { text: b.text, cardId: b.cardId, gradeKey: b.gradeKey });
+    return { currency: b.currency, fxDate: null, ...result };
+  };
+  app.post('/identify', identify);
+  app.post('/price-check', identify);
 }

@@ -11,7 +11,7 @@ import { usePushNotifications } from '../lib/push';
 import { useColors } from '../lib/theme';
 
 /**
- * A post or screenshot shared to TCG Radar from another app opens "Is this a good price?". Kept until the user
+ * A text or screenshot shared to TCG Radar from another app opens card identification. Kept until the user
  * is signed in; nothing of it is stored.
  */
 function useSharedPosts(signedIn: boolean) {
