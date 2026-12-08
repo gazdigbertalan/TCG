@@ -18,13 +18,15 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://tcgapi-production-305b6363.up.railway.app"
-      }
+      },
+      "environment": "preview"
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://tcgapi-production-305b6363.up.railway.app"
-      }
+      },
+      "environment": "production"
     }
   }
 }
