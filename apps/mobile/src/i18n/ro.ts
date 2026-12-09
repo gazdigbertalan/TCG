@@ -24,8 +24,8 @@ export const ro: Translation = {
     noListings: 'Niciun anunț potrivit', noListingsBody: 'Încearcă mai puține filtre sau altă carte.',
     listingCount: { one: '{count} anunț', few: '{count} anunțuri', other: '{count} de anunțuri' },
   },
-  filters: {
-    anyType: 'Toate', buyNow: 'Cumpără acum', auctions: 'Licitații',
+  filters: { anyGrader: "Orice gradare",
+    anyType: "Toate anunțurile", buyNow: 'Cumpără acum', auctions: 'Licitații',
     sortCheapest: 'Cele mai ieftine', sortDeal: 'Cea mai bună ofertă', sortEnding: 'Se încheie curând', sortA11y: 'Sortare: {current}. Atinge pentru {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const ro: Translation = {
     signIn: 'Autentifică-te pentru a trimite o semnalare.',
     failed: 'Trimiterea a eșuat. Încearcă mai târziu.',
   },
-  listing: {
+  listing: { bidNote: "după licitația actuală, poate crește", original: "articol {price}",
     highShipping: 'Livrare {pct}% din preț',
     currentBid: 'Oferta curentă', bestOffer: 'Acceptă oferte', inclShipping: 'cu transport', plusShipping: '+ transport',
     bidInclShipping: 'licitație cu transport', bidPlusShipping: 'licitație + transport', delivered: 'Livrat ≈',
-    euSeller: 'Vânzător din UE, fără TVA', plusVat: '+{rate}% TVA', plusVatCustoms: '+{rate}% TVA + vamă',
+    euSeller: "Vânzător din UE: fără TVA sau vamă în plus", plusVat: "cu TVA {rate}%", plusVatCustoms: "cu TVA {rate}% și vamă",
     medianAsk: 'Mediana prețurilor cerute {price} · {count} anunțuri', market: 'Piață {price} · {source}',
     medianLine: "Mediană {price}",
     sampleTitle: "Cele {count} anunțuri din spatele medianei",

@@ -24,8 +24,8 @@ export const da: Translation = {
     noListings: 'Ingen matchende annoncer', noListingsBody: 'Prøv færre filtre eller et andet kort.',
     listingCount: { one: '{count} annonce', other: '{count} annoncer' },
   },
-  filters: {
-    anyType: 'Alle', buyNow: 'Køb nu', auctions: 'Auktioner',
+  filters: { anyGrader: "Enhver gradering",
+    anyType: "Alle annoncer", buyNow: 'Køb nu', auctions: 'Auktioner',
     sortCheapest: 'Billigste', sortDeal: 'Bedste køb', sortEnding: 'Slutter snart', sortA11y: 'Sortering: {current}. Tryk for {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const da: Translation = {
     signIn: 'Log ind for at sende en rapport.',
     failed: 'Kunne ikke sende. Prøv igen senere.',
   },
-  listing: {
+  listing: { bidNote: "efter nuværende bud, kan stige", original: "vare {price}",
     highShipping: 'Fragt {pct} % af prisen',
     currentBid: 'Aktuelt bud', bestOffer: 'Giv et bud', inclShipping: 'inkl. fragt', plusShipping: '+ fragt',
     bidInclShipping: 'bud inkl. fragt', bidPlusShipping: 'bud + fragt', delivered: 'Leveret ≈',
-    euSeller: 'EU-sælger, ingen moms', plusVat: '+{rate} % moms', plusVatCustoms: '+{rate} % moms + told',
+    euSeller: "EU-sælger: ingen ekstra moms eller told", plusVat: "inkl. {rate} % moms", plusVatCustoms: "inkl. {rate} % moms + told",
     medianAsk: 'Median udbudspris {price} · {count} annoncer', market: 'Marked {price} · {source}',
     medianLine: "Median {price}",
     sampleTitle: "De {count} annoncer bag medianen",

@@ -24,8 +24,8 @@ export const cs: Translation = {
     noListings: 'Žádné odpovídající nabídky', noListingsBody: 'Zkus méně filtrů nebo jinou kartu.',
     listingCount: { one: '{count} nabídka', few: '{count} nabídky', many: '{count} nabídky', other: '{count} nabídek' },
   },
-  filters: {
-    anyType: 'Vše', buyNow: 'Kup hned', auctions: 'Aukce',
+  filters: { anyGrader: "Jakékoli hodnocení",
+    anyType: "Všechny nabídky", buyNow: 'Kup hned', auctions: 'Aukce',
     sortCheapest: 'Nejlevnější', sortDeal: 'Nejlepší koupě', sortEnding: 'Brzy končí', sortA11y: 'Řazení: {current}. Klepni pro {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const cs: Translation = {
     signIn: 'Pro odeslání hlášení se přihlas.',
     failed: 'Odeslání se nezdařilo. Zkus to později.',
   },
-  listing: {
+  listing: { bidNote: "podle aktuálního příhozu, může stoupnout", original: "položka {price}",
     highShipping: 'Doprava {pct} % ceny',
     currentBid: 'Aktuální příhoz', bestOffer: 'Možnost nabídky', inclShipping: 'vč. poštovného', plusShipping: '+ poštovné',
     bidInclShipping: 'příhoz vč. poštovného', bidPlusShipping: 'příhoz + poštovné', delivered: 'Doručeno ≈',
-    euSeller: 'Prodejce z EU, bez DPH', plusVat: '+{rate} % DPH', plusVatCustoms: '+{rate} % DPH + clo',
+    euSeller: "Prodejce z EU: žádné DPH ani clo navíc", plusVat: "vč. {rate}% DPH", plusVatCustoms: "vč. {rate}% DPH a cla",
     medianAsk: 'Medián nabídek {price} · {count} nabídek', market: 'Trh {price} · {source}',
     medianLine: "Medián {price}",
     sampleTitle: "{count} nabídek, ze kterých je medián",

@@ -10,6 +10,8 @@ const SearchQuery = z.object({
   offset: z.coerce.number().int().min(0).max(1000).default(0),
   /** only cards of this set (the set chips above the results) */
   setId: z.uuid().optional(),
+  /** price hints in this currency (latest ECB rates) */
+  currency: z.enum(DISPLAY_CURRENCIES).optional(),
 });
 
 export interface CardSummary {
@@ -29,7 +31,7 @@ export async function cardRoutes(app: FastifyInstance, db: Db) {
    * Name similarity (pg_trgm) + exact number / set-size boosts.
    */
   app.get('/cards/search', async (req) => {
-    const { q, limit, offset, setId } = SearchQuery.parse(req.query);
+    const { q, limit, offset, setId, currency } = SearchQuery.parse(req.query);
     const p = parseCardQuery(q);
     const name = p.name;
     const num = p.number ?? null;
@@ -68,7 +70,16 @@ export async function cardRoutes(app: FastifyInstance, db: Db) {
       limit ${limit} offset ${offset}
     `);
 
-    return { query: p, items: rows.rows.map(toSummary) };
+    const items = rows.rows.map(toSummary);
+    if (currency) {
+      const { rates } = await getLatestRates(db);
+      for (const it of items) {
+        const h = it.priceHint;
+        const x = h ? convert(h.value, h.currency, currency, rates) : null;
+        if (h && x != null) it.priceHint = { ...h, value: roundMoney(x, currency), currency };
+      }
+    }
+    return { query: p, items };
   });
 
   app.get('/cards/:id', async (req, reply) => {

@@ -24,8 +24,8 @@ export const fi: Translation = {
     noListings: 'Ei sopivia ilmoituksia', noListingsBody: 'Kokeile vähemmän suodattimia tai toista korttia.',
     listingCount: { one: '{count} ilmoitus', other: '{count} ilmoitusta' },
   },
-  filters: {
-    anyType: 'Kaikki', buyNow: 'Osta heti', auctions: 'Huutokaupat',
+  filters: { anyGrader: "Mikä tahansa luokitus",
+    anyType: "Kaikki ilmoitukset", buyNow: 'Osta heti', auctions: 'Huutokaupat',
     sortCheapest: 'Halvimmat', sortDeal: 'Paras löytö', sortEnding: 'Päättyy pian', sortA11y: 'Järjestys: {current}. Napauta: {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const fi: Translation = {
     signIn: 'Kirjaudu sisään lähettääksesi ilmoituksen.',
     failed: 'Lähetys epäonnistui. Yritä myöhemmin.',
   },
-  listing: {
+  listing: { bidNote: "nykyisen tarjouksen mukaan, voi nousta", original: "tuote {price}",
     highShipping: 'Toimitus {pct} % hinnasta',
     currentBid: 'Nykyinen tarjous', bestOffer: 'Tee tarjous', inclShipping: 'sis. postikulut', plusShipping: '+ postikulut',
     bidInclShipping: 'tarjous sis. postikulut', bidPlusShipping: 'tarjous + postikulut', delivered: 'Perillä ≈',
-    euSeller: 'EU-myyjä, ei arvonlisäveroa', plusVat: '+{rate} % alv', plusVatCustoms: '+{rate} % alv + tulli',
+    euSeller: "EU-myyjä: ei lisä-ALV:tä eikä tullia", plusVat: "sis. ALV {rate} %", plusVatCustoms: "sis. ALV {rate} % + tulli",
     medianAsk: 'Pyyntihintojen mediaani {price} · {count} ilmoitusta', market: 'Markkina {price} · {source}',
     medianLine: "Mediaani {price}",
     sampleTitle: "Mediaanin takana olevat {count} ilmoitusta",

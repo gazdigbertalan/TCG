@@ -24,8 +24,8 @@ export const lv: Translation = {
     noListings: 'Nav atbilstošu sludinājumu', noListingsBody: 'Mēģini mazāk filtru vai citu kārti.',
     listingCount: { zero: '{count} sludinājumu', one: '{count} sludinājums', other: '{count} sludinājumi' },
   },
-  filters: {
-    anyType: 'Visi', buyNow: 'Pirkt tūlīt', auctions: 'Izsoles',
+  filters: { anyGrader: "Jebkurš vērtējums",
+    anyType: "Visi sludinājumi", buyNow: 'Pirkt tūlīt', auctions: 'Izsoles',
     sortCheapest: 'Lētākās', sortDeal: 'Labākais pirkums', sortEnding: 'Drīz beidzas', sortA11y: 'Kārtošana: {current}. Pieskaries: {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const lv: Translation = {
     signIn: 'Piesakies, lai nosūtītu ziņojumu.',
     failed: 'Neizdevās nosūtīt. Mēģini vēlāk.',
   },
-  listing: {
+  listing: { bidNote: "pēc pašreizējās solīšanas, var pieaugt", original: "prece {price}",
     highShipping: 'Piegāde {pct}% no cenas',
     currentBid: 'Pašreizējā likme', bestOffer: 'Var piedāvāt cenu', inclShipping: 'ar piegādi', plusShipping: '+ piegāde',
     bidInclShipping: 'likme ar piegādi', bidPlusShipping: 'likme + piegāde', delivered: 'Piegādāts ≈',
-    euSeller: 'ES pārdevējs, bez PVN', plusVat: '+{rate}% PVN', plusVatCustoms: '+{rate}% PVN + muita',
+    euSeller: "ES pārdevējs: bez papildu PVN vai muitas", plusVat: "ar PVN {rate}%", plusVatCustoms: "ar PVN {rate}% un muitu",
     medianAsk: 'Prasīto cenu mediāna {price} · {count} sludin.', market: 'Tirgus {price} · {source}',
     medianLine: "Mediāna {price}",
     sampleTitle: "{count} sludinājumi aiz mediānas",

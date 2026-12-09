@@ -100,7 +100,7 @@ export default function SearchScreen() {
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pressable onPress={() => router.push('/check')} hitSlop={8} accessibilityLabel={t('check.title')}
             style={({ pressed }) => [styles.scanBtn, { backgroundColor: c.chromeFill, borderColor: c.chromeBorder, opacity: pressed ? 0.7 : 1 }]}>
-            <Ionicons name="pricetag-outline" size={20} color={c.brass} />
+            <Ionicons name="document-text-outline" size={20} color={c.brass} />
           </Pressable>
           <Pressable onPress={() => router.push('/scan')} hitSlop={8} accessibilityLabel={t('scan.title')}
             style={({ pressed }) => [styles.scanBtn, { backgroundColor: c.chromeFill, borderColor: c.chromeBorder, opacity: pressed ? 0.7 : 1 }]}>
@@ -206,7 +206,8 @@ export default function SearchScreen() {
 const styles = StyleSheet.create({
   scanBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   root: { flex: 1 },
-  list: { paddingHorizontal: PAD, paddingBottom: space.xxl, gap: space.lg },
+  // room for the tab bar, so the last row's prices are not hidden under it
+  list: { paddingHorizontal: PAD, paddingBottom: space.xxl + 96, gap: space.lg },
   gridRow: { gap: space.md, flexDirection: 'row' },
   listHead: { gap: space.md, marginBottom: space.xs },
   countRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

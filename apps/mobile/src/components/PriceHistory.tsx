@@ -98,12 +98,13 @@ export function PriceHistory({ cardId, inset }: { cardId: string; inset: number 
         onResponderTerminate={() => setCursor(null)}
       >
         {q.isLoading && <Skeleton height={CHART_H} />}
-        {!q.isLoading && points.length === 0 && (
+        {/* one day is a dot, not a chart: say the history is building instead */}
+        {!q.isLoading && points.length < 2 && (
           <View style={[styles.empty, { height: CHART_H }]}>
-            <Text style={[tx.callout, { color: c.muted, textAlign: 'center' }]}>{t('history.noData')}</Text>
+            <Text style={[tx.callout, { color: c.muted, textAlign: 'center' }]}>{t(points.length && !h?.demo ? 'history.building' : 'history.noData')}</Text>
           </View>
         )}
-        {width > 0 && points.length > 0 && (
+        {width > 0 && points.length > 1 && (
           <View pointerEvents="none" style={{ height: CHART_H }}>
             {[0.25, 0.5, 0.75].map((f) => (
               <View key={f} style={[styles.grid, { top: CHART_H * f, backgroundColor: c.border }]} />
@@ -121,7 +122,7 @@ export function PriceHistory({ cardId, inset }: { cardId: string; inset: number 
             <Text style={[styles.axis, { bottom: 0, color: c.faint }]}>{money(lo)}</Text>
           </View>
         )}
-        {width > 0 && points.length > 0 && (
+        {width > 0 && points.length > 1 && (
           <View style={styles.dates} pointerEvents="none">
             <Text style={[tx.caption, { color: c.faint }]}>{shortDate(new Date(start).toISOString().slice(0, 10))}</Text>
             <Text style={[tx.caption, { color: c.faint }]}>{shortDate(new Date(end).toISOString().slice(0, 10))}</Text>
@@ -154,7 +155,7 @@ export function PriceHistory({ cardId, inset }: { cardId: string; inset: number 
         </Text>
       )}
       {h?.demo && <Text style={[tx.caption, { color: c.warnText }]}>{t('history.demo')}</Text>}
-      {h && !h.demo && points.length > 0 && points.length < 3 && (
+      {h && !h.demo && points.length === 2 && (
         <Text style={[tx.caption, { color: c.muted }]}>{t('history.building')}</Text>
       )}
     </View>

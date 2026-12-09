@@ -24,8 +24,8 @@ export const lt: Translation = {
     noListings: 'Tinkamų skelbimų nėra', noListingsBody: 'Pabandyk mažiau filtrų arba kitą kortelę.',
     listingCount: { one: '{count} skelbimas', few: '{count} skelbimai', many: '{count} skelbimo', other: '{count} skelbimų' },
   },
-  filters: {
-    anyType: 'Visi', buyNow: 'Pirkti dabar', auctions: 'Aukcionai',
+  filters: { anyGrader: "Bet koks įvertinimas",
+    anyType: "Visi skelbimai", buyNow: 'Pirkti dabar', auctions: 'Aukcionai',
     sortCheapest: 'Pigiausios', sortDeal: 'Geriausias pirkinys', sortEnding: 'Greitai baigiasi', sortA11y: 'Rikiavimas: {current}. Bakstelk: {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const lt: Translation = {
     signIn: 'Prisijunk, kad išsiųstum pranešimą.',
     failed: 'Nepavyko išsiųsti. Bandyk vėliau.',
   },
-  listing: {
+  listing: { bidNote: "pagal dabartinį statymą, gali kilti", original: "prekė {price}",
     highShipping: 'Siuntimas {pct} % kainos',
     currentBid: 'Dabartinis statymas', bestOffer: 'Galima siūlyti kainą', inclShipping: 'su pristatymu', plusShipping: '+ pristatymas',
     bidInclShipping: 'statymas su pristatymu', bidPlusShipping: 'statymas + pristatymas', delivered: 'Pristatyta ≈',
-    euSeller: 'ES pardavėjas, be PVM', plusVat: '+{rate} % PVM', plusVatCustoms: '+{rate} % PVM + muitas',
+    euSeller: "ES pardavėjas: be papildomo PVM ar muito", plusVat: "su {rate}% PVM", plusVatCustoms: "su {rate}% PVM ir muitu",
     medianAsk: 'Prašomų kainų mediana {price} · {count} skelb.', market: 'Rinka {price} · {source}',
     medianLine: "Mediana {price}",
     sampleTitle: "{count} skelbimai, iš kurių skaičiuojama mediana",

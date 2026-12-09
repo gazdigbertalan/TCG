@@ -24,8 +24,8 @@ export const bg: Translation = {
     noListings: 'Няма подходящи обяви', noListingsBody: 'Опитай с по-малко филтри или друга карта.',
     listingCount: { one: '{count} обява', other: '{count} обяви' },
   },
-  filters: {
-    anyType: 'Всички', buyNow: 'Купи сега', auctions: 'Търгове',
+  filters: { anyGrader: "Всякаква оценка",
+    anyType: "Всички обяви", buyNow: 'Купи сега', auctions: 'Търгове',
     sortCheapest: 'Най-евтини', sortDeal: 'Най-изгодни', sortEnding: 'Изтичат скоро', sortA11y: 'Подредба: {current}. Докосни за {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const bg: Translation = {
     signIn: 'Влез, за да изпратиш сигнал.',
     failed: 'Неуспешно изпращане. Опитай по-късно.',
   },
-  listing: {
+  listing: { bidNote: "по текущото наддаване, може да се покачи", original: "артикул {price}",
     highShipping: 'Доставка {pct}% от цената',
     currentBid: 'Текущо наддаване', bestOffer: 'Приема оферти', inclShipping: 'с доставка', plusShipping: '+ доставка',
     bidInclShipping: 'наддаване с доставка', bidPlusShipping: 'наддаване + доставка', delivered: 'Доставено ≈',
-    euSeller: 'Продавач от ЕС, без ДДС', plusVat: '+{rate}% ДДС', plusVatCustoms: '+{rate}% ДДС + мито',
+    euSeller: "Продавач от ЕС: без допълнително ДДС или мито", plusVat: "с ДДС {rate}%", plusVatCustoms: "с ДДС {rate}% и мито",
     medianAsk: 'Медиана на исканите цени {price} · {count} обяви', market: 'Пазар {price} · {source}',
     medianLine: "Медиана {price}",
     sampleTitle: "{count} обяви зад медианата",

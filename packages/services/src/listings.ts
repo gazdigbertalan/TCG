@@ -462,6 +462,11 @@ async function queryListings(db: Db, by: 'card' | 'product', ids: string[], f: L
     by === 'card' ? sql`l.exclusion is null` : sql`true`,
     sql`l.ended_at is null`,
     sql`l.last_seen_at > now() - interval '24 hours'`,
+    // eBay's licence (8.1(c)): shown listings at most 6 h older than the newest look at the same card; one that a
+    // later fetch did not see again is likely gone
+    by === 'card'
+      ? sql`l.last_seen_at > (select max(l2.last_seen_at) from listing l2 where l2.card_id = l.card_id) - interval '6 hours'`
+      : sql`l.last_seen_at > (select max(l2.last_seen_at) from listing l2 where l2.product_id = l.product_id) - interval '6 hours'`,
     sql`(l.ends_at is null or l.ends_at > now())`,
   ];
   if (f.listingIds?.length) conds.push(sql`l.id in (${sql.join(f.listingIds.map((i) => sql`${i}`), sql`, `)})`);

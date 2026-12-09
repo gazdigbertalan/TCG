@@ -24,8 +24,8 @@ export const sk: Translation = {
     noListings: 'Žiadne zodpovedajúce ponuky', noListingsBody: 'Skús menej filtrov alebo inú kartu.',
     listingCount: { one: '{count} ponuka', few: '{count} ponuky', many: '{count} ponuky', other: '{count} ponúk' },
   },
-  filters: {
-    anyType: 'Všetky', buyNow: 'Kúpiť hneď', auctions: 'Aukcie',
+  filters: { anyGrader: "Akékoľvek hodnotenie",
+    anyType: "Všetky ponuky", buyNow: 'Kúpiť hneď', auctions: 'Aukcie',
     sortCheapest: 'Najlacnejšie', sortDeal: 'Najlepšia kúpa', sortEnding: 'Čoskoro končí', sortA11y: 'Zoradenie: {current}. Ťukni pre {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const sk: Translation = {
     signIn: 'Na odoslanie hlásenia sa prihlás.',
     failed: 'Odoslanie zlyhalo. Skús to neskôr.',
   },
-  listing: {
+  listing: { bidNote: "podľa aktuálnej ponuky, môže stúpnuť", original: "položka {price}",
     highShipping: 'Doprava {pct} % ceny',
     currentBid: 'Aktuálna ponuka', bestOffer: 'Možnosť ponuky', inclShipping: 'vrát. poštovného', plusShipping: '+ poštovné',
     bidInclShipping: 'príhoz vrát. poštovného', bidPlusShipping: 'príhoz + poštovné', delivered: 'Doručené ≈',
-    euSeller: 'Predajca z EÚ, bez DPH', plusVat: '+{rate} % DPH', plusVatCustoms: '+{rate} % DPH + clo',
+    euSeller: "Predajca z EÚ: žiadne DPH ani clo navyše", plusVat: "vrát. {rate}% DPH", plusVatCustoms: "vrát. {rate}% DPH a cla",
     medianAsk: 'Medián ponúk {price} · {count} ponúk', market: 'Trh {price} · {source}',
     medianLine: "Medián {price}",
     sampleTitle: "{count} ponúk, z ktorých je medián",

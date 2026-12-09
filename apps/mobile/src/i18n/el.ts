@@ -24,8 +24,8 @@ export const el: Translation = {
     noListings: 'Καμία αγγελία δεν ταιριάζει', noListingsBody: 'Δοκίμασε λιγότερα φίλτρα ή άλλη κάρτα.',
     listingCount: { one: '{count} αγγελία', other: '{count} αγγελίες' },
   },
-  filters: {
-    anyType: 'Όλες', buyNow: 'Αγορά τώρα', auctions: 'Δημοπρασίες',
+  filters: { anyGrader: "Οποιαδήποτε βαθμολόγηση",
+    anyType: "Όλες οι αγγελίες", buyNow: 'Αγορά τώρα', auctions: 'Δημοπρασίες',
     sortCheapest: 'Φθηνότερες', sortDeal: 'Καλύτερη ευκαιρία', sortEnding: 'Λήγουν σύντομα', sortA11y: 'Ταξινόμηση: {current}. Πάτησε για {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const el: Translation = {
     signIn: 'Συνδέσου για να στείλεις αναφορά.',
     failed: 'Η αποστολή απέτυχε. Δοκίμασε αργότερα.',
   },
-  listing: {
+  listing: { bidNote: "με βάση την τρέχουσα προσφορά, μπορεί να ανέβει", original: "αντικείμενο {price}",
     highShipping: 'Αποστολή {pct}% της τιμής',
     currentBid: 'Τρέχουσα προσφορά', bestOffer: 'Δέχεται προσφορές', inclShipping: 'με μεταφορικά', plusShipping: '+ μεταφορικά',
     bidInclShipping: 'προσφορά με μεταφορικά', bidPlusShipping: 'προσφορά + μεταφορικά', delivered: 'Παραδοτέο ≈',
-    euSeller: 'Πωλητής ΕΕ, χωρίς ΦΠΑ', plusVat: '+{rate}% ΦΠΑ', plusVatCustoms: '+{rate}% ΦΠΑ + τελωνείο',
+    euSeller: "Πωλητής ΕΕ: χωρίς επιπλέον ΦΠΑ ή δασμούς", plusVat: "με ΦΠΑ {rate}%", plusVatCustoms: "με ΦΠΑ {rate}% και δασμούς",
     medianAsk: 'Διάμεση ζητούμενη τιμή {price} · {count} αγγελίες', market: 'Αγορά {price} · {source}',
     medianLine: "Διάμεσος {price}",
     sampleTitle: "Οι {count} αγγελίες πίσω από τη διάμεσο",

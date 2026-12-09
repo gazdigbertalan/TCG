@@ -50,11 +50,15 @@ export default function CardScreen() {
   const owned = (useCollection().data?.items ?? []).filter((i) => i.cardId === id).reduce((n, i) => n + i.quantity, 0);
   const forceRefresh = useForceRefreshCard(id, filter);
   const [refreshing, setRefreshing] = useState(false);
+  // the header is see-through over the hero; once the hero has scrolled away it turns solid, so the filters and
+  // listings do not run under the status bar and the heart
+  const [solid, setSolid] = useState(false);
   const onRefresh = () => { setRefreshing(true); forceRefresh().catch(() => {}).finally(() => setRefreshing(false)); };
 
   const header = (
     <Stack.Screen options={{
-      title: '', headerTransparent: true, headerShadowVisible: false, headerTintColor: c.onChrome, headerStyle: { backgroundColor: 'transparent' },
+      title: solid ? card?.name ?? '' : '', headerTransparent: true, headerShadowVisible: false, headerTintColor: c.onChrome,
+      headerTitleStyle: { color: c.onChrome }, headerStyle: { backgroundColor: solid ? c.chrome : 'transparent' },
       headerRight: () => (
         <Pressable
           onPress={() => router.push({ pathname: '/watch/[cardId]', params: { cardId: id } })}
@@ -91,8 +95,8 @@ export default function CardScreen() {
   }
 
   const items = listings.data?.items ?? [];
-  // eBay's licence: show how old the listing data is (the oldest copy shown)
-  const oldestSeen = items.reduce<string | null>((m, l) => (l.lastSeenAt && (!m || l.lastSeenAt < m) ? l.lastSeenAt : m), null);
+  // eBay's licence: show how old the listing data is (the last look at eBay; the server drops copies 6 h older)
+  const oldestSeen = items.reduce<string | null>((m, l) => (l.lastSeenAt && (!m || l.lastSeenAt > m) ? l.lastSeenAt : m), null);
   const trend = rawTrend(card);
   // a current bid is not a price you can pay now: stats use fixed-price listings only
   const buyable = items.filter((l) => l.listingType !== 'auction');
@@ -112,6 +116,8 @@ export default function CardScreen() {
     <ScrollView
       style={{ backgroundColor: c.bg }}
       contentContainerStyle={{ paddingBottom: insets.bottom + space.xxl }}
+      scrollEventThrottle={32}
+      onScroll={(e) => { const s = e.nativeEvent.contentOffset.y > 240; if (s !== solid) setSolid(s); }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.muted} progressViewOffset={insets.top + 44} />}
     >
       {header}
@@ -230,7 +236,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
     <View style={[styles.stat, { backgroundColor: tone === 'good' ? c.goodBg : c.card, borderColor: tone === 'good' ? c.good : c.border }]}>
       <Text style={[styles.statLabel, { color: c.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
       <Text style={[styles.statValue, { color: tone === 'good' ? c.good : c.text }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-      <Text style={[tx.caption, { color: c.muted }]} numberOfLines={1}>{hint}</Text>
+      <Text style={[tx.caption, { color: c.muted }]} numberOfLines={2}>{hint}</Text>
     </View>
   );
 }

@@ -33,7 +33,7 @@ export function ListingFilters({ value, onChange, inset = 0 }: { value: ListingF
         value={kind}
         onChange={setKind}
         options={[
-          { label: t('common.any'), value: 'all' }, { label: t('common.raw'), value: 'raw' },
+          { label: t('filters.anyGrader'), value: 'all' }, { label: t('common.raw'), value: 'raw' },
           { label: 'PSA', value: 'PSA' }, { label: 'BGS', value: 'BGS' }, { label: 'CGC', value: 'CGC' }, { label: 'SGC', value: 'SGC' },
         ]}
       />

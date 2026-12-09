@@ -28,10 +28,11 @@ export function useApi() {
 
 export function useCardSearch(q: string, setId: string | null = null) {
   const api = useApi();
+  const { currency } = usePrefs();
   const query = q.trim();
   return useQuery({
-    queryKey: ['cards', 'search', query, setId],
-    queryFn: () => api<{ items: CardSummary[] }>(`/v1/cards/search?limit=30&q=${encodeURIComponent(query)}${setId ? `&setId=${setId}` : ''}`),
+    queryKey: ['cards', 'search', query, setId, currency],
+    queryFn: () => api<{ items: CardSummary[] }>(`/v1/cards/search?limit=30&currency=${currency}&q=${encodeURIComponent(query)}${setId ? `&setId=${setId}` : ''}`),
     enabled: query.length >= 2,
     staleTime: 5 * 60_000,
     placeholderData: (prev) => prev,

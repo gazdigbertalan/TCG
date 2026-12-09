@@ -130,7 +130,7 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
           <View style={{ flex: 1 }}>
             <Text style={[tx.price, { color: c.text }]}>{price}</Text>
             <Text style={[tx.caption, { color: c.muted }]} numberOfLines={1}>
-              {t(auction ? (shipKnown ? 'listing.bidInclShipping' : 'listing.bidPlusShipping') : shipKnown ? 'listing.inclShipping' : 'listing.plusShipping')}{listing.currency !== conv?.currency ? ` · ${formatMoney(listing.price, listing.currency)}` : ''}
+              {t(auction ? (shipKnown ? 'listing.bidInclShipping' : 'listing.bidPlusShipping') : shipKnown ? 'listing.inclShipping' : 'listing.plusShipping')}{listing.currency !== conv?.currency ? ` · ${t('listing.original', { price: formatMoney(listing.price, listing.currency) })}` : ''}
             </Text>
           </View>
           <View style={styles.right}>
@@ -148,9 +148,9 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
         {(landed || listing.deal) && (
           <View style={[styles.footer, { borderTopColor: c.border }]}>
             {landed && (
-              <Text style={[tx.caption, { color: c.text }]} numberOfLines={1}>
+              <Text style={[tx.caption, { color: c.text }]} numberOfLines={2}>
                 <Ionicons name="home-outline" size={11} color={c.muted} /> {t('listing.delivered')} <Text style={{ fontWeight: '800' }}>{formatMoney(landed.total, landed.currency)}</Text>
-                <Text style={{ color: c.muted }}>  {deliveredNote(listing, t)}</Text>
+                <Text style={{ color: c.muted }}>  {deliveredNote(listing, t)}{auction ? ` · ${t('listing.bidNote')}` : ''}</Text>
               </Text>
             )}
             {ref && !canShowSample && (

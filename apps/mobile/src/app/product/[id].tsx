@@ -122,7 +122,7 @@ function Stat({ label, value, hint, tone }: { label: string; value: string; hint
     <View style={[styles.stat, { backgroundColor: tone === 'good' ? c.goodBg : c.card, borderColor: tone === 'good' ? c.good : c.border }]}>
       <Text style={[styles.statLabel, { color: c.muted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{label}</Text>
       <Text style={[styles.statValue, { color: tone === 'good' ? c.good : c.text }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
-      <Text style={[tx.caption, { color: c.muted }]} numberOfLines={1}>{hint}</Text>
+      <Text style={[tx.caption, { color: c.muted }]} numberOfLines={2}>{hint}</Text>
     </View>
   );
 }

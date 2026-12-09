@@ -24,8 +24,8 @@ export const pt: Translation = {
     noListings: 'Sem anúncios correspondentes', noListingsBody: 'Tenta menos filtros ou outra carta.',
     listingCount: { one: '{count} anúncio', other: '{count} anúncios' },
   },
-  filters: {
-    anyType: 'Todos', buyNow: 'Comprar já', auctions: 'Leilões',
+  filters: { anyGrader: "Qualquer graduação",
+    anyType: "Todos os anúncios", buyNow: 'Comprar já', auctions: 'Leilões',
     sortCheapest: 'Mais baratas', sortDeal: 'Melhor negócio', sortEnding: 'A terminar', sortA11y: 'Ordem: {current}. Toca para {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const pt: Translation = {
     signIn: 'Inicia sessão para enviar um aviso.',
     failed: 'Não foi possível enviar. Tenta mais tarde.',
   },
-  listing: {
+  listing: { bidNote: "com base no lance atual, pode subir", original: "artigo {price}",
     highShipping: 'Envio {pct}% do preço',
     currentBid: 'Licitação atual', bestOffer: 'Aceita propostas', inclShipping: 'portes incluídos', plusShipping: '+ portes',
     bidInclShipping: 'licitação c/ portes', bidPlusShipping: 'licitação + portes', delivered: 'Entregue ≈',
-    euSeller: 'Vendedor da UE, sem IVA', plusVat: '+{rate}% IVA', plusVatCustoms: '+{rate}% IVA + alfândega',
+    euSeller: "Vendedor da UE: sem IVA nem alfândega extra", plusVat: "IVA {rate}% incluído", plusVatCustoms: "IVA {rate}% e alfândega incluídos",
     medianAsk: 'Mediana dos preços pedidos {price} · {count} anúncios', market: 'Mercado {price} · {source}',
     medianLine: "Mediana {price}",
     sampleTitle: "Os {count} anúncios por trás da mediana",

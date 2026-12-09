@@ -24,8 +24,8 @@ export const et: Translation = {
     noListings: 'Sobivaid kuulutusi pole', noListingsBody: 'Proovi vähem filtreid või teist kaarti.',
     listingCount: { one: '{count} kuulutus', other: '{count} kuulutust' },
   },
-  filters: {
-    anyType: 'Kõik', buyNow: 'Osta kohe', auctions: 'Oksjonid',
+  filters: { anyGrader: "Mis tahes hinnang",
+    anyType: "Kõik kuulutused", buyNow: 'Osta kohe', auctions: 'Oksjonid',
     sortCheapest: 'Odavaimad', sortDeal: 'Parim ost', sortEnding: 'Lõpeb varsti', sortA11y: 'Järjestus: {current}. Puuduta: {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const et: Translation = {
     signIn: 'Teate saatmiseks logi sisse.',
     failed: 'Saatmine ebaõnnestus. Proovi hiljem.',
   },
-  listing: {
+  listing: { bidNote: "praeguse pakkumise järgi, võib tõusta", original: "ese {price}",
     highShipping: 'Saatmine {pct}% hinnast',
     currentBid: 'Praegune pakkumine', bestOffer: 'Võib pakkuda', inclShipping: 'koos saatmisega', plusShipping: '+ saatmine',
     bidInclShipping: 'pakkumine koos saatmisega', bidPlusShipping: 'pakkumine + saatmine', delivered: 'Kohale toimetatud ≈',
-    euSeller: 'EL-i müüja, käibemaksuta', plusVat: '+{rate}% km', plusVatCustoms: '+{rate}% km + toll',
+    euSeller: "EL-i müüja: lisakäibemaksu ega tolli pole", plusVat: "sh käibemaks {rate}%", plusVatCustoms: "sh käibemaks {rate}% + toll",
     medianAsk: 'Küsitud hindade mediaan {price} · {count} kuulutust', market: 'Turg {price} · {source}',
     medianLine: "Mediaan {price}",
     sampleTitle: "Mediaani taga olevad {count} kuulutust",

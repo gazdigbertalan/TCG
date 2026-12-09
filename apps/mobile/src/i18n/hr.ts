@@ -24,8 +24,8 @@ export const hr: Translation = {
     noListings: 'Nema odgovarajućih oglasa', noListingsBody: 'Pokušaj s manje filtara ili drugom kartom.',
     listingCount: { one: '{count} oglas', few: '{count} oglasa', other: '{count} oglasa' },
   },
-  filters: {
-    anyType: 'Sve', buyNow: 'Kupi odmah', auctions: 'Aukcije',
+  filters: { anyGrader: "Bilo koja ocjena",
+    anyType: "Svi oglasi", buyNow: 'Kupi odmah', auctions: 'Aukcije',
     sortCheapest: 'Najjeftinije', sortDeal: 'Najbolja kupnja', sortEnding: 'Uskoro završava', sortA11y: 'Poredak: {current}. Dodirni za {next}',
   },
   report: {
@@ -40,11 +40,11 @@ export const hr: Translation = {
     signIn: 'Prijavi se za slanje prijave.',
     failed: 'Slanje nije uspjelo. Pokušaj kasnije.',
   },
-  listing: {
+  listing: { bidNote: "prema trenutnoj ponudi, može porasti", original: "artikl {price}",
     highShipping: 'Dostava {pct} % cijene',
     currentBid: 'Trenutna ponuda', bestOffer: 'Moguća ponuda', inclShipping: 'uklj. dostavu', plusShipping: '+ dostava',
     bidInclShipping: 'ponuda uklj. dostavu', bidPlusShipping: 'ponuda + dostava', delivered: 'Dostavljeno ≈',
-    euSeller: 'Prodavatelj iz EU-a, bez PDV-a', plusVat: '+{rate} % PDV', plusVatCustoms: '+{rate} % PDV + carina',
+    euSeller: "Prodavač iz EU-a: bez dodatnog PDV-a ili carine", plusVat: "s {rate}% PDV-a", plusVatCustoms: "s {rate}% PDV-a i carinom",
     medianAsk: 'Medijan traženih cijena {price} · {count} oglasa', market: 'Tržište {price} · {source}',
     medianLine: "Medijan {price}",
     sampleTitle: "{count} oglasa iza medijana",
