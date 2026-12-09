@@ -235,7 +235,7 @@ export const fr: Translation = {
     noHotPremium: 'On scanne jour et nuit les cartes les plus chères et on te signale chaque annonce à 35 %+ sous le marché.',
     noHotFree: 'Les hot deals sont des annonces à 35 %+ sous le marché.',
   },
-  profile: {
+  profile: { deleteAccount: "Supprimer le compte", deleteTitle: "Supprimer ton compte ?", deleteBody: "Ton compte, ta liste de suivi, tes alertes et ta collection seront supprimés définitivement. C’est irréversible.", deleteConfirm: "Supprimer", deleteFailed: "Impossible de supprimer le compte. Réessaie plus tard.",
     devMode: 'Mode développeur',
     plan: 'Offre {plan}',
     proTitle: 'TCG Radar Pro',

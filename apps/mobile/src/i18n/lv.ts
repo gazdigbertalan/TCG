@@ -158,7 +158,7 @@ export const lv: Translation = {
     noHotPremium: 'Diennakts garumā skenējam vērtīgākās kārtis un paziņojam par katru sludinājumu 35%+ zem tirgus.',
     noHotFree: 'Hot deals ir sludinājumi 35%+ zem tirgus.',
   },
-  profile: {
+  profile: { deleteAccount: "Dzēst kontu", deleteTitle: "Dzēst kontu?", deleteBody: "Tavs konts, novērošanas saraksts, brīdinājumi un kolekcija tiks neatgriezeniski dzēsti. To nevar atsaukt.", deleteConfirm: "Dzēst", deleteFailed: "Kontu neizdevās dzēst. Mēģini vēlāk.",
     devMode: 'Izstrādātāja režīms', plan: 'Plāns {plan}', proTitle: 'TCG Radar Pro',
     proBody: 'Tūlītēji paziņojumi par nenovērtētiem slabiem, neierobežota sekošana un novērtētu kāršu pārdošanas cenas. Drīzumā.',
     prices: 'Cenas', pricesFooter: 'Sludinājumi tiek pārrēķināti pēc ECB dienas kursiem.', showPricesIn: 'Rādīt cenas',

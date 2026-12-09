@@ -158,7 +158,7 @@ export const lt: Translation = {
     noHotPremium: 'Visą parą skenuojame vertingiausias korteles ir pranešame apie kiekvieną skelbimą 35 %+ žemiau rinkos.',
     noHotFree: 'Hot deals — tai skelbimai 35 %+ žemiau rinkos.',
   },
-  profile: {
+  profile: { deleteAccount: "Ištrinti paskyrą", deleteTitle: "Ištrinti paskyrą?", deleteBody: "Tavo paskyra, stebimų sąrašas, įspėjimai ir kolekcija bus ištrinti visam laikui. To atšaukti negalima.", deleteConfirm: "Ištrinti", deleteFailed: "Nepavyko ištrinti paskyros. Bandyk vėliau.",
     devMode: 'Kūrėjo režimas', plan: 'Planas {plan}', proTitle: 'TCG Radar Pro',
     proBody: 'Akimirksniu pranešimai apie nuvertintus slabus, neribotas stebėjimas ir įvertintų kortelių pardavimo kainos. Netrukus.',
     prices: 'Kainos', pricesFooter: 'Skelbimai perskaičiuojami pagal kasdienius ECB kursus.', showPricesIn: 'Rodyti kainas',

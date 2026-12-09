@@ -14,6 +14,13 @@ const Patch = z.object({
 export async function meRoutes(app: FastifyInstance, db: Db, auth: preHandlerHookHandler) {
   app.get('/me', { preHandler: auth }, async (req) => ({ user: req.user, features: { dealLabels: dealLabelsOn() } }));
 
+  /** Account deletion (Google Play requires it in the app): the user row and, by cascade, watches, alerts,
+   *  notifications, push tokens, collection and reports. The sign-in account itself is deleted by the app. */
+  app.delete('/me', { preHandler: auth }, async (req) => {
+    await db.delete(appUser).where(eq(appUser.id, req.user!.id));
+    return { deleted: true };
+  });
+
   app.patch('/me', { preHandler: auth }, async (req) => {
     const body = Patch.parse(req.body);
     const [row] = await db.update(appUser).set({ ...body, updatedAt: sql`now()` }).where(eq(appUser.id, req.user!.id)).returning();

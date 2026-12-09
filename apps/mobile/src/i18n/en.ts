@@ -238,7 +238,7 @@ export const en = {
     noHotPremium: 'We scan the most valuable cards around the clock and push you every listing 35%+ under market.',
     noHotFree: 'Hot deals are listings 35%+ under market.',
   },
-  profile: {
+  profile: { deleteAccount: "Delete account", deleteTitle: "Delete your account?", deleteBody: "Your account, watchlist, alerts and collection are deleted for good. This cannot be undone.", deleteConfirm: "Delete", deleteFailed: "Could not delete the account. Try again later.",
     devMode: 'Developer mode',
     plan: '{plan} plan',
     proTitle: 'TCG Radar Pro',

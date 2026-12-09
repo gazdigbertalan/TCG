@@ -157,7 +157,7 @@ export const fi: Translation = {
     noHotPremium: 'Skannaamme arvokkaimpia kortteja ympäri vuorokauden ja ilmoitamme jokaisesta ilmoituksesta, joka on 35 %+ alle markkinan.',
     noHotFree: 'Hot dealit ovat ilmoituksia, jotka ovat 35 %+ alle markkinan.',
   },
-  profile: {
+  profile: { deleteAccount: "Poista tili", deleteTitle: "Poistetaanko tilisi?", deleteBody: "Tilisi, seurantalistasi, hälytyksesi ja kokoelmasi poistetaan pysyvästi. Tätä ei voi perua.", deleteConfirm: "Poista", deleteFailed: "Tilin poistaminen epäonnistui. Yritä myöhemmin uudelleen.",
     devMode: 'Kehittäjätila', plan: '{plan}-tilaus', proTitle: 'TCG Radar Pro',
     proBody: 'Välittömät hälytykset aliarvostetuista slabeista, rajaton seuranta ja gradattujen korttien myyntihinnat. Tulossa pian.',
     prices: 'Hinnat', pricesFooter: 'Ilmoitukset muunnetaan EKP:n päivittäisillä kursseilla.', showPricesIn: 'Näytä hinnat valuutassa',

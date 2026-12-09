@@ -157,7 +157,7 @@ export const sv: Translation = {
     noHotPremium: 'Vi skannar de mest värdefulla korten dygnet runt och aviserar varje annons 35 %+ under marknad.',
     noHotFree: 'Hot deals är annonser 35 %+ under marknad.',
   },
-  profile: {
+  profile: { deleteAccount: "Radera konto", deleteTitle: "Radera ditt konto?", deleteBody: "Ditt konto, din bevakningslista, dina larm och din samling raderas för gott. Det går inte att ångra.", deleteConfirm: "Radera", deleteFailed: "Kontot kunde inte raderas. Försök igen senare.",
     devMode: 'Utvecklarläge', plan: '{plan}-plan', proTitle: 'TCG Radar Pro',
     proBody: 'Direkta aviseringar om undervärderade slabs, obegränsad bevakning och försäljningspriser för graderade kort. Kommer snart.',
     prices: 'Priser', pricesFooter: 'Annonser räknas om med ECB:s dagliga kurser.', showPricesIn: 'Visa priser i',

@@ -9,6 +9,8 @@ export interface AppAuth {
   isSignedIn: boolean;
   getToken: () => Promise<string | null>;
   signOut: () => Promise<void>;
+  /** deletes the sign-in account (Clerk) and signs out */
+  deleteSignIn: () => Promise<void>;
 }
 
 const DevAuth: AppAuth = {
@@ -17,6 +19,7 @@ const DevAuth: AppAuth = {
   isSignedIn: true,
   getToken: async () => null,
   signOut: async () => {},
+  deleteSignIn: async () => {},
 };
 
 const AuthContext = createContext<AppAuth>(DevAuth);
@@ -30,6 +33,7 @@ function ClerkBridge({ children }: PropsWithChildren) {
     isSignedIn: !!isSignedIn,
     getToken: () => getToken(),
     signOut: () => clerk.signOut(),
+    deleteSignIn: async () => { await clerk.user?.delete(); await clerk.signOut().catch(() => {}); },
   };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

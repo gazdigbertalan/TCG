@@ -157,7 +157,7 @@ export const pt: Translation = {
     noHotPremium: 'Analisamos dia e noite as cartas mais valiosas e avisamos-te de cada anúncio 35%+ abaixo do mercado.',
     noHotFree: 'Hot deals são anúncios 35%+ abaixo do mercado.',
   },
-  profile: {
+  profile: { deleteAccount: "Eliminar conta", deleteTitle: "Eliminar a tua conta?", deleteBody: "A tua conta, lista de acompanhamento, alertas e coleção serão eliminados para sempre. Não é possível anular.", deleteConfirm: "Eliminar", deleteFailed: "Não foi possível eliminar a conta. Tenta mais tarde.",
     devMode: 'Modo de programador', plan: 'Plano {plan}', proTitle: 'TCG Radar Pro',
     proBody: 'Alertas imediatos de slabs subvalorizados, lista ilimitada e preços de venda de cartas graduadas. Em breve.',
     prices: 'Preços', pricesFooter: 'Os anúncios são convertidos às taxas diárias do BCE.', showPricesIn: 'Mostrar preços em',

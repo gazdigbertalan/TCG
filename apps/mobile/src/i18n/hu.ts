@@ -235,7 +235,7 @@ export const hu: Translation = {
     noHotPremium: 'Éjjel-nappal figyeljük a legértékesebb lapokat, és minden 35%-kal a piaci ár alatti hirdetésről szólunk.',
     noHotFree: 'Hot dealnek a piaci árnál legalább 35%-kal olcsóbb hirdetéseket hívjuk.',
   },
-  profile: {
+  profile: { deleteAccount: "Fiók törlése", deleteTitle: "Törlöd a fiókodat?", deleteBody: "A fiókod, a figyelőlistád, a riasztásaid és a gyűjteményed végleg törlődik. Ez nem vonható vissza.", deleteConfirm: "Törlés", deleteFailed: "Nem sikerült törölni a fiókot. Próbáld újra később.",
     devMode: 'Fejlesztői mód',
     plan: '{plan} csomag',
     proTitle: 'TCG Radar Pro',

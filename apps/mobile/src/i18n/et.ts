@@ -157,7 +157,7 @@ export const et: Translation = {
     noHotPremium: 'Skannime ööpäev läbi väärtuslikumaid kaarte ja teavitame igast kuulutusest, mis on 35%+ alla turu.',
     noHotFree: 'Hot dealid on kuulutused, mis on 35%+ alla turu.',
   },
-  profile: {
+  profile: { deleteAccount: "Kustuta konto", deleteTitle: "Kas kustutada konto?", deleteBody: "Sinu konto, jälgimisnimekiri, teavitused ja kogu kustutatakse jäädavalt. Seda ei saa tagasi võtta.", deleteConfirm: "Kustuta", deleteFailed: "Kontot ei õnnestunud kustutada. Proovi hiljem uuesti.",
     devMode: 'Arendajarežiim', plan: '{plan} pakett', proTitle: 'TCG Radar Pro',
     proBody: 'Kohesed teavitused alahinnatud slabide kohta, piiramatu jälgimine ja hinnatud kaartide müügihinnad. Varsti.',
     prices: 'Hinnad', pricesFooter: 'Kuulutused arvestatakse ümber EKP päevakurssidega.', showPricesIn: 'Näita hindu valuutas',

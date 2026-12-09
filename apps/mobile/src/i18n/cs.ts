@@ -158,7 +158,7 @@ export const cs: Translation = {
     noHotPremium: 'Nonstop procházíme nejcennější karty a upozorníme tě na každou nabídku o 35 %+ pod trhem.',
     noHotFree: 'Hot deals jsou nabídky o 35 %+ pod trhem.',
   },
-  profile: {
+  profile: { deleteAccount: "Smazat účet", deleteTitle: "Smazat účet?", deleteBody: "Tvůj účet, sledované karty, upozornění a sbírka budou trvale smazány. Nelze to vrátit.", deleteConfirm: "Smazat", deleteFailed: "Účet se nepodařilo smazat. Zkus to později.",
     devMode: 'Vývojářský režim', plan: 'Plán {plan}', proTitle: 'TCG Radar Pro',
     proBody: 'Okamžitá upozornění na podhodnocené slaby, neomezené sledování a prodejní ceny gradovaných karet. Již brzy.',
     prices: 'Ceny', pricesFooter: 'Nabídky převádíme denními kurzy ECB.', showPricesIn: 'Zobrazit ceny v',

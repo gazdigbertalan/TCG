@@ -158,7 +158,7 @@ export const hr: Translation = {
     noHotPremium: 'Danonoćno pregledavamo najvrjednije karte i javljamo svaki oglas 35 %+ ispod tržišta.',
     noHotFree: 'Hot dealovi su oglasi 35 %+ ispod tržišta.',
   },
-  profile: {
+  profile: { deleteAccount: "Izbriši račun", deleteTitle: "Izbrisati račun?", deleteBody: "Tvoj račun, popis praćenja, upozorenja i kolekcija trajno se brišu. Ovo se ne može poništiti.", deleteConfirm: "Izbriši", deleteFailed: "Račun nije moguće izbrisati. Pokušaj kasnije.",
     devMode: 'Način za razvojne programere', plan: 'Paket {plan}', proTitle: 'TCG Radar Pro',
     proBody: 'Trenutne obavijesti o podcijenjenim slabovima, neograničeno praćenje i prodajne cijene gradiranih karata. Uskoro.',
     prices: 'Cijene', pricesFooter: 'Oglasi se preračunavaju po dnevnim tečajevima ESB-a.', showPricesIn: 'Prikaži cijene u',

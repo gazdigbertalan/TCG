@@ -158,7 +158,7 @@ export const ro: Translation = {
     noHotPremium: 'Scanăm non-stop cele mai valoroase cărți și te anunțăm de fiecare anunț cu 35%+ sub piață.',
     noHotFree: 'Hot deals sunt anunțuri cu 35%+ sub piață.',
   },
-  profile: {
+  profile: { deleteAccount: "Șterge contul", deleteTitle: "Ștergi contul?", deleteBody: "Contul, lista de urmărire, alertele și colecția vor fi șterse definitiv. Acțiunea nu poate fi anulată.", deleteConfirm: "Șterge", deleteFailed: "Contul nu a putut fi șters. Încearcă mai târziu.",
     devMode: 'Mod dezvoltator', plan: 'Plan {plan}', proTitle: 'TCG Radar Pro',
     proBody: 'Alerte imediate pentru slab-uri subevaluate, listă nelimitată și prețuri de vânzare pentru cărți gradate. În curând.',
     prices: 'Prețuri', pricesFooter: 'Anunțurile sunt convertite la cursurile zilnice BCE.', showPricesIn: 'Afișează prețurile în',

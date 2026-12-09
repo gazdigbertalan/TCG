@@ -157,7 +157,7 @@ export const da: Translation = {
     noHotPremium: 'Vi scanner de mest værdifulde kort døgnet rundt og giver besked om hver annonce 35 %+ under markedet.',
     noHotFree: 'Hot deals er annoncer 35 %+ under markedet.',
   },
-  profile: {
+  profile: { deleteAccount: "Slet konto", deleteTitle: "Slet din konto?", deleteBody: "Din konto, overvågningsliste, alarmer og samling slettes permanent. Det kan ikke fortrydes.", deleteConfirm: "Slet", deleteFailed: "Kontoen kunne ikke slettes. Prøv igen senere.",
     devMode: 'Udviklertilstand', plan: '{plan}-plan', proTitle: 'TCG Radar Pro',
     proBody: 'Øjeblikkelige advarsler om undervurderede slabs, ubegrænset overvågning og salgspriser for graderede kort. Kommer snart.',
     prices: 'Priser', pricesFooter: 'Annoncer omregnes til ECB’s daglige kurser.', showPricesIn: 'Vis priser i',

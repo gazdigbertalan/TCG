@@ -67,4 +67,14 @@ describe('GET/PATCH /v1/me', () => {
     const bad = await app.inject({ method: 'PATCH', url: '/v1/me', headers: { authorization: `Bearer ${t}` }, payload: { plan: 'dealer' } });
     expect(bad.statusCode).toBe(400); // plan can't be self-assigned
   });
+
+  it('deletes the account and its data', async () => {
+    const t = await sign({ sub: 'user_test_delete' });
+    const first = (await me(t)).json().user.id;
+    const del = await app.inject({ method: 'DELETE', url: '/v1/me', headers: { authorization: `Bearer ${t}` } });
+    expect(del.json()).toEqual({ deleted: true });
+    expect((await db.execute(sql`select 1 from app_user where auth_subject = 'user_test_delete'`)).rows).toHaveLength(0);
+    // signing in again starts a fresh account
+    expect((await me(t)).json().user.id).not.toBe(first);
+  });
 });

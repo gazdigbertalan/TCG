@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chips } from '../../components/Chips';
 import { deviceLocale, getFormatLocale, LANGUAGES, pickLang, useI18n, type Lang } from '../../i18n';
 import { LargeHeader } from '../../components/ui/LargeHeader';
@@ -20,12 +20,23 @@ export default function ProfileScreen() {
   const { t, lang, choice, setChoice } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
   const langName = (l: Lang) => LANGUAGES.find((x) => x.code === l)!.name;
-  const { enabled, signOut } = useAppAuth();
+  const { enabled, signOut, deleteSignIn } = useAppAuth();
   const { currency, setCurrency, country } = usePrefs();
   const api = useApi();
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/v1/me') });
   const email = me.data?.user.email ?? (enabled ? '' : t('profile.devMode'));
   const plan = me.data?.user.plan ?? 'free';
+  const deleteAccount = () => Alert.alert(t('profile.deleteTitle'), t('profile.deleteBody'), [
+    { text: t('alerts.cancel'), style: 'cancel' },
+    { text: t('profile.deleteConfirm'), style: 'destructive', onPress: async () => {
+      try {
+        await api('/v1/me', { method: 'DELETE' });
+        await deleteSignIn();
+      } catch {
+        Alert.alert(t('profile.deleteFailed'));
+      }
+    } },
+  ]);
 
   return (
     <View style={[styles.flex, { backgroundColor: c.bg }]}>
@@ -92,6 +103,11 @@ export default function ProfileScreen() {
         {enabled && (
           <Pressable onPress={signOut} style={({ pressed }) => [styles.signOut, { backgroundColor: c.card, borderColor: c.outline, opacity: pressed ? 0.7 : 1 }]}>
             <Text style={{ color: c.bad, fontWeight: '700', fontSize: 16 }}>{t('profile.signOut')}</Text>
+          </Pressable>
+        )}
+        {enabled && (
+          <Pressable onPress={deleteAccount} hitSlop={8} style={{ alignSelf: 'center', padding: space.sm }}>
+            <Text style={{ color: c.muted, fontWeight: '600', fontSize: 14, textDecorationLine: 'underline' }}>{t('profile.deleteAccount')}</Text>
           </Pressable>
         )}
         <Text style={[tx.caption, { color: c.muted, textAlign: 'center' }]}>{t('common.notAdvice')}</Text>
