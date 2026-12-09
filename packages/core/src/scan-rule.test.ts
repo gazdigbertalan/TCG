@@ -28,3 +28,9 @@ it('a Mega name merged into a longer OCR line is still found', () => {
   const e = parseScanText(['Evolves from Charmeleon Mega Charizard X', '125/094']);
   expect(e.names).toContain('mega charizard x');
 });
+
+it('"The Mega-Evolved form of Greninja" names a gold Mega card whose title is unreadable', () => {
+  const r = parseScanText(['STAGE2', 'Evolves from Frogadier', 'The Mega-Evolved form of', 'Greninja', 'Mortal Shuriken', 'Ninja Spinner']);
+  expect(r.names[0]).toBe('mega greninja ex');
+  expect(parseScanText(['The Mega-Evolved form of Greninja']).names[0]).toBe('mega greninja ex');
+});

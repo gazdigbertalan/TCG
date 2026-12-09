@@ -96,6 +96,17 @@ export function parseScanText(lines: string[]): ScanText {
   // "pidgeot" read, the rule box says ex: the card is "pidgeot ex", not the plain Pidgeot of other sets
   if (suffix) out.names = [...new Set(out.names.map((n) => (n.endsWith(` ${suffix}`) ? n : `${n} ${suffix}`)))];
   if (mega) out.names = [...new Set(out.names.map((n) => (n.startsWith('mega ') ? n : `mega ${n}`)))];
+  // "The Mega-Evolved form of Greninja" (often split after "form of"): the card is "Mega Greninja ex",
+  // even when the stylised name on a gold card cannot be read
+  for (let i = 0; i < clean.length; i++) {
+    const m = clean[i]!.match(/mega[\s-]*evolved form(?: of)?(?:\s+([a-z][a-z'.]+))?/);
+    if (!m) continue;
+    const base = m[1] ?? clean[i + 1]?.match(/^[a-z][a-z'.]+/)?.[0];
+    if (!base || ['the', 'of'].includes(base)) continue;
+    const full = `mega ${base} ex`;
+    out.names = [full, ...out.names.filter((n) => n !== full)];
+    break;
+  }
   out.names = out.names.slice(0, 6);
   return out;
 }
