@@ -4,7 +4,7 @@ import { alertEvent, appUser, cardScan, hotDeal, notification, sql, type Db } fr
 import type { ListingsConfig } from './config.js';
 import { getLatestRates } from './fx.js';
 import { recordPriceDaily } from './history.js';
-import { getCardListings, refreshCardListings, type ListingView } from './listings.js';
+import { dealLabelsOn, getCardListings, refreshCardListings, type ListingView } from './listings.js';
 
 // ───────────────────────── watch rules ─────────────────────────
 
@@ -308,7 +308,8 @@ export interface ScanResult { cards: number; listings: number; alerts: number; h
 
 export async function runAlertScan(db: Db, cfg: ListingsConfig, o: ScanOptions, log?: { warn: (o: object, m: string) => void }): Promise<ScanResult> {
   const fx = await getLatestRates(db);
-  const ids = await pickCardsToScan(db, o);
+  // the hot list only feeds deal labels: while they are off, scan watched cards alone
+  const ids = await pickCardsToScan(db, dealLabelsOn() ? o : { ...o, hotListSize: 0 });
   const res: ScanResult = { cards: 0, listings: 0, alerts: 0, hotDeals: 0, errors: 0 };
   let calls = 0;
   for (const id of ids) {
