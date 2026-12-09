@@ -166,7 +166,11 @@ export interface HotDealsResponse {
   items: (Listing & { foundAt: string })[];
 }
 
-export interface Me { user: { email: string | null; plan: 'free' | 'pro' | 'dealer'; displayCurrency: string; country: string } }
+export interface Me {
+  user: { email: string | null; plan: 'free' | 'pro' | 'dealer'; displayCurrency: string; country: string };
+  /** server switches: dealLabels is off until eBay allows rating its listings */
+  features?: { dealLabels: boolean };
+}
 
 export interface HistoryPoint { date: string; market: number | null; lowestAsk: number | null }
 

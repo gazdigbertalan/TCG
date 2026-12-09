@@ -5,7 +5,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { LargeHeader } from '../../components/ui/LargeHeader';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { ListingSkeleton } from '../../components/ui/Skeleton';
-import { useWatches } from '../../lib/api';
+import { useDealLabels, useWatches } from '../../lib/api';
 import { formatMoney, gradeLabel } from '../../lib/format';
 import { radius, space, type as tx, useColors } from '../../lib/theme';
 import type { Watch } from '../../lib/types';
@@ -20,6 +20,7 @@ function filterLabel(w: Watch): string {
 }
 
 function WatchRow({ w }: { w: Watch }) {
+  const dealLabels = useDealLabels();
   const c = useColors();
   const t = useT();
   const router = useRouter();
@@ -42,7 +43,7 @@ function WatchRow({ w }: { w: Watch }) {
               <Text style={[styles.tagText, { color: c.accent }]}>≤ {formatMoney(w.targetPrice, w.targetCurrency ?? 'EUR')}</Text>
             </View>
           )}
-          {w.notifyUnderpriced && (
+          {dealLabels && w.notifyUnderpriced && (
             <View style={[styles.tag, { backgroundColor: c.fill }]}>
               <Ionicons name="trending-down" size={11} color={c.muted} />
               <Text style={[styles.tagText, { color: c.muted }]}>{t('watchlist.deals')}</Text>
@@ -54,7 +55,7 @@ function WatchRow({ w }: { w: Watch }) {
         <Text style={[tx.caption, { color: c.muted }]}>{t('watchlist.lowest')}</Text>
         <Text style={[styles.price, { color: hit ? c.good : c.text }]}>{w.lowest ? formatMoney(w.lowest.total, w.lowest.currency) : '—'}</Text>
         {w.lowest && <Text style={[tx.caption, { color: c.muted }]}>{gradeLabel(w.lowest.grade)}</Text>}
-        {w.bestDeal?.label === 'underpriced' && (
+        {dealLabels && w.bestDeal?.label === 'underpriced' && (
           <Text style={[tx.caption, { color: c.good, fontWeight: '800' }]}>{t('watchlist.dealPct', { pct: w.bestDeal.diffPct })}</Text>
         )}
       </View>

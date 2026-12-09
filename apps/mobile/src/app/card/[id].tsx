@@ -10,7 +10,7 @@ import { PriceHistory } from '../../components/PriceHistory';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Row, Section } from '../../components/ui/Section';
 import { ListingSkeleton, Skeleton } from '../../components/ui/Skeleton';
-import { useCard, useCardListings, useCollection, useForceRefreshCard, useWatches } from '../../lib/api';
+import { useCard, useCardListings, useCollection, useForceRefreshCard, useWatches, useDealLabels } from '../../lib/api';
 import { formatMoney, timeAgo } from '../../lib/format';
 import { radius, shadow, space, type as tx, useColors } from '../../lib/theme';
 import type { CardDetail, ReferencePrice } from '../../lib/types';
@@ -37,6 +37,7 @@ export default function CardScreen() {
   const { id, scanned } = useLocalSearchParams<{ id: string; scanned?: string }>();
   const c = useColors();
   const t = useT();
+  const dealLabels = useDealLabels();
   const typeLabel = (k: string) => (k in PRICE_TYPES ? t(`card.priceType.${k}` as TKey) : k);
   const gradeLabel = (k: string) => (k.startsWith('G:') ? t('card.anyGrader', { grade: k.slice(2) }) : k.replace(':', ' '));
   const insets = useSafeAreaInsets();
@@ -153,13 +154,15 @@ export default function CardScreen() {
         {/* Key numbers */}
         <View style={styles.stats}>
           <Stat label={t('card.rawMarket')} value={trend ? refMoney(trend) : '—'} hint={t(trend ? 'card.cardmarketTrend' : 'card.noData')} />
-          <Stat label={t('card.lowestNow')} value={cheapest?.converted ? formatMoney(cheapest.converted.total ?? cheapest.converted.price, cheapest.converted.currency) : '—'} hint={cheapest ? (cheapest.grader ? `${cheapest.grader} ${cheapest.grade}` : t('common.raw')) : t('search.listingCount', { count: items.length })} />
+          {dealLabels && <Stat label={t('card.lowestNow')} value={cheapest?.converted ? formatMoney(cheapest.converted.total ?? cheapest.converted.price, cheapest.converted.currency) : '—'} hint={cheapest ? (cheapest.grader ? `${cheapest.grader} ${cheapest.grade}` : t('common.raw')) : t('search.listingCount', { count: items.length })} />}
+          {dealLabels && (
           <Stat
-            label={t('card.bestDeal')}
-            value={best ? `${best.deal!.diffPct > 0 ? '+' : '−'}${Math.abs(best.deal!.diffPct)}%` : '—'}
-            hint={best ? (best.grader ? `${best.grader} ${best.grade}` : t('common.raw')) : t('card.vsMarket')}
-            tone={best?.deal!.label === 'underpriced' ? 'good' : undefined}
-          />
+              label={t('card.bestDeal')}
+              value={best ? `${best.deal!.diffPct > 0 ? '+' : '−'}${Math.abs(best.deal!.diffPct)}%` : '—'}
+              hint={best ? (best.grader ? `${best.grader} ${best.grade}` : t('common.raw')) : t('card.vsMarket')}
+              tone={best?.deal!.label === 'underpriced' ? 'good' : undefined}
+            />
+          )}
         </View>
 
         <PriceHistory cardId={card.id} inset={PAD} />

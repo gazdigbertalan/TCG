@@ -12,7 +12,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { Section } from '../../components/ui/Section';
 import { ListingSkeleton, Skeleton } from '../../components/ui/Skeleton';
 import { useT } from '../../i18n';
-import { useProduct, useProductListings } from '../../lib/api';
+import { useProduct, useProductListings, useDealLabels } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { radius, space, type as tx, useColors } from '../../lib/theme';
 import type { ListingFilter } from '../../lib/types';
@@ -23,6 +23,7 @@ export default function ProductScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const c = useColors();
   const t = useT();
+  const dealLabels = useDealLabels();
   const insets = useSafeAreaInsets();
   const { data: product, isLoading, error } = useProduct(id);
   const [filter, setFilter] = useState<ListingFilter>(DEFAULT_FILTER);
@@ -73,13 +74,15 @@ export default function ProductScreen() {
 
         <View style={styles.stats}>
           <Stat label={t('card.lowestNow')} value={cheapest?.converted ? formatMoney(total(cheapest), cheapest.converted.currency) : '—'} hint={t('search.listingCount', { count: items.length })} />
-          <Stat label={t('sealed.typicalAsk')} value={ref ? formatMoney(ref.displayValue, ref.displayCurrency) : '—'} hint={ref ? t('search.listingCount', { count: ref.sampleSize ?? 0 }) : t('card.noData')} />
+          {dealLabels && <Stat label={t('sealed.typicalAsk')} value={ref ? formatMoney(ref.displayValue, ref.displayCurrency) : '—'} hint={ref ? t('search.listingCount', { count: ref.sampleSize ?? 0 }) : t('card.noData')} />}
+          {dealLabels && (
           <Stat
-            label={t('card.bestDeal')}
-            value={best ? `${best.deal!.diffPct > 0 ? '+' : '−'}${Math.abs(best.deal!.diffPct)}%` : '—'}
-            hint={best?.hotDeal ? t('sealed.hotDeal') : t('sealed.typicalAsk')}
-            tone={best?.deal!.label === 'underpriced' ? 'good' : undefined}
-          />
+              label={t('card.bestDeal')}
+              value={best ? `${best.deal!.diffPct > 0 ? '+' : '−'}${Math.abs(best.deal!.diffPct)}%` : '—'}
+              hint={best?.hotDeal ? t('sealed.hotDeal') : t('sealed.typicalAsk')}
+              tone={best?.deal!.label === 'underpriced' ? 'good' : undefined}
+            />
+          )}
         </View>
 
         <Section title={`${t('card.liveListings')}${items.length ? ` · ${items.length}` : ''}`} right={<SortToggle value={filter} onChange={setFilter} />} plain>

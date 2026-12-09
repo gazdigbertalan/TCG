@@ -1,4 +1,4 @@
-import { MARKETPLACE_IDS } from '@tcg/services';
+import { MARKETPLACE_IDS, dealLabelsOn } from '@tcg/services';
 import { DISPLAY_CURRENCIES, EU_COUNTRIES, GRADERS, parseCardQuery } from '@tcg/core';
 import { sql, type Db } from '@tcg/db';
 import type { FxRates } from '@tcg/core';
@@ -70,6 +70,7 @@ export async function listingRoutes(app: FastifyInstance, db: Db, cfg: ListingsC
 
   /** The listings a median ask was taken from, by id (the sample sheet): stored data only, cheapest first. */
   app.post('/cards/:id/listings/sample', async (req, reply) => {
+    if (!dealLabelsOn()) return reply.code(404).send({ error: 'deal labels are off' });
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
     const b = z.object({
       ids: z.array(z.uuid()).min(1).max(1000),

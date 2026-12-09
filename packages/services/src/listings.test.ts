@@ -175,3 +175,12 @@ describe('refreshCardListings + getCardListings', () => {
     expect(ending.map((l) => l.externalId)).toEqual(['svc-test-auc-soon', 'svc-test-auc-late']);
   });
 });
+
+describe('deal labels switch', () => {
+  it('is off in production unless DEAL_LABELS=on', async () => {
+    const { dealLabelsOn } = await import('./listings.js');
+    expect(dealLabelsOn({} as NodeJS.ProcessEnv)).toBe(false);
+    expect(dealLabelsOn({ DEAL_LABELS: 'on' } as NodeJS.ProcessEnv)).toBe(true);
+    expect(dealLabelsOn({ DEAL_LABELS: 'off', VITEST: 'true' } as NodeJS.ProcessEnv)).toBe(false);
+  });
+});

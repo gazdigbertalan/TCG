@@ -1,3 +1,4 @@
+import { dealLabelsOn } from '@tcg/services';
 import { DISPLAY_CURRENCIES } from '@tcg/core';
 import { UI_LANGUAGES } from '@tcg/services';
 import { appUser, eq, sql, type Db } from '@tcg/db';
@@ -11,7 +12,7 @@ const Patch = z.object({
 }).strict();
 
 export async function meRoutes(app: FastifyInstance, db: Db, auth: preHandlerHookHandler) {
-  app.get('/me', { preHandler: auth }, async (req) => ({ user: req.user }));
+  app.get('/me', { preHandler: auth }, async (req) => ({ user: req.user, features: { dealLabels: dealLabelsOn() } }));
 
   app.patch('/me', { preHandler: auth }, async (req) => {
     const body = Patch.parse(req.body);

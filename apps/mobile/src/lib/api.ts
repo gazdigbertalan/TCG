@@ -224,6 +224,11 @@ export function useMe() {
   return useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/v1/me'), staleTime: 60_000 });
 }
 
+/** Deal labels, ask medians, under-market alerts and hot deals: off until eBay allows them (server switch). */
+export function useDealLabels(): boolean {
+  return useMe().data?.features?.dealLabels ?? false;
+}
+
 export function useWatches(cardId?: string) {
   const api = useApi();
   const { currency } = usePrefs();

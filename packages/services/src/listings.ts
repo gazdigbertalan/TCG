@@ -591,7 +591,17 @@ export function gapToNext(sorted: number[] | undefined, eur: number): number | n
   return Math.round((1 - eur / others[0]!) * 1000) / 10;
 }
 
+/**
+ * Deal labels ("−40 % under market", ask medians, under-market alerts, hot deals) rate eBay listings against a
+ * price, which eBay's API licence (9(e)) may count as modelling prices: off until eBay agrees in writing.
+ * DEAL_LABELS=on turns them on; tests run with them on unless they say otherwise.
+ */
+export function dealLabelsOn(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.DEAL_LABELS != null ? env.DEAL_LABELS.trim().toLowerCase() === 'on' : !!env.VITEST;
+}
+
 async function attachDeals(db: Db, views: ListingView[], cardIds: string[], to: string, rates: FxRates) {
+  if (!dealLabelsOn()) return;
   const refs = await loadReferences(db, [...new Set(views.map((v) => v.card.id))].filter((id) => cardIds.includes(id)));
   // asking prices only: a current bid is not an ask, a worn raw card is not a Near Mint ask
   // listings are compared within their printing: a 1st Edition, a Master Ball pattern or a reverse holo is

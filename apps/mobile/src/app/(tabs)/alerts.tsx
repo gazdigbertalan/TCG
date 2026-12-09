@@ -10,7 +10,7 @@ import { LargeHeader } from '../../components/ui/LargeHeader';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { Segmented } from '../../components/ui/Segmented';
 import { ListingSkeleton } from '../../components/ui/Skeleton';
-import { useAlerts, useDeleteAlerts, useHotDeals, useMarkRead, useMe } from '../../lib/api';
+import { useAlerts, useDealLabels, useDeleteAlerts, useHotDeals, useMarkRead, useMe } from '../../lib/api';
 import { timeAgo } from '../../lib/format';
 import { radius, space, type as tx, useColors } from '../../lib/theme';
 import type { AlertItem } from '../../lib/types';
@@ -50,6 +50,7 @@ export default function AlertsScreen() {
   const alerts = useAlerts();
   const hot = useHotDeals();
   const me = useMe();
+  const dealLabels = useDealLabels();
   const markRead = useMarkRead();
   const del = useDeleteAlerts();
   // selection mode (long press an alert): tap to pick, then delete the picked ones
@@ -101,12 +102,12 @@ export default function AlertsScreen() {
     >
       <Segmented<Tab> value={tab} onChange={setTab} options={[
         { label: unread ? t('alerts.mineCount', { count: unread }) : t('alerts.mine'), value: 'mine' },
-        { label: t('alerts.hot'), value: 'hot' },
+        ...(dealLabels ? [{ label: t('alerts.hot'), value: 'hot' as Tab }] : []),
       ]} />
     </LargeHeader>
   );
 
-  if (tab === 'mine') {
+  if (tab === 'mine' || !dealLabels) {
     return (
       <View style={[styles.flex, { backgroundColor: c.bg }]}>
         {header}

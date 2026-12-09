@@ -5,7 +5,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chips } from '../../components/Chips';
 import { Row, Section } from '../../components/ui/Section';
-import { ApiError, useCard, useDeleteWatch, useSaveWatch, useWatches } from '../../lib/api';
+import { ApiError, useCard, useDeleteWatch, useSaveWatch, useWatches, useDealLabels } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { usePrefs } from '../../lib/prefs';
 import { radius, space, type as tx, useColors } from '../../lib/theme';
@@ -31,6 +31,7 @@ export default function WatchEditor() {
   const [kind, setKind] = useState<Kind>('all');
   const [minGrade, setMinGrade] = useState<number | null>(null);
   const [target, setTarget] = useState('');
+  const dealLabels = useDealLabels();
   const [underpriced, setUnderpriced] = useState(true);
   const [dropPct, setDropPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,14 +54,14 @@ export default function WatchEditor() {
   const onSave = () => {
     setError(null);
     if (!targetValid) return setError(t('watch.invalidTarget'));
-    if (targetNum == null && !underpriced && dropPct == null) return setError(t('watch.needRule'));
+    if (targetNum == null && !(underpriced && dealLabels) && dropPct == null) return setError(t('watch.needRule'));
     const input = {
       grading: kind === 'raw' ? 'raw' as const : kind === 'all' ? (minGrade != null ? 'graded' as const : 'all' as const) : 'graded' as const,
       grader: kind === 'all' || kind === 'raw' ? null : kind,
       minGrade: kind === 'raw' ? null : minGrade,
       targetPrice: targetNum,
       targetCurrency: targetNum != null ? targetCurrency : null,
-      notifyUnderpriced: underpriced,
+      notifyUnderpriced: underpriced && dealLabels,
       dropPct,
     };
     save.mutate({ id: existing?.id, cardId, input }, {
@@ -123,14 +124,14 @@ export default function WatchEditor() {
               <Text style={[tx.callout, { color: c.muted, fontWeight: '700' }]}>{targetCurrency}</Text>
             </View>
           </Row>
-          <Row label={t('watch.underMarket')}>
+          {dealLabels && (<Row label={t('watch.underMarket')}>
             <Switch
               value={underpriced}
               onValueChange={setUnderpriced}
               trackColor={{ true: c.brass, false: c.outline }}
               thumbColor={Platform.OS === 'android' ? (underpriced ? c.onChrome : c.card) : undefined}
             />
-          </Row>
+          </Row>)}
           <View style={styles.pad}>
             <Text style={[tx.body, { color: c.text }]}>{t('watch.priceCut')}</Text>
             <Chips<number | null>
