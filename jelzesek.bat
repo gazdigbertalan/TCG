@@ -1,6 +1,9 @@
 @echo off
 chcp 65001 >nul
-cd /d "%~dp0"
+rem runs from a copy in %TEMP%: "git pull" may rewrite this file while it runs
+if "%~1"=="" (copy /y "%~f0" "%TEMP%\%~nx0" >nul & "%TEMP%\%~nx0" "%~dp0")
+set "ROOT=%~1"
+cd /d "%ROOT%"
 title Holo Hunter - jelzesek
 echo.
 echo  ==========================================
@@ -28,7 +31,7 @@ echo  ==========================================
 echo   KESZ! Megnyilik a Jegyzettombben az eredmeny.
 echo   Ctrl+A, Ctrl+C, aztan illeszd be a chatbe.
 echo  ==========================================
-start "" notepad "%~dp0jelzesek.md"
+start "" notepad "%ROOT%jelzesek.md"
 pause
 exit /b 0
 
