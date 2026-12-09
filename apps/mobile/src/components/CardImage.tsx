@@ -67,7 +67,7 @@ export function CardBack({ label }: { label?: string }) {
             <View style={[styles.dot, { backgroundColor: c.brass }]} />
           </View>
         </View>
-        <Text style={[styles.brand, { color: c.brass }]}>TCG RADAR</Text>
+        <Text style={[styles.brand, { color: c.brass }]}>HOLO HUNTER</Text>
         {label ? <Text style={[styles.label, { color: c.chromeMuted }]} numberOfLines={2}>{label}</Text> : null}
       </View>
     </View>

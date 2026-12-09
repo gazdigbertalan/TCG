@@ -3,8 +3,8 @@
  * listing and Clerk can link one public URL. Update EFFECTIVE when the text changes.
  */
 export const EFFECTIVE = '2026-12-09';
-/** the app's public name: one place to change it (the name 'TCG Radar' is taken by another app) */
-export const APP_NAME = 'TCG Radar';
+/** the app's public name: one place to change it */
+export const APP_NAME = 'Holo Hunter';
 const CONTROLLER = 'Gazdig Bertalan';
 const CONTACT = 'gazdigbertalan@gmail.com';
 

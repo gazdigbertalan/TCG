@@ -10,12 +10,15 @@ const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? ((require('fs') a
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
+  // the public name ('TCG Radar' is another company's app); slug, scheme and package id stay, so the EAS project,
+  // Firebase, sign-in redirects and installed copies keep working
+  name: 'Holo Hunter',
   android: { ...config.android, ...(googleServicesFile ? { googleServicesFile } : {}) },
   plugins: [
     ...(config.plugins ?? []),
     // card scanner: photos only, no video, no microphone, no barcodes
     ['expo-camera', {
-      cameraPermission: 'TCG Radar uses the camera to scan your cards and look up their prices.',
+      cameraPermission: 'Holo Hunter uses the camera to scan your cards and look up their prices.',
       microphonePermission: false,
       recordAudioAndroid: false,
       barcodeScannerEnabled: false,
@@ -23,7 +26,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // pictures from the gallery for card recognition and price checks: the system photo picker. Its camera
     // option stays unset: `false` would block the CAMERA permission the scanner needs.
     ['expo-image-picker', {
-      photosPermission: 'TCG Radar reads the card name and price from the picture you choose.',
+      photosPermission: 'Holo Hunter reads the card name from the picture you choose.',
       microphonePermission: false,
     }],
     // card identification: texts and screenshots shared from other apps

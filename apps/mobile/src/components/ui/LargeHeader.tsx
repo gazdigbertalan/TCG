@@ -11,7 +11,7 @@ export function LargeHeader({ title, right, children }: { title: string; right?:
     <View style={[styles.root, { paddingTop: insets.top + space.sm, backgroundColor: c.chrome, borderBottomColor: c.chromeBorder }]}>
       <View style={styles.row}>
         <View>
-          <Text style={[styles.eyebrow, { color: c.brass }]}>TCG RADAR</Text>
+          <Text style={[styles.eyebrow, { color: c.brass }]}>HOLO HUNTER</Text>
           <Text style={[tx.largeTitle, { color: c.onChrome }]}>{title}</Text>
         </View>
         {right}

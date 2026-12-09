@@ -1,4 +1,4 @@
-# TCG Radar roadmap
+# Holo Hunter roadmap
 
 Business model: subscription (Free / Pro / Dealer) + eBay Partner Network affiliate links. No ads.
 Launch: Android first, Hungarian collector community, English UI.
@@ -76,7 +76,7 @@ Booster packs, booster bundles, Elite Trainer Boxes, booster boxes.
 - [ ] Products on the watchlist + push for sealed hot deals (the alert pipeline is card-only today)
 - [ ] Validate recognition accuracy once the live eBay key is in
 
-## "Is this a good price?" — share to TCG Radar
+## "Is this a good price?" — share to Holo Hunter
 
 Facebook groups/Marketplace have no API (Groups API removed in April 2024) and scraping is against Meta's terms
 and GDPR-risky, so we never collect them. Instead the user shares a post to the app themselves:

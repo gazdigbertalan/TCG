@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'TCG Radar: find underpriced graded Pokémon cards',
+  title: 'Holo Hunter: find underpriced graded Pokémon cards',
   description: 'Live eBay listings vs. market prices, landed cost to your door in EUR or HUF, and instant push alerts.',
 };
 

@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title TCG Radar - csoportositas ellenorzese
+title Holo Hunter - csoportositas ellenorzese
 echo.
 echo  ==========================================
-echo   TCG Radar - csoportositas ellenorzese (kb. 70 lap)
+echo   Holo Hunter - csoportositas ellenorzese (kb. 70 lap)
 echo   Nem kell semmit beirnod, csak varj.
 echo  ==========================================
 echo.

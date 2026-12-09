@@ -1,4 +1,4 @@
-# TCG Radar
+# Holo Hunter
 
 Deal finder for graded Pokémon cards: live eBay listings vs. market reference prices, landed cost to EU buyers, push alerts.
 

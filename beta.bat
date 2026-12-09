@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title TCG Radar - beta APK
+title Holo Hunter - beta APK
 echo.
 echo  ==========================================
 echo   Beta APK keszitese (onallo app, a teszteloknek is)

@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title TCG Radar - uj APK
+title Holo Hunter - uj APK
 echo.
 echo  ==========================================
-echo   Uj TCG Radar APK keszitese (kamera, galeria, megosztas)
+echo   Uj Holo Hunter APK keszitese (kamera, galeria, megosztas)
 echo   Az APK az Expo felhojeben keszul, kb. 15-25 perc.
 echo  ==========================================
 echo.

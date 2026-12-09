@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title TCG Radar - jelzesek
+title Holo Hunter - jelzesek
 echo.
 echo  ==========================================
-echo   TCG Radar - hibas parositas jelzesek
+echo   Holo Hunter - hibas parositas jelzesek
 echo   Nem kell semmit beirnod, csak varj.
 echo  ==========================================
 echo.

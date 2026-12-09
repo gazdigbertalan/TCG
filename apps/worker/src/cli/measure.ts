@@ -156,7 +156,7 @@ try {
   const sealedSample = [...sealedKept].sort((a, b) => a.id.localeCompare(b.id)).filter((_, i) => i % Math.max(1, Math.floor(sealedKept.length / 30)) === 0).slice(0, 30);
 
   const lines = [
-    `# TCG Radar live eBay measurement`,
+    `# Holo Hunter live eBay measurement`,
     ``,
     `${start.toISOString().slice(0, 16).replace('T', ' ')} UTC · ${rows.length} cards · marketplaces: ${cfg.marketplaces.join(', ')} · delivery ${cfg.deliveryCountry}`,
     `Hot deal rule: ≥${hot.minPct}% under market, reference ≥ €${hot.minReferenceEur}, seller ≥ ${hot.minSellerFeedbackPct}%, match ≥ ${hot.minMatchConfidence}; against other asks also ≥${hot.minGapPct}% under the next-cheapest ask`,

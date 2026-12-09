@@ -42,7 +42,7 @@ export function Waitlist() {
       <section className="hero">
         <span className="badge">iOS & Android · beta soon</span>
         <h1>Find underpriced graded Pokémon cards before anyone else.</h1>
-        <p className="lead">TCG Radar watches eBay around the clock, compares every listing with real market prices, adds shipping, VAT and customs to your door, and pings your phone when there&apos;s a deal.</p>
+        <p className="lead">Holo Hunter watches eBay around the clock, compares every listing with real market prices, adds shipping, VAT and customs to your door, and pings your phone when there&apos;s a deal.</p>
         {form}
         {state === 'ok' && <p className="ok">You&apos;re on the list. We&apos;ll email you when the beta opens.</p>}
         {state === 'error' && <p className="err">Something went wrong. Please try again.</p>}

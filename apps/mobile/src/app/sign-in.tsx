@@ -53,7 +53,7 @@ export default function SignInScreen() {
       </View>
 
       <View style={styles.hero}>
-        <Text style={[styles.logo, { color: c.brass }]}>TCG RADAR</Text>
+        <Text style={[styles.logo, { color: c.brass }]}>HOLO HUNTER</Text>
         <Text style={[styles.tagline, { color: c.onChrome }]}>{t('signIn.tagline')}</Text>
         {FEATURES.map(([icon, text]) => (
           <View key={text} style={styles.feature}>

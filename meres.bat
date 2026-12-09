@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title TCG Radar - eBay meres
+title Holo Hunter - eBay meres
 echo.
 echo  ==========================================
-echo   TCG Radar - eBay meres (kb. 50 lap)
+echo   Holo Hunter - eBay meres (kb. 50 lap)
 echo   Nem kell semmit beirnod, csak varj.
 echo  ==========================================
 echo.
