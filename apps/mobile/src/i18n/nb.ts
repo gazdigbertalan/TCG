@@ -76,7 +76,7 @@ export const nb: Translation = {
     planLimit: 'Gratisplanen følger opptil 5 kort. Fjern ett eller oppgrader til Pro.', saveFailed: 'Kunne ikke lagre. Sjekk tilkoblingen.',
     save: 'Lagre endringer', create: 'Følg kortet', remove: 'Slutt å følge',
   },
-  scan: {
+  scan: { glare: "Unngå gjenskinn: vipp et blankt holo litt.",
     tapToScan: "Legg kortet i rammen, og trykk på knappen",
     shutter: "Skann kortet",
     fromGallery: "Fra et bilde",

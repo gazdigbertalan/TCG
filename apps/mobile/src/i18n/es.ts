@@ -141,7 +141,7 @@ export const es: Translation = {
     create: 'Seguir esta carta',
     remove: 'Dejar de seguir',
   },
-  scan: {
+  scan: { glare: "Evita reflejos: inclina un poco las holo brillantes.",
     tapToScan: "Pon la carta en el marco y toca el botón",
     shutter: "Escanear la carta",
     fromGallery: "Desde una imagen",

@@ -141,7 +141,7 @@ export const hu: Translation = {
     create: 'Lap figyelése',
     remove: 'Figyelés leállítása',
   },
-  scan: {
+  scan: { glare: "Kerüld a tükröződést: fényes holót kicsit dönts meg.",
     tapToScan: "Tedd a kártyát a keretbe, majd nyomd meg a gombot",
     shutter: "Kártya beolvasása",
     fromGallery: "Képből",

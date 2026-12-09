@@ -76,7 +76,7 @@ export const lv: Translation = {
     planLimit: 'Bezmaksas plānā var sekot līdz 5 kārtīm. Noņem vienu vai pārej uz Pro.', saveFailed: 'Neizdevās saglabāt. Pārbaudi savienojumu.',
     save: 'Saglabāt izmaiņas', create: 'Sekot kārtij', remove: 'Pārtraukt sekošanu',
   },
-  scan: {
+  scan: { glare: "Izvairies no atspīduma: spīdīgu holo nedaudz sasver.",
     tapToScan: "Ievietojiet kārti rāmī un pieskarieties pogai",
     shutter: "Skenēt kārti",
     fromGallery: "No attēla",

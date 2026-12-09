@@ -76,7 +76,7 @@ export const da: Translation = {
     planLimit: 'Gratisplanen overvåger op til 5 kort. Fjern ét, eller opgrader til Pro.', saveFailed: 'Kunne ikke gemme. Tjek forbindelsen.',
     save: 'Gem ændringer', create: 'Overvåg kortet', remove: 'Stop overvågning',
   },
-  scan: {
+  scan: { glare: "Undgå genskin: vip et blankt holo lidt.",
     tapToScan: "Læg kortet i rammen, og tryk på knappen",
     shutter: "Scan kortet",
     fromGallery: "Fra et billede",

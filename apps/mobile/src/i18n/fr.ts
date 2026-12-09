@@ -141,7 +141,7 @@ export const fr: Translation = {
     create: 'Suivre cette carte',
     remove: 'Ne plus suivre',
   },
-  scan: {
+  scan: { glare: "Évite les reflets : incline un peu les holos brillantes.",
     tapToScan: "Placez la carte dans le cadre, puis touchez le bouton",
     shutter: "Scanner la carte",
     fromGallery: "Depuis une image",

@@ -76,7 +76,7 @@ export const fi: Translation = {
     planLimit: 'Ilmaisversiossa voit seurata enintään 5 korttia. Poista yksi tai siirry Prohon.', saveFailed: 'Tallennus epäonnistui. Tarkista yhteys.',
     save: 'Tallenna muutokset', create: 'Seuraa korttia', remove: 'Lopeta seuranta',
   },
-  scan: {
+  scan: { glare: "Vältä heijastuksia: kallista kiiltävää holoa hieman.",
     tapToScan: "Aseta kortti kehykseen ja napauta painiketta",
     shutter: "Skannaa kortti",
     fromGallery: "Kuvasta",

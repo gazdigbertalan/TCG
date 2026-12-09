@@ -76,7 +76,7 @@ export const lt: Translation = {
     planLimit: 'Nemokamas planas leidžia stebėti iki 5 kortelių. Pašalink vieną arba pereik prie Pro.', saveFailed: 'Nepavyko išsaugoti. Patikrink ryšį.',
     save: 'Išsaugoti', create: 'Stebėti kortelę', remove: 'Nebestebėti',
   },
-  scan: {
+  scan: { glare: "Venk atspindžių: blizgią holo šiek tiek pakreipk.",
     tapToScan: "Įdėkite kortelę į rėmelį ir bakstelėkite mygtuką",
     shutter: "Nuskaityti kortelę",
     fromGallery: "Iš vaizdo",

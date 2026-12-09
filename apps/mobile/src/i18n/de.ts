@@ -141,7 +141,7 @@ export const de: Translation = {
     create: 'Karte beobachten',
     remove: 'Nicht mehr beobachten',
   },
-  scan: {
+  scan: { glare: "Spiegelungen vermeiden: glänzende Holos leicht neigen.",
     tapToScan: "Karte in den Rahmen legen, dann auf den Knopf tippen",
     shutter: "Karte scannen",
     fromGallery: "Aus einem Bild",

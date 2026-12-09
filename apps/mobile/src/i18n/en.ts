@@ -144,7 +144,7 @@ export const en = {
     create: 'Watch this card',
     remove: 'Stop watching',
   },
-  scan: {
+  scan: { glare: "Avoid glare: tilt a shiny holo slightly.",
     tapToScan: "Put the card in the frame, then tap the button",
     shutter: "Scan the card",
     fromGallery: "From a picture",

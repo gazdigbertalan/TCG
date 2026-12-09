@@ -26,8 +26,18 @@ export async function fillMissingImages(db: Db, log: Logger, opts: { limit?: num
     }
   };
   await Promise.all(Array.from({ length: opts.concurrency ?? 8 }, worker));
-  log.info({ tried: rows.rows.length, found }, 'missing card images filled');
-  return { tried: rows.rows.length, found };
+  // still none (a set too new for either host, e.g. a Classic Collection reprint): the same card by the same
+  // illustrator elsewhere is the same artwork, so its picture stands in
+  const reused = (await db.execute(sql`
+    update card c set image_url = (
+      select o.image_url from card o
+      where o.name_normalized = c.name_normalized and o.illustrator = c.illustrator and o.image_url is not null and o.id <> c.id
+      order by o.id limit 1)
+    where c.image_url is null and c.illustrator is not null
+      and exists (select 1 from card o where o.name_normalized = c.name_normalized and o.illustrator = c.illustrator
+                  and o.image_url is not null and o.id <> c.id)`)).rowCount ?? 0;
+  log.info({ tried: rows.rows.length, found, reused }, 'missing card images filled');
+  return { tried: rows.rows.length, found, reused };
 }
 
 export function candidates(code: string, number: string): string[] {

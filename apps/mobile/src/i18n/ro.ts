@@ -76,7 +76,7 @@ export const ro: Translation = {
     planLimit: 'Planul gratuit urmărește până la 5 cărți. Elimină una sau treci la Pro.', saveFailed: 'Salvarea a eșuat. Verifică conexiunea.',
     save: 'Salvează', create: 'Urmărește cartea', remove: 'Nu mai urmări',
   },
-  scan: {
+  scan: { glare: "Evită reflexiile: înclină puțin holo-urile lucioase.",
     tapToScan: "Pune cartea în cadru, apoi atinge butonul",
     shutter: "Scanează cartea",
     fromGallery: "Dintr-o imagine",

@@ -76,7 +76,7 @@ export const sv: Translation = {
     planLimit: 'Gratisplanen bevakar upp till 5 kort. Ta bort ett eller uppgradera till Pro.', saveFailed: 'Kunde inte spara. Kontrollera anslutningen.',
     save: 'Spara ändringar', create: 'Bevaka kortet', remove: 'Sluta bevaka',
   },
-  scan: {
+  scan: { glare: "Undvik reflexer: luta en blank holo lite.",
     tapToScan: "Lägg kortet i ramen och tryck på knappen",
     shutter: "Skanna kortet",
     fromGallery: "Från en bild",

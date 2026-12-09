@@ -76,7 +76,7 @@ export const hr: Translation = {
     planLimit: 'Besplatni paket prati do 5 karata. Ukloni jednu ili prijeđi na Pro.', saveFailed: 'Spremanje nije uspjelo. Provjeri vezu.',
     save: 'Spremi promjene', create: 'Prati kartu', remove: 'Prestani pratiti',
   },
-  scan: {
+  scan: { glare: "Izbjegavaj odsjaj: sjajni holo malo nagni.",
     tapToScan: "Stavi kartu u okvir pa dodirni gumb",
     shutter: "Skeniraj kartu",
     fromGallery: "Sa slike",

@@ -76,7 +76,7 @@ export const sl: Translation = {
     planLimit: 'Brezplačni paket spremlja do 5 kart. Odstrani eno ali preidi na Pro.', saveFailed: 'Shranjevanje ni uspelo. Preveri povezavo.',
     save: 'Shrani spremembe', create: 'Spremljaj karto', remove: 'Prenehaj spremljati',
   },
-  scan: {
+  scan: { glare: "Izogibaj se odsevom: sijoč holo malo nagni.",
     tapToScan: "Postavi karto v okvir in tapni gumb",
     shutter: "Skeniraj karto",
     fromGallery: "Iz slike",

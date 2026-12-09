@@ -76,7 +76,7 @@ export const et: Translation = {
     planLimit: 'Tasuta pakett jälgib kuni 5 kaarti. Eemalda üks või mine üle Pro-le.', saveFailed: 'Salvestamine ebaõnnestus. Kontrolli ühendust.',
     save: 'Salvesta muudatused', create: 'Jälgi kaarti', remove: 'Lõpeta jälgimine',
   },
-  scan: {
+  scan: { glare: "Väldi peegeldust: kalluta läikivat holot veidi.",
     tapToScan: "Pane kaart raami sisse ja puuduta nuppu",
     shutter: "Skanni kaart",
     fromGallery: "Pildilt",

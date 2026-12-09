@@ -76,7 +76,7 @@ export const pt: Translation = {
     planLimit: 'O plano gratuito segue até 5 cartas. Remove uma ou passa para Pro.', saveFailed: 'Não foi possível guardar. Verifica a ligação.',
     save: 'Guardar alterações', create: 'Seguir esta carta', remove: 'Deixar de seguir',
   },
-  scan: {
+  scan: { glare: "Evita reflexos: inclina um pouco as holo brilhantes.",
     tapToScan: "Coloque a carta na moldura e toque no botão",
     shutter: "Digitalizar a carta",
     fromGallery: "De uma imagem",

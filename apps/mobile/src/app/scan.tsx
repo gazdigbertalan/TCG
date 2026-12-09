@@ -100,7 +100,7 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
     );
   }
 
-  const statusText = { looking: t('scan.tapToScan'), reading: t('scan.reading'), unsure: t('scan.unsure'), nothing: t('scan.nothing') }[status];
+  const statusText = { looking: `${t('scan.tapToScan')}\n${t('scan.glare')}`, reading: t('scan.reading'), unsure: t('scan.unsure'), nothing: t('scan.nothing') }[status];
   return (
     <View style={[styles.flex, { backgroundColor: '#000' }]}>
       <CameraView ref={ref} style={StyleSheet.absoluteFill} facing="back" enableTorch={torch} autofocus="on" onCameraReady={() => setReady(true)} />

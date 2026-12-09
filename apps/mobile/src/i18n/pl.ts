@@ -141,7 +141,7 @@ export const pl: Translation = {
     create: 'Obserwuj tę kartę',
     remove: 'Przestań obserwować',
   },
-  scan: {
+  scan: { glare: "Unikaj odblasków: lekko przechyl błyszczące holo.",
     tapToScan: "Umieść kartę w ramce i dotknij przycisku",
     shutter: "Skanuj kartę",
     fromGallery: "Z obrazu",

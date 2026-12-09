@@ -141,7 +141,7 @@ export const nl: Translation = {
     create: 'Deze kaart volgen',
     remove: 'Niet meer volgen',
   },
-  scan: {
+  scan: { glare: "Vermijd schittering: kantel een glanzende holo een beetje.",
     tapToScan: "Leg de kaart in het kader en tik op de knop",
     shutter: "Kaart scannen",
     fromGallery: "Uit een afbeelding",

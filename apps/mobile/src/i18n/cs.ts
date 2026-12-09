@@ -76,7 +76,7 @@ export const cs: Translation = {
     planLimit: 'Bezplatný plán sleduje až 5 karet. Jednu odeber nebo přejdi na Pro.', saveFailed: 'Uložení se nezdařilo. Zkontroluj připojení.',
     save: 'Uložit změny', create: 'Sledovat kartu', remove: 'Přestat sledovat',
   },
-  scan: {
+  scan: { glare: "Vyhni se odleskům: lesklé holo trochu nakloň.",
     tapToScan: "Dej kartu do rámečku a klepni na tlačítko",
     shutter: "Naskenovat kartu",
     fromGallery: "Z obrázku",

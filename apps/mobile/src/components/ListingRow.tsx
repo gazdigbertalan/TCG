@@ -96,7 +96,13 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
       accessibilityLabel={`${listing.title}, ${price}`}
     >
       {/* seller's photo, else the catalog art, else a card back */}
-      <CardImage sources={[listing.imageUrl, lowRes(card.imageUrl)]} style={[styles.thumb, { backgroundColor: c.fill }]} transition={150} recyclingKey={listing.id} />
+      <View>
+        <CardImage sources={[listing.imageUrl, lowRes(card.imageUrl)]} style={[styles.thumb, { backgroundColor: c.fill }]} transition={150} recyclingKey={listing.id} />
+        {/* long press opens the photo large: the small magnifier says so */}
+        <View style={[styles.zoom, { backgroundColor: c.chromeFill }]} pointerEvents="none">
+          <Ionicons name="expand-outline" size={11} color={c.onChrome} />
+        </View>
+      </View>
       <View style={styles.info}>
         <View style={styles.badges}>
           {listing.product ? null : <GradeBadge listing={listing} />}
@@ -174,7 +180,7 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
       </View>
     </PressableScale>
     {canShowSample && sampleOpen && <AskSampleSheet listing={listing} visible onClose={() => setSampleOpen(false)} />}
-    {preview && <ImagePreview uri={listing.imageUrl} fallback={card.imageUrl} title={listing.title} onClose={() => setPreview(false)} />}
+    {preview && <ImagePreview uri={listing.imageUrl} fallback={card.imageUrl} title={`${cardLine}\n${price}`} onClose={() => setPreview(false)} />}
     </>
   );
 }
@@ -182,6 +188,7 @@ export function ListingRow({ listing, showCard = false }: { listing: Listing; sh
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.md, padding: space.md, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth },
   thumb: { width: 76, height: 102, borderRadius: radius.sm, overflow: 'hidden' },
+  zoom: { position: 'absolute', right: 3, bottom: 3, width: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', opacity: 0.85 },
   info: { flex: 1, gap: 6 },
   badges: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, borderWidth: 1 },
