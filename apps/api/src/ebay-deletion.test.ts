@@ -21,3 +21,16 @@ describe('eBay account deletion endpoint', () => {
     expect(res.statusCode).toBe(204);
   });
 });
+
+describe('legal pages', () => {
+  it('serves the privacy notice and terms in Hungarian and English', async () => {
+    const { legalRoutes } = await import('./routes/legal.js');
+    const a = Fastify();
+    await legalRoutes(a);
+    const hu = await a.inject({ url: '/privacy?lang=hu' });
+    expect(hu.headers['content-type']).toContain('text/html');
+    expect(hu.body).toContain('Adatvédelmi tájékoztató');
+    expect((await a.inject({ url: '/terms', headers: { 'accept-language': 'en-GB' } })).body).toContain('third-party beneficiary');
+    await a.close();
+  });
+});
