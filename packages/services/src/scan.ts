@@ -12,6 +12,8 @@ export interface ScanCandidate {
   /** higher is better: name similarity (0–1) + 2 for the number + 1 each for the set size and set code */
   score: number;
   numberMatch: boolean;
+  /** the set size read off the card is this card's set size */
+  totalMatch?: boolean;
   /** how much the read name looks like this card's (0–1) */
   nameScore?: number;
 }
@@ -30,11 +32,14 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
   const names = t.names.slice(0, 6);
   if (!names.length && !t.number) return { candidates: [], confident: false };
   const nameScore = names.length
-    ? sql`greatest(${sql.join(names.map((n) => sql`similarity(c.name_normalized, ${n})`), sql`, `)})`
+    // whole-name similarity, or (a little lower) the read words found inside a longer name: "charizard x" in "mega charizard x ex"
+    ? sql`greatest(${sql.join(names.map((n) => sql`similarity(c.name_normalized, ${n}), 0.9 * word_similarity(${n}, c.name_normalized)`), sql`, `)})`
     : sql`0`;
   const nameFilter = names.length
-    ? sql`(${sql.join(names.map((n) => sql`c.name_normalized % ${n}`), sql` or `)})`
+    ? sql`(${sql.join(names.map((n) => sql`(c.name_normalized % ${n} or ${n} <% c.name_normalized)`), sql` or `)})`
     : sql`false`;
+  // a small digit lost at the front ("125" read as "25") is the most common misread on the tiny number
+  const near = t.number && /^\d{1,3}$/.test(t.number) ? `_${t.number}` : null;
   const numberFilter = t.number ? sql`c.number_normalized = ${t.number}` : sql`false`;
 
   const r = await db.execute<Record<string, unknown>>(sql`
@@ -43,14 +48,19 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
              s.id as set_id, s.name as set_name, s.code as set_code, s.official_count, s.release_date, s.series,
              ${nameScore}::float as name_score,
              ${t.number ? sql`(c.number_normalized = ${t.number})` : sql`false`} as number_match,
+             ${near ? sql`(c.number_normalized like ${near})` : sql`false`} as number_near,
              ${t.setTotal ? sql`(s.official_count = ${t.setTotal})` : sql`false`} as total_match,
+             ${t.setTotal ? sql`(s.official_count <> ${t.setTotal} and s.official_count::text like ${`${t.setTotal}%`})` : sql`false`} as total_near,
              ${t.setCode ? sql`(upper(s.ptcgo_code) = ${t.setCode})` : sql`false`} as code_match,
              ${t.illustrator ? sql`(similarity(lower(coalesce(c.illustrator, '')), ${t.illustrator}) > 0.5)` : sql`false`} as illus_match
       from card c join card_set s on s.id = c.set_id
       where ${numberFilter} or ${nameFilter}
     )
     select sc.*, hint.value as hint_value, hint.currency as hint_currency, hint.source as hint_source,
-           (name_score + case when number_match then 2 else 0 end + case when total_match then 1 else 0 end
+           (name_score
+              -- a number whose set size disagrees with the one read is worth less: one of the two is misread
+              + case when number_match then ${t.setTotal ? sql`case when total_match or total_near then 2 else 1 end` : sql`2`} else 0 end + case when total_match then 1 else 0 end
+              + case when number_near and name_score >= 0.6 then 1.2 else 0 end + case when total_near then 0.3 else 0 end
               + case when code_match then 1 else 0 end + case when illus_match then 0.8 else 0 end
               -- a name read clearly is worth more than a small number that is easy to misread
               + case when name_score >= 0.8 then 1.5 else 0 end) as score
@@ -80,12 +90,15 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
     priceHint: x.hint_value != null ? { value: Number(x.hint_value), currency: String(x.hint_currency).trim(), source: x.hint_source as string } : null,
     score: Math.round(Number(x.score) * 100) / 100,
     numberMatch: !!x.number_match,
+    totalMatch: !!x.total_match,
     nameScore: Number(x.name_score),
   }));
   const [a, b] = candidates;
   // confident: number + (name or set) agree, and the runner-up is clearly behind; when a name was read it must
   // look like the card's (else the number was probably misread: show the choices instead of jumping)
   const nameAgrees = !a || !names.length || (a.nameScore ?? 0) >= 0.3;
-  const confident = !!a && a.numberMatch && nameAgrees && a.score >= 2.6 && (!b || a.score - b.score >= 0.5);
+  // a set size was read and it is another set's: the number may be a misread too ("125/094" → "25/90")
+  const totalAgrees = !a || !t.setTotal || !!a.totalMatch;
+  const confident = !!a && a.numberMatch && nameAgrees && totalAgrees && a.score >= 2.6 && (!b || a.score - b.score >= 0.5);
   return { candidates, confident };
 }
