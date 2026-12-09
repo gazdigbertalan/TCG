@@ -21,3 +21,10 @@ it('Mega ex rule text and "evolved form" lines are not read as the name', () => 
   expect(r.names.some((n) => /rule|evolved|form of/.test(n))).toBe(false);
   expect(r).toMatchObject({ number: '125', setTotal: 94 });
 });
+
+it('a Mega name merged into a longer OCR line is still found', () => {
+  const r = parseScanText(['Stage 2 Evolves from Charmeleon Mega Charizard X ex HP360', 'Inferno X 90x', 'PFL EN 125/094']);
+  expect(r.names[0]).toBe('mega charizard x ex');
+  const e = parseScanText(['Evolves from Charmeleon Mega Charizard X', '125/094']);
+  expect(e.names).toContain('mega charizard x');
+});

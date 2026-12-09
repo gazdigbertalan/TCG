@@ -68,8 +68,15 @@ export function parseScanText(lines: string[]): ScanText {
   // (OCR often breaks that sentence over two lines; the "Mega Evolution ex rule" label says the same)
   const mega = suffix === 'ex' && clean.some((l) => /\bmega evolution (pokemon )?ex\b|^when your mega evolution$/.test(l));
 
+  // "Mega Charizard X ex" inside a longer line the OCR merged ("stage 2 evolves from charmeleon mega charizard x ex hp360")
+  for (const l of clean) {
+    const m = l.match(/\bmega [a-z][a-z'.-]+(?: [xy])?(?: ex)?\b/);
+    if (m && !/\bmega evolution\b|\bmega evolved\b/.test(m[0]) && !out.names.includes(m[0])) out.names.push(m[0]);
+  }
+
   for (const raw of clean) {
     let l = raw
+      .replace(/^(stage\s*[12]\s*)?evolves from [a-z'.-]+\s*/, '') // "evolves from charmeleon mega charizard x ex" on one line
       .replace(/\bhp\s*\d+|\d+\s*hp\b/g, ' ')                // "hp 200", "120 hp"
       .replace(/^(basic|stage\s*[12]|tera)\b\s*/, '')       // "basic pikachu ex" on one line ("Mega Rayquaza ex" keeps its Mega)
       .replace(/[^a-z0-9'&.\- ]/g, ' ')

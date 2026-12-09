@@ -42,7 +42,15 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
   const [torch, setTorch] = useState(false);
   const [status, setStatus] = useState<'looking' | 'reading' | 'unsure' | 'nothing'>('looking');
   const [candidates, setCandidates] = useState<ScanCandidate[]>([]);
-  const match = useScanMatch();
+  // what the OCR made of the card, shown when unsure, so a misread name or number is visible
+  const [read, setRead] = useState('');
+  const rawMatch = useScanMatch();
+  const match = async (lines: string[]) => {
+    const m = await rawMatch(lines);
+    const p = m.parsed;
+    setRead([p?.names?.[0], p?.number ? `${p.number}${p.setTotal ? `/${p.setTotal}` : ''}` : ''].filter(Boolean).join(' · '));
+    return m;
+  };
   const done = useRef(false);
 
   // a photo already in the gallery: same matching, once
@@ -116,6 +124,12 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
           {status === 'reading' && <ActivityIndicator color={c.brass} size="small" />}
           <Text style={[tx.callout, { color: '#EEF1F3', fontWeight: '600', flex: 1 }]}>{statusText}</Text>
         </View>
+        {(status === 'unsure' || status === 'nothing') && !!read && (
+          <View style={[styles.statusRow, { marginTop: -space.sm }]}>
+            <Ionicons name="eye-outline" size={14} color="#9AA4AB" />
+            <Text numberOfLines={1} style={[tx.caption, { color: "#9AA4AB", flex: 1 }]}>„{read}”</Text>
+          </View>
+        )}
         <Pressable onPress={shoot} disabled={!ready || status === 'reading'} accessibilityRole="button" accessibilityLabel={t('scan.shutter')}
           style={({ pressed }) => [styles.shutter, { borderColor: c.brass, opacity: !ready || status === 'reading' ? 0.5 : pressed ? 0.7 : 1 }]}>
           <View style={[styles.shutterInner, { backgroundColor: c.brass }]}>
