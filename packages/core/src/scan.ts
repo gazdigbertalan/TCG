@@ -104,6 +104,8 @@ export function parseScanText(lines: string[]): ScanText {
     const base = m[1] ?? clean[i + 1]?.match(/^[a-z][a-z'.]+/)?.[0];
     if (!base || ['the', 'of'].includes(base)) continue;
     const full = `mega ${base} ex`;
+    // the title was read too ("mega charizard x ex"): it is more precise, keep it first
+    if (out.names.some((n) => n.startsWith(`mega ${base} `) && n !== full)) { if (!out.names.includes(full)) out.names.push(full); break; }
     out.names = [full, ...out.names.filter((n) => n !== full)];
     break;
   }
