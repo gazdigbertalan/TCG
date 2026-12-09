@@ -10,3 +10,14 @@ it('Mega ex cards keep their Mega', () => {
   expect(parseScanText(['BASIC', 'Mega Rayquaza', 'HP 280', 'Ruler\'s Roar', 'Mega Evolution Pokémon ex rule', 'When your Mega Evolution Pokémon ex is Knocked Out, your opponent takes 3 Prize cards.']).names[0]).toBe('mega rayquaza ex');
   expect(parseScanText(['BASIC', 'Rayquaza', 'HP 280', 'When your Mega Evolution Pokémon ex is Knocked Out']).names[0]).toBe('mega rayquaza ex');
 });
+
+it('Mega ex rule text and "evolved form" lines are not read as the name', () => {
+  const r = parseScanText([
+    'Mega Charizard X ex', 'HP360', 'Mega Evolution ex rule',
+    'When your Mega Evolution', 'Pokémon ex is Knocked Out, your opponent takes 3 Prize cards.',
+    'The Mega-Evolved form of Charizard', 'Illus. danciao', 'PFL EN 125/094',
+  ]);
+  expect(r.names[0]).toBe('mega charizard x ex');
+  expect(r.names.some((n) => /rule|evolved|form of/.test(n))).toBe(false);
+  expect(r).toMatchObject({ number: '125', setTotal: 94 });
+});

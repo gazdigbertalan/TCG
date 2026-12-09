@@ -12,6 +12,8 @@ export interface ScanCandidate {
   /** higher is better: name similarity (0–1) + 2 for the number + 1 each for the set size and set code */
   score: number;
   numberMatch: boolean;
+  /** how much the read name looks like this card's (0–1) */
+  nameScore?: number;
 }
 
 export interface ScanMatch {
@@ -49,15 +51,18 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
     )
     select sc.*, hint.value as hint_value, hint.currency as hint_currency, hint.source as hint_source,
            (name_score + case when number_match then 2 else 0 end + case when total_match then 1 else 0 end
-              + case when code_match then 1 else 0 end + case when illus_match then 0.8 else 0 end) as score
+              + case when code_match then 1 else 0 end + case when illus_match then 0.8 else 0 end
+              -- a name read clearly is worth more than a small number that is easy to misread
+              + case when name_score >= 0.8 then 1.5 else 0 end) as score
     from scored sc
     left join lateral (
       select rp.value, rp.currency, rp.source from reference_price rp
       where rp.card_id = sc.id and rp.grade_key = 'raw' and rp.source = 'cardmarket' and rp.price_type = 'trend'
       order by rp.as_of_date desc, (rp.variant = 'normal' or rp.variant = 'holo') desc limit 1
     ) hint on true
-    -- a number match with a name that looks nothing like it is another card with the same number
-    where not (number_match and ${names.length > 0} and name_score < 0.15 and not total_match and not code_match)
+    -- a number match with a name that looks nothing like it is another card with the same number: a matching set
+    -- size alone does not save it (a misread "125/094" → "25/90" found Weavile for a Mega Charizard X ex)
+    where not (number_match and ${names.length > 0} and name_score < 0.15 and not code_match)
     order by score desc, release_date desc nulls last
     limit ${limit}`);
 
@@ -75,9 +80,12 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
     priceHint: x.hint_value != null ? { value: Number(x.hint_value), currency: String(x.hint_currency).trim(), source: x.hint_source as string } : null,
     score: Math.round(Number(x.score) * 100) / 100,
     numberMatch: !!x.number_match,
+    nameScore: Number(x.name_score),
   }));
   const [a, b] = candidates;
-  // confident: number + (name or set) agree, and the runner-up is clearly behind
-  const confident = !!a && a.numberMatch && a.score >= 2.6 && (!b || a.score - b.score >= 0.5);
+  // confident: number + (name or set) agree, and the runner-up is clearly behind; when a name was read it must
+  // look like the card's (else the number was probably misread: show the choices instead of jumping)
+  const nameAgrees = !a || !names.length || (a.nameScore ?? 0) >= 0.3;
+  const confident = !!a && a.numberMatch && nameAgrees && a.score >= 2.6 && (!b || a.score - b.score >= 0.5);
   return { candidates, confident };
 }

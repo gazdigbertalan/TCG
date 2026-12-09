@@ -65,7 +65,8 @@ export function parseScanText(lines: string[]): ScanText {
   const rule = clean.map((l) => l.match(/\bpokemon[ -]?(ex|gx|vmax|vstar|v)\b(?= is knocked| rule)|\b(vmax|vstar|v) rule\b/)).find(Boolean);
   const suffix = rule ? (rule[1] ?? rule[2])! : null;
   // "When your Mega Evolution Pokémon ex is Knocked Out": a Mega card ("Mega Rayquaza ex")
-  const mega = suffix === 'ex' && clean.some((l) => /\bmega evolution pokemon ex\b/.test(l));
+  // (OCR often breaks that sentence over two lines; the "Mega Evolution ex rule" label says the same)
+  const mega = suffix === 'ex' && clean.some((l) => /\bmega evolution (pokemon )?ex\b|^when your mega evolution$/.test(l));
 
   for (const raw of clean) {
     let l = raw
@@ -77,6 +78,8 @@ export function parseScanText(lines: string[]): ScanText {
     if (l.length < 3 || l.length > 32) continue;
     if (NOT_NAME.has(l) || RULE_WORDS.test(l)) continue;
     if (/^(illus|evolves|put .* on)/.test(l)) continue;
+    // "Mega Evolution ex rule", "The Mega-Evolved form of Charizard": card furniture, not the name
+    if (/\brule$|\bevolved form\b|\bform of$/.test(l)) continue;
     // a name has letters and at most a short digit suffix ("porygon2", "pikachu v-union")
     if ((l.match(/[a-z]/g) ?? []).length < 3) continue;
     if (/\d{2,}/.test(l)) continue;
