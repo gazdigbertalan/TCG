@@ -235,7 +235,7 @@ export const hu: Translation = {
     noHotPremium: 'Éjjel-nappal figyeljük a legértékesebb lapokat, és minden 35%-kal a piaci ár alatti hirdetésről szólunk.',
     noHotFree: 'Hot dealnek a piaci árnál legalább 35%-kal olcsóbb hirdetéseket hívjuk.',
   },
-  profile: { deleteAccount: "Fiók törlése", deleteTitle: "Törlöd a fiókodat?", deleteBody: "A fiókod, a figyelőlistád, a riasztásaid és a gyűjteményed végleg törlődik. Ez nem vonható vissza.", deleteConfirm: "Törlés", deleteFailed: "Nem sikerült törölni a fiókot. Próbáld újra később.",
+  profile: { terms: "Felhasználási feltételek", privacy: "Adatvédelmi tájékoztató", deleteAccount: "Fiók törlése", deleteTitle: "Törlöd a fiókodat?", deleteBody: "A fiókod, a figyelőlistád, a riasztásaid és a gyűjteményed végleg törlődik. Ez nem vonható vissza.", deleteConfirm: "Törlés", deleteFailed: "Nem sikerült törölni a fiókot. Próbáld újra később.",
     devMode: 'Fejlesztői mód',
     plan: '{plan} csomag',
     proTitle: 'Holo Hunter Pro',
@@ -253,7 +253,7 @@ export const hu: Translation = {
     data: 'Adatok',
     signOut: 'Kijelentkezés',
   },
-  signIn: {
+  signIn: { consent: "A továbblépéssel elfogadod a [Felhasználási feltételeket] és az [Adatvédelmi tájékoztatót].",
     tagline: 'Találd meg az alulárazott gradelt lapokat mindenki más előtt.',
     feature1: 'Élő eBay-hirdetések a piaci árakhoz mérve',
     feature2: 'Házhoz szállítási ár, áfával együtt',

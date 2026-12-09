@@ -10,6 +10,7 @@ import { Row, Section } from '../../components/ui/Section';
 import { useApi } from '../../lib/api';
 import { useAppAuth } from '../../lib/auth';
 import { API_URL } from '../../lib/config';
+import { openLegal } from '../../lib/legal';
 import { CURRENCIES, usePrefs, type Currency } from '../../lib/prefs';
 import { radius, space, type as tx, useColors } from '../../lib/theme';
 
@@ -96,7 +97,13 @@ export default function ProfileScreen() {
 
         <Section title={t('profile.about')}>
           <Row label={t('profile.version')} value={Constants.expoConfig?.version ?? '—'} />
-          <Row label={t('profile.data')} value="TCGdex · eBay · ECB" last={enabled} />
+          <Row label={t('profile.data')} value="TCGdex · eBay · ECB" />
+          <Pressable onPress={() => openLegal('terms', lang)}>
+            <Row label={t('profile.terms')} value={<Ionicons name="open-outline" size={16} color={c.muted} />} />
+          </Pressable>
+          <Pressable onPress={() => openLegal('privacy', lang)}>
+            <Row label={t('profile.privacy')} value={<Ionicons name="open-outline" size={16} color={c.muted} />} last={enabled} />
+          </Pressable>
           {!enabled && <Row label="API" value={API_URL} last />}
         </Section>
 

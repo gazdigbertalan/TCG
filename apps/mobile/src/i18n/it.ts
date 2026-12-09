@@ -235,7 +235,7 @@ export const it: Translation = {
     noHotPremium: 'Scansioniamo giorno e notte le carte più preziose e ti avvisiamo di ogni inserzione 35%+ sotto mercato.',
     noHotFree: 'Gli hot deal sono inserzioni 35%+ sotto mercato.',
   },
-  profile: { deleteAccount: "Elimina account", deleteTitle: "Eliminare il tuo account?", deleteBody: "Account, lista osservati, avvisi e collezione verranno eliminati per sempre. Non si può annullare.", deleteConfirm: "Elimina", deleteFailed: "Impossibile eliminare l’account. Riprova più tardi.",
+  profile: { terms: "Termini di utilizzo", privacy: "Informativa sulla privacy", deleteAccount: "Elimina account", deleteTitle: "Eliminare il tuo account?", deleteBody: "Account, lista osservati, avvisi e collezione verranno eliminati per sempre. Non si può annullare.", deleteConfirm: "Elimina", deleteFailed: "Impossibile eliminare l’account. Riprova più tardi.",
     devMode: 'Modalità sviluppatore',
     plan: 'Piano {plan}',
     proTitle: 'Holo Hunter Pro',
@@ -253,7 +253,7 @@ export const it: Translation = {
     data: 'Dati',
     signOut: 'Esci',
   },
-  signIn: {
+  signIn: { consent: "Continuando accetti i [Termini di utilizzo] e l’[Informativa sulla privacy].",
     tagline: 'Trova le carte gradate sottoprezzate prima di tutti.',
     feature1: 'Inserzioni eBay in tempo reale vs prezzi di mercato',
     feature2: 'Costo consegnato a casa, IVA inclusa',

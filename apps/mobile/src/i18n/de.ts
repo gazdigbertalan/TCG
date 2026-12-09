@@ -235,7 +235,7 @@ export const de: Translation = {
     noHotPremium: 'Wir scannen rund um die Uhr die wertvollsten Karten und melden jedes Angebot 35 %+ unter Markt.',
     noHotFree: 'Hot Deals sind Angebote 35 %+ unter Markt.',
   },
-  profile: { deleteAccount: "Konto löschen", deleteTitle: "Konto löschen?", deleteBody: "Dein Konto, deine Beobachtungsliste, Alarme und Sammlung werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden.", deleteConfirm: "Löschen", deleteFailed: "Das Konto konnte nicht gelöscht werden. Versuche es später erneut.",
+  profile: { terms: "Nutzungsbedingungen", privacy: "Datenschutzhinweise", deleteAccount: "Konto löschen", deleteTitle: "Konto löschen?", deleteBody: "Dein Konto, deine Beobachtungsliste, Alarme und Sammlung werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden.", deleteConfirm: "Löschen", deleteFailed: "Das Konto konnte nicht gelöscht werden. Versuche es später erneut.",
     devMode: 'Entwicklermodus',
     plan: '{plan}-Plan',
     proTitle: 'Holo Hunter Pro',
@@ -253,7 +253,7 @@ export const de: Translation = {
     data: 'Daten',
     signOut: 'Abmelden',
   },
-  signIn: {
+  signIn: { consent: "Mit dem Fortfahren akzeptierst du die [Nutzungsbedingungen] und die [Datenschutzhinweise].",
     tagline: 'Finde unterbewertete gegradete Karten vor allen anderen.',
     feature1: 'Live-eBay-Angebote im Vergleich zu Marktpreisen',
     feature2: 'Kosten bis zur Haustür, inkl. MwSt.',

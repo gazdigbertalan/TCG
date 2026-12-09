@@ -235,7 +235,7 @@ export const fr: Translation = {
     noHotPremium: 'On scanne jour et nuit les cartes les plus chères et on te signale chaque annonce à 35 %+ sous le marché.',
     noHotFree: 'Les hot deals sont des annonces à 35 %+ sous le marché.',
   },
-  profile: { deleteAccount: "Supprimer le compte", deleteTitle: "Supprimer ton compte ?", deleteBody: "Ton compte, ta liste de suivi, tes alertes et ta collection seront supprimés définitivement. C’est irréversible.", deleteConfirm: "Supprimer", deleteFailed: "Impossible de supprimer le compte. Réessaie plus tard.",
+  profile: { terms: "Conditions d’utilisation", privacy: "Politique de confidentialité", deleteAccount: "Supprimer le compte", deleteTitle: "Supprimer ton compte ?", deleteBody: "Ton compte, ta liste de suivi, tes alertes et ta collection seront supprimés définitivement. C’est irréversible.", deleteConfirm: "Supprimer", deleteFailed: "Impossible de supprimer le compte. Réessaie plus tard.",
     devMode: 'Mode développeur',
     plan: 'Offre {plan}',
     proTitle: 'Holo Hunter Pro',
@@ -253,7 +253,7 @@ export const fr: Translation = {
     data: 'Données',
     signOut: 'Se déconnecter',
   },
-  signIn: {
+  signIn: { consent: "En continuant, tu acceptes les [Conditions d’utilisation] et la [Politique de confidentialité].",
     tagline: 'Trouve les cartes gradées sous-évaluées avant tout le monde.',
     feature1: 'Annonces eBay en direct comparées aux prix du marché',
     feature2: 'Coût livré chez toi, TVA comprise',

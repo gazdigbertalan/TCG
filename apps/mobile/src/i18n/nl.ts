@@ -235,7 +235,7 @@ export const nl: Translation = {
     noHotPremium: 'We scannen dag en nacht de waardevolste kaarten en melden elke advertentie 35%+ onder de markt.',
     noHotFree: 'Hot deals zijn advertenties 35%+ onder de markt.',
   },
-  profile: { deleteAccount: "Account verwijderen", deleteTitle: "Je account verwijderen?", deleteBody: "Je account, volglijst, meldingen en collectie worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.", deleteConfirm: "Verwijderen", deleteFailed: "Het account kon niet worden verwijderd. Probeer het later opnieuw.",
+  profile: { terms: "Gebruiksvoorwaarden", privacy: "Privacyverklaring", deleteAccount: "Account verwijderen", deleteTitle: "Je account verwijderen?", deleteBody: "Je account, volglijst, meldingen en collectie worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.", deleteConfirm: "Verwijderen", deleteFailed: "Het account kon niet worden verwijderd. Probeer het later opnieuw.",
     devMode: 'Ontwikkelaarsmodus',
     plan: '{plan}-abonnement',
     proTitle: 'Holo Hunter Pro',
@@ -253,7 +253,7 @@ export const nl: Translation = {
     data: 'Data',
     signOut: 'Uitloggen',
   },
-  signIn: {
+  signIn: { consent: "Door verder te gaan accepteer je de [Gebruiksvoorwaarden] en de [Privacyverklaring].",
     tagline: 'Vind ondergewaardeerde gegradede kaarten vóór iedereen.',
     feature1: 'Live eBay-advertenties vergeleken met marktprijzen',
     feature2: 'Kosten tot aan je deur, inclusief btw',

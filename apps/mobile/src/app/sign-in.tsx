@@ -7,7 +7,8 @@ import { useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { shadow, useColors } from '../lib/theme';
-import { useT, type TKey } from '../i18n';
+import { useI18n, useT, type TKey } from '../i18n';
+import { openLegal } from '../lib/legal';
 
 // Completes the OAuth browser session when the app is reopened via the redirect.
 WebBrowser.maybeCompleteAuthSession();
@@ -84,6 +85,7 @@ export default function SignInScreen() {
           );
         })}
         {error && <Text style={[styles.error, { color: c.bad }]}>{error}</Text>}
+        <Consent />
         <Text style={[styles.legal, { color: c.chromeMuted }]}>{t('signIn.legal')}</Text>
       </View>
     </SafeAreaView>
@@ -100,6 +102,23 @@ const FEATURES: [ComponentProps<typeof Ionicons>['name'], TKey][] = [
   ['home-outline', 'signIn.feature2'],
   ['notifications-outline', 'signIn.feature3'],
 ];
+
+/** "By continuing you accept the [Terms] and the [Privacy notice]": the bracketed parts open the pages. */
+function Consent() {
+  const c = useColors();
+  const { t, lang } = useI18n();
+  const parts = t('signIn.consent').split(/\[([^\]]+)\]/);
+  let link = 0;
+  return (
+    <Text style={[styles.legal, { color: c.chromeMuted }]}>
+      {parts.map((p, i) => {
+        if (i % 2 === 0) return p;
+        const kind = link++ === 0 ? 'terms' : 'privacy';
+        return <Text key={i} onPress={() => openLegal(kind, lang)} style={{ textDecorationLine: 'underline', fontWeight: '700' }}>{p}</Text>;
+      })}
+    </Text>
+  );
+}
 
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24, justifyContent: 'space-between' },

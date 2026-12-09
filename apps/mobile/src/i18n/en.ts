@@ -238,7 +238,7 @@ export const en = {
     noHotPremium: 'We scan the most valuable cards around the clock and push you every listing 35%+ under market.',
     noHotFree: 'Hot deals are listings 35%+ under market.',
   },
-  profile: { deleteAccount: "Delete account", deleteTitle: "Delete your account?", deleteBody: "Your account, watchlist, alerts and collection are deleted for good. This cannot be undone.", deleteConfirm: "Delete", deleteFailed: "Could not delete the account. Try again later.",
+  profile: { terms: "Terms of use", privacy: "Privacy notice", deleteAccount: "Delete account", deleteTitle: "Delete your account?", deleteBody: "Your account, watchlist, alerts and collection are deleted for good. This cannot be undone.", deleteConfirm: "Delete", deleteFailed: "Could not delete the account. Try again later.",
     devMode: 'Developer mode',
     plan: '{plan} plan',
     proTitle: 'Holo Hunter Pro',
@@ -256,7 +256,7 @@ export const en = {
     data: 'Data',
     signOut: 'Sign out',
   },
-  signIn: {
+  signIn: { consent: "By continuing you accept the [Terms of use] and the [Privacy notice].",
     tagline: 'Find underpriced graded cards before anyone else.',
     feature1: 'Live eBay listings vs. market prices',
     feature2: 'Delivered cost to your door, VAT included',
