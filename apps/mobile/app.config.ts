@@ -13,7 +13,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   // the public name ('TCG Radar' is another company's app); slug, scheme and package id stay, so the EAS project,
   // Firebase, sign-in redirects and installed copies keep working
   name: 'Holo Hunter',
-  android: { ...config.android, ...(googleServicesFile ? { googleServicesFile } : {}) },
+  android: {
+    ...config.android,
+    // the Holo Hunter icon sits on its own navy
+    adaptiveIcon: { ...config.android?.adaptiveIcon, backgroundColor: '#0A101E' },
+    ...(googleServicesFile ? { googleServicesFile } : {}),
+  },
   plugins: [
     ...(config.plugins ?? []),
     // card scanner: photos only, no video, no microphone, no barcodes
