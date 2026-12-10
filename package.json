@@ -23,7 +23,9 @@
   "pnpm": {
     "onlyBuiltDependencies": [
       "esbuild",
-      "msgpackr-extract"
+      "msgpackr-extract",
+      "onnxruntime-node",
+      "sharp"
     ]
   },
   "dependencies": {

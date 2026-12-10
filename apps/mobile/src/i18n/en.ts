@@ -154,7 +154,7 @@ export const en = {
     unsure: 'Is it one of these?',
     nothing: 'No card found yet. Move closer and avoid glare.',
     allowTitle: 'Camera access',
-    allowBody: 'Holo Hunter reads the card\'s name and number on your phone. Photos are not uploaded or kept.',
+    allowBody: 'Holo Hunter recognises the card from the photo. The photo is sent to our server only for this and is not kept.',
     allow: 'Allow camera',
     openSettings: 'Open settings',
     typeInstead: 'Type instead',

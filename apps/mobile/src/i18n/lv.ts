@@ -86,7 +86,7 @@ export const lv: Translation = {
     unsure: 'Vai tā ir viena no šīm?',
     nothing: 'Kārts vēl nav atrasta. Pienāc tuvāk un izvairies no atspīdumiem.',
     allowTitle: 'Piekļuve kamerai',
-    allowBody: 'Holo Hunter nolasa kārts nosaukumu un numuru tavā tālrunī. Fotoattēli netiek augšupielādēti vai glabāti.',
+    allowBody: 'Holo Hunter atpazīst kārti pēc fotoattēla. Fotoattēls tiek nosūtīts uz mūsu serveri tikai šim nolūkam un netiek glabāts.',
     allow: 'Atļaut kameru',
     openSettings: 'Atvērt iestatījumus',
     typeInstead: 'Labāk ierakstīt',

@@ -86,7 +86,7 @@ export const et: Translation = {
     unsure: 'Kas see on üks neist?',
     nothing: 'Kaarti pole veel leitud. Mine lähemale ja väldi peegeldusi.',
     allowTitle: 'Kaamera juurdepääs',
-    allowBody: 'Holo Hunter loeb kaardi nime ja numbri sinu telefonis. Fotosid ei laadita üles ega salvestata.',
+    allowBody: 'Holo Hunter tunneb kaardi foto järgi ära. Foto saadetakse ainult selleks meie serverisse ja seda ei salvestata.',
     allow: 'Luba kaamera',
     openSettings: 'Ava seaded',
     typeInstead: 'Kirjuta hoopis',

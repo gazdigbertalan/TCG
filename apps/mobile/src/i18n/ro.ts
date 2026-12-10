@@ -86,7 +86,7 @@ export const ro: Translation = {
     unsure: 'Este una dintre acestea?',
     nothing: 'Nicio carte găsită încă. Apropie-te și evită reflexiile.',
     allowTitle: 'Acces la cameră',
-    allowBody: 'Holo Hunter citește numele și numărul cărții pe telefonul tău. Fotografiile nu sunt încărcate și nici păstrate.',
+    allowBody: 'Holo Hunter recunoaște cartea după fotografie. Fotografia este trimisă la serverul nostru doar pentru asta și nu este păstrată.',
     allow: 'Permite camera',
     openSettings: 'Deschide setările',
     typeInstead: 'Scrie în schimb',

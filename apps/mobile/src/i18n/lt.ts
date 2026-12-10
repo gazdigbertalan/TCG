@@ -86,7 +86,7 @@ export const lt: Translation = {
     unsure: 'Ar tai viena iš šių?',
     nothing: 'Korta dar nerasta. Prieik arčiau ir venk atspindžių.',
     allowTitle: 'Prieiga prie kameros',
-    allowBody: 'Holo Hunter nuskaito kortos pavadinimą ir numerį tavo telefone. Nuotraukos neįkeliamos ir nesaugomos.',
+    allowBody: 'Holo Hunter atpažįsta kortą iš nuotraukos. Nuotrauka tam siunčiama į mūsų serverį ir nesaugoma.',
     allow: 'Leisti kamerą',
     openSettings: 'Atidaryti nustatymus',
     typeInstead: 'Geriau įvesti',

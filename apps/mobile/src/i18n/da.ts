@@ -86,7 +86,7 @@ export const da: Translation = {
     unsure: 'Er det et af disse?',
     nothing: 'Intet kort fundet endnu. Gå tættere på og undgå genskær.',
     allowTitle: 'Kameraadgang',
-    allowBody: 'Holo Hunter læser kortets navn og nummer på din telefon. Billeder uploades og gemmes ikke.',
+    allowBody: 'Holo Hunter genkender kortet ud fra billedet. Billedet sendes kun til vores server til dette og gemmes ikke.',
     allow: 'Tillad kamera',
     openSettings: 'Åbn indstillinger',
     typeInstead: 'Skriv i stedet',

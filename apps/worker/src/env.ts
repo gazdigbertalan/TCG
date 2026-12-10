@@ -18,6 +18,8 @@ export const env = {
   ebayDailyCallBudget: num('EBAY_DAILY_CALL_BUDGET', 3000),
   /** Valuable cards scanned for hot deals besides watched ones */
   hotListSize: num('HOT_LIST_SIZE', 300),
+  /** cards embedded per run for the image scanner (0 turns it off) */
+  embedBatch: num('EMBED_BATCH', 400),
   watchedEveryMin: num('WATCHED_SCAN_EVERY_MIN', 30),
 };
 

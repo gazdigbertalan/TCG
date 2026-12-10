@@ -151,7 +151,7 @@ export const hu: Translation = {
     unsure: 'Ezek közül valamelyik?',
     nothing: 'Még nem találtunk lapot. Menj közelebb, és kerüld a tükröződést.',
     allowTitle: 'Kamera-hozzáférés',
-    allowBody: 'A Holo Hunter a telefonodon olvassa le a lap nevét és számát. A fotókat nem töltjük fel és nem tároljuk.',
+    allowBody: 'A Holo Hunter a fotó alapján ismeri fel a lapot. A fotót csak ehhez küldjük el a szerverünkre, és nem tároljuk.',
     allow: 'Kamera engedélyezése',
     openSettings: 'Beállítások megnyitása',
     typeInstead: 'Inkább beírom',

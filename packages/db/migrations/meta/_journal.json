@@ -78,6 +78,13 @@
       "when": 1796634609044,
       "tag": "0010_match_report",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796901339932,
+      "tag": "0011_card_embedding",
+      "breakpoints": true
     }
   ]
 }

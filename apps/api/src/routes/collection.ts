@@ -1,7 +1,7 @@
 import { DISPLAY_CURRENCIES, parseScanText } from '@tcg/core';
 import { sql, type Db } from '@tcg/db';
 import {
-  addToCollection, collectionCount, FREE_COLLECTION_LIMIT, getCollection, getLatestRates, matchScan,
+  addToCollection, collectionCount, FREE_COLLECTION_LIMIT, getCollection, getLatestRates, matchImage, matchScan,
 } from '@tcg/services';
 import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import { z } from 'zod';
@@ -35,6 +35,28 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
     const b = z.object({ lines: z.array(z.string().max(300)).min(1).max(120), limit: z.number().int().min(1).max(10).default(3) }).parse(req.body);
     const parsed = parseScanText(b.lines);
     return { parsed, ...(await matchScan(db, parsed, b.limit)) };
+  });
+
+  /**
+   * Match a photo of a card (cropped to the card, JPEG, base64) by how it looks; OCR lines, when sent, break ties.
+   * The photo is only used for this answer and never stored. Open to everyone, like the text match.
+   */
+  app.post('/scan/image', { bodyLimit: 2 * 1024 * 1024 }, async (req, reply) => {
+    const b = z.object({
+      image: z.string().min(100).max(1_900_000),
+      lines: z.array(z.string().max(300)).max(120).default([]),
+      limit: z.number().int().min(1).max(10).default(3),
+    }).parse(req.body);
+    const image = Buffer.from(b.image, 'base64');
+    const parsed = b.lines.length ? parseScanText(b.lines) : null;
+    try {
+      return { parsed, ...(await matchImage(db, image, parsed, { limit: b.limit })) };
+    } catch (e) {
+      req.log.warn({ err: e instanceof Error ? e.message : String(e) }, 'image scan failed');
+      // the model could not run: the text match is the fallback
+      if (parsed) return { parsed, ...(await matchScan(db, parsed, b.limit)) };
+      return reply.status(503).send({ error: 'image_scan_unavailable' });
+    }
   });
 
   app.get('/collection', { preHandler: auth }, async (req) => {

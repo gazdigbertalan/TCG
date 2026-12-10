@@ -151,7 +151,7 @@ export const pl: Translation = {
     unsure: 'Czy to jedna z tych?',
     nothing: 'Nie znaleziono jeszcze karty. Podejdź bliżej i unikaj odblasków.',
     allowTitle: 'Dostęp do aparatu',
-    allowBody: 'Holo Hunter odczytuje nazwę i numer karty na Twoim telefonie. Zdjęcia nie są wysyłane ani przechowywane.',
+    allowBody: 'Holo Hunter rozpoznaje kartę ze zdjęcia. Zdjęcie trafia na nasz serwer tylko w tym celu i nie jest przechowywane.',
     allow: 'Zezwól na aparat',
     openSettings: 'Otwórz ustawienia',
     typeInstead: 'Wpisz ręcznie',

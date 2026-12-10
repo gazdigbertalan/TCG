@@ -151,7 +151,7 @@ export const de: Translation = {
     unsure: 'Ist es eine davon?',
     nothing: 'Noch keine Karte gefunden. Geh näher ran und vermeide Spiegelungen.',
     allowTitle: 'Kamerazugriff',
-    allowBody: 'Holo Hunter liest Name und Nummer der Karte auf deinem Handy. Fotos werden weder hochgeladen noch gespeichert.',
+    allowBody: 'Holo Hunter erkennt die Karte am Foto. Das Foto wird nur dafür an unseren Server gesendet und nicht gespeichert.',
     allow: 'Kamera erlauben',
     openSettings: 'Einstellungen öffnen',
     typeInstead: 'Lieber eintippen',

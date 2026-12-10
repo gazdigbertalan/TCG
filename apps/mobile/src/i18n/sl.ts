@@ -86,7 +86,7 @@ export const sl: Translation = {
     unsure: 'Je ena od teh?',
     nothing: 'Karte še nismo našli. Približaj se in se izogni odsevom.',
     allowTitle: 'Dostop do kamere',
-    allowBody: 'Holo Hunter prebere ime in številko karte na tvojem telefonu. Fotografij ne nalagamo in ne shranjujemo.',
+    allowBody: 'Holo Hunter prepozna karto s fotografije. Fotografijo pošljemo na naš strežnik samo za to in je ne shranimo.',
     allow: 'Dovoli kamero',
     openSettings: 'Odpri nastavitve',
     typeInstead: 'Raje vpiši',

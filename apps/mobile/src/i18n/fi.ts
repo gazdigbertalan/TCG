@@ -86,7 +86,7 @@ export const fi: Translation = {
     unsure: 'Onko se jokin näistä?',
     nothing: 'Korttia ei vielä löytynyt. Mene lähemmäs ja vältä heijastuksia.',
     allowTitle: 'Kameran käyttö',
-    allowBody: 'Holo Hunter lukee kortin nimen ja numeron puhelimessasi. Kuvia ei lähetetä eikä tallenneta.',
+    allowBody: 'Holo Hunter tunnistaa kortin kuvasta. Kuva lähetetään palvelimellemme vain tätä varten, eikä sitä tallenneta.',
     allow: 'Salli kamera',
     openSettings: 'Avaa asetukset',
     typeInstead: 'Kirjoita mieluummin',

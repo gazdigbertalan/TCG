@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardImage, lowRes } from '../components/CardImage';
 import { useT } from '../i18n';
-import { useScanMatch } from '../lib/api';
+import { useImageMatch, useScanMatch } from '../lib/api';
 import { formatMoney } from '../lib/format';
-import { canReadPictures, canScan, cameraModule, ocrModule, pickAndReadPicture } from '../lib/scanner';
+import { canMatchImage, canReadPictures, canScan, cameraModule, cardPhoto, ocrModule, pickAndReadPicture } from '../lib/scanner';
 import { radius, space, type as tx, useColors } from '../lib/theme';
 import type { ScanCandidate, ScanMatch } from '../lib/types';
 
@@ -45,8 +45,13 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
   // what the OCR made of the card, shown when unsure, so a misread name or number is visible
   const [read, setRead] = useState('');
   const rawMatch = useScanMatch();
-  const match = async (lines: string[]) => {
-    const m = await rawMatch(lines);
+  const imageMatch = useImageMatch();
+  const win = useWindowDimensions();
+  // the scan frame: 72% of the screen width, card-shaped, centred (styles.frame)
+  const frame = { w: win.width * 0.72, h: (win.width * 0.72 * 88) / 63, viewW: win.width, viewH: win.height };
+  // by the look of the card when this build can send the photo, else by the text read off it
+  const match = async (lines: string[], image?: string | null) => {
+    const m = image ? await imageMatch(image, lines) : await rawMatch(lines);
     const p = m.parsed;
     setRead([p?.names?.[0], p?.number ? `${p.number}${p.setTotal ? `/${p.setTotal}` : ''}` : ''].filter(Boolean).join(' · '));
     return m;
@@ -59,7 +64,9 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
       const pic = await pickAndReadPicture();
       if (!pic) return;
       setStatus('reading');
-      const m = await match(pic.lines);
+      const image = canMatchImage ? await cardPhoto(pic.uri) : null;
+      if (!image && !pic.lines.length) { setStatus('nothing'); return; }
+      const m = await match(pic.lines, image);
       if (m.confident && m.candidates[0]) { done.current = true; return onOpen(m.candidates[0]); }
       setCandidates(m.candidates);
       setStatus(m.candidates.length ? 'unsure' : 'nothing');
@@ -77,9 +84,12 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
     try {
       const pic = await ref.current?.takePictureAsync({ quality: 0.7, shutterSound: false, skipProcessing: true });
       if (!pic) { setStatus('looking'); return; }
-      const lines = await ocrModule!.extractTextFromImage(pic.uri);
-      if (lines.join('').replace(/\s/g, '').length < 4) { setStatus('nothing'); return; }
-      const m: ScanMatch = await match(lines);
+      const [lines, image] = await Promise.all([
+        ocrModule!.extractTextFromImage(pic.uri).catch(() => [] as string[]),
+        canMatchImage ? cardPhoto(pic.uri, frame) : Promise.resolve(null),
+      ]);
+      if (!image && lines.join('').replace(/\s/g, '').length < 4) { setStatus('nothing'); return; }
+      const m: ScanMatch = await match(lines, image);
       if (m.confident && m.candidates[0]) { done.current = true; onOpen(m.candidates[0]); return; }
       if (m.candidates.length) { setCandidates(m.candidates); setStatus('unsure'); } else setStatus('nothing');
     } catch {

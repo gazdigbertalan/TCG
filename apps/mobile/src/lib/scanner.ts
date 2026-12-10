@@ -42,3 +42,39 @@ export async function pickAndReadPicture(): Promise<{ uri: string; lines: string
   if (!uri) return null;
   return { uri, lines: await readPicture(uri) };
 }
+
+type ManipulatorModule = typeof import('expo-image-manipulator');
+let manipulator: ManipulatorModule | null = null;
+if (Platform.OS !== 'web') {
+  try { manipulator = require('expo-image-manipulator') as ManipulatorModule; } catch { manipulator = null; }
+}
+/** true when this build can send the photo itself to the image matcher (else only the text read off it) */
+export const canMatchImage = !!manipulator;
+
+/** The scan frame on screen: its size and the camera preview's (the preview fills it, cover-scaled). */
+export interface ScanFrame { w: number; h: number; viewW: number; viewH: number }
+
+/**
+ * The card in a photo as a small JPEG (base64) for the image matcher: cropped to the scan frame (with a little
+ * margin) when the photo came from the camera, the whole picture otherwise. null when it cannot be made.
+ */
+export async function cardPhoto(uri: string, frame?: ScanFrame): Promise<string | null> {
+  if (!manipulator) return null;
+  const { manipulateAsync, SaveFormat } = manipulator;
+  try {
+    const first = await manipulateAsync(uri, [{ resize: { width: 1000 } }], { compress: 0.9, format: SaveFormat.JPEG });
+    const actions: import('expo-image-manipulator').Action[] = [];
+    const { width: w, height: h } = first;
+    // a picture turned the other way than the screen: where the frame lies is unknown, so keep it whole
+    if (frame && (h >= w) === (frame.viewH >= frame.viewW)) {
+      const scale = Math.max(w / frame.viewW, h / frame.viewH);
+      const cw = Math.min(w, frame.w * scale * 1.12), ch = Math.min(h, frame.h * scale * 1.12);
+      actions.push({ crop: { originX: Math.max(0, (w - cw) / 2), originY: Math.max(0, (h - ch) / 2), width: cw, height: ch } });
+    }
+    actions.push({ resize: { width: 448 } });
+    const out = await manipulateAsync(first.uri, actions, { compress: 0.8, format: SaveFormat.JPEG, base64: true });
+    return out.base64 ?? null;
+  } catch {
+    return null;
+  }
+}

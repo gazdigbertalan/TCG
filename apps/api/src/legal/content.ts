@@ -29,7 +29,8 @@ const privacyHu = `
 <tr><td>Szerver-naplók (IP-cím, időpont, kérés)</td><td>Biztonság, hibakeresés</td><td>Jogos érdek</td><td>A tárhelyszolgáltató naplómegőrzési ideje szerint, néhány hét</td></tr>
 </table>
 <p><b>Kártyafelismerés:</b> a kamerával vagy képernyőképből kiolvasott szöveget, illetve a beírt szöveget csak a kártya
-azonosításához küldjük el a szerverünkre, és <b>nem tároljuk</b>. A fényképek nem hagyják el a telefonodat.</p>
+azonosításához küldjük el a szerverünkre, és <b>nem tároljuk</b>. A kamerás felismeréskor a lapról készült, kivágott és
+lekicsinyített fotót is elküldjük a szerverünkre: csak a lap képi összehasonlítására használjuk, és <b>nem tároljuk</b>.</p>
 <p>Nem használunk hirdetési vagy követő sütiket, nem adjuk el és nem adjuk tovább hirdetési célra az adataidat,
 és nem végzünk automatizált döntéshozatalt vagy profilalkotást.</p>
 
@@ -87,7 +88,8 @@ Privacy contact: <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
 <tr><td>Server logs (IP address, time, request)</td><td>Security, debugging</td><td>Legitimate interest</td><td>As kept by the hosting provider, a few weeks</td></tr>
 </table>
 <p><b>Card recognition:</b> text read by the camera or from a screenshot, and text you type, is sent to our server
-only to identify the card and is <b>not stored</b>. Photos never leave your phone.</p>
+only to identify the card and is <b>not stored</b>. For camera recognition the photo of the card, cropped and scaled down,
+is also sent to our server: it is used only to compare the card's picture and is <b>not stored</b>.</p>
 <p>We use no advertising or tracking cookies, do not sell your data or share it for advertising, and do no automated
 decision-making or profiling.</p>
 

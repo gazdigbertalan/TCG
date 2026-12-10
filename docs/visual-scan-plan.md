@@ -29,3 +29,12 @@ lapoknál ez gyenge. A cél: képalapú keresés, a szöveg csak a holtversenyt 
 ## Tesztlapok
 Mega Charizard X ex PFL 125/094 (felismerés közben „25/90”-nek olvasta), Mega Greninja ex CRI 122/086 (arany),
 Mew ex, Mega Rayquaza, plusz a régi esetek (`apps/worker` szimulációs script a `matchScan`-hoz).
+
+## Állapot (2026-12-10): kész
+- Modell: `Xenova/clip-vit-base-patch32` (q8). A DINOv2-small és a szürkeárnyalatos változat nem volt jobb.
+- A kép egészét (nem vágva) szürke négyzetbe illesztjük, a katalógusképeknél és a fotóknál is ugyanígy.
+- Pontszám: kép-hasonlóság + 0,03 × szöveges pontszám (legfeljebb 6). A szöveggel talált lapok akkor is
+  versenybe kerülnek, ha képre nincsenek a 40 legközelebbi között. Kép nélküli lap: a legjobb hasonlóság − 0,03.
+- 30 valódi fotón: csak képpel 20/30 első helyen, képpel és szöveggel 29/30 (magabiztosan téves nincs).
+  A gyenge pont az arany lapok (a katalóguskép lapos sárga): ott a szöveg menti meg.
+- Az ujjlenyomatokat a worker `embed` feladata számolja (10 percenként 400 lap, `EMBED_BATCH`).

@@ -1,0 +1,162 @@
+/**
+ * Image-based card recognition: a photo of a card is turned into a CLIP image embedding and compared with the
+ * embeddings of every catalog card (pgvector). Reads gold, holo and stylised cards that the text scanner cannot.
+ * The photo is used only for this and never stored.
+ */
+import { sql, type Db } from '@tcg/db';
+import type { ScanText } from '@tcg/core';
+import { matchScan, type ScanCandidate, type ScanMatch } from './scan.js';
+
+export const EMBED_MODEL = 'Xenova/clip-vit-base-patch32';
+const SIZE = 224;
+const TEXT_WEIGHT = 0.03;
+
+type Extractor = (img: unknown, opts?: object) => Promise<{ data: Float32Array | number[] }>;
+let extractor: Promise<Extractor> | null = null;
+let idleTimer: ReturnType<typeof setTimeout> | null = null;
+/** the model is unloaded after this long without a scan, to keep the server's memory low */
+const IDLE_MS = 10 * 60 * 1000;
+
+async function loadExtractor(): Promise<Extractor> {
+  const t = await import('@huggingface/transformers');
+  if (process.env.HF_CACHE_DIR) t.env.cacheDir = process.env.HF_CACHE_DIR;
+  const pipe = await t.pipeline('image-feature-extraction', EMBED_MODEL, { dtype: 'q8' });
+  return pipe as unknown as Extractor;
+}
+
+function touch() {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = setTimeout(async () => {
+    const e = extractor;
+    extractor = null;
+    try { (await e as unknown as { dispose?: () => Promise<void> })?.dispose?.(); } catch { /* already gone */ }
+  }, IDLE_MS);
+  idleTimer.unref?.();
+}
+
+/**
+ * The card picture as the model sees it: fitted whole (not cropped) into a square on a neutral background,
+ * so the name bar and the number stay in, the same way for catalog images and photos.
+ */
+async function toModelInput(image: Buffer) {
+  const sharp = (await import('sharp')).default;
+  const { RawImage } = await import('@huggingface/transformers');
+  const { data, info } = await sharp(image).rotate()
+    .resize(SIZE, SIZE, { fit: 'contain', background: { r: 128, g: 128, b: 128 } })
+    .removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return new RawImage(new Uint8ClampedArray(data), info.width, info.height, 3);
+}
+
+/** L2-normalised 512-dim embedding of a card picture (JPEG, PNG or WebP bytes). */
+export async function embedImage(image: Buffer): Promise<number[]> {
+  if (!extractor) extractor = loadExtractor().catch((e) => { extractor = null; throw e; });
+  const ex = await extractor;
+  touch();
+  const out = await ex(await toModelInput(image));
+  const v = Array.from(out.data as ArrayLike<number>);
+  const n = Math.hypot(...v) || 1;
+  return v.map((x) => x / n);
+}
+
+const toVector = (v: number[]) => `[${v.map((x) => x.toFixed(6)).join(',')}]`;
+
+/** catalog images are fetched small: the model only looks at 224 px */
+export function embedImageUrl(url: string): string {
+  return url.replace(/\/high\.(webp|png|jpg)$/, '/low.webp');
+}
+
+/**
+ * Embed catalog cards that have no embedding yet (newest sets first). Re-runnable; returns how many were done.
+ * Images that cannot be fetched are skipped and tried again next run.
+ */
+export async function embedMissingCards(db: Db, opts: { limit: number; concurrency?: number; log?: { warn: (o: object, m: string) => void } }) {
+  const r = await db.execute<{ id: string; image_url: string }>(sql`
+    select c.id, c.image_url from card c join card_set s on s.id = c.set_id
+    where c.image_url is not null and not exists (select 1 from card_embedding e where e.card_id = c.id and e.model = ${EMBED_MODEL})
+    order by s.release_date desc nulls last, c.id limit ${opts.limit}`);
+  let done = 0, failed = 0;
+  const queue = [...r.rows];
+  const worker = async () => {
+    for (let row = queue.shift(); row; row = queue.shift()) {
+      try {
+        let res = await fetch(embedImageUrl(row.image_url), { signal: AbortSignal.timeout(20_000) });
+        // some cards have only the full-size picture
+        if (res.status === 404 && embedImageUrl(row.image_url) !== row.image_url) res = await fetch(row.image_url, { signal: AbortSignal.timeout(20_000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const v = await embedImage(Buffer.from(await res.arrayBuffer()));
+        await db.execute(sql`
+          insert into card_embedding (card_id, model, v) values (${row.id}, ${EMBED_MODEL}, ${toVector(v)}::vector)
+          on conflict (card_id) do update set model = excluded.model, v = excluded.v, created_at = now()`);
+        done++;
+      } catch (e) {
+        failed++;
+        if (failed <= 5) opts.log?.warn({ cardId: row.id, err: e instanceof Error ? e.message : String(e) }, 'card embedding failed');
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: opts.concurrency ?? 4 }, worker));
+  return { done, failed, remaining: Math.max(0, r.rows.length - done) };
+}
+
+export interface ImageMatchOptions {
+  limit?: number;
+}
+
+/**
+ * Cards that look like the photo, best first. When OCR text came along, it breaks ties between look-alikes
+ * (the same artwork in several sets, or several cards of one Pokémon).
+ */
+export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o: ImageMatchOptions = {}): Promise<ScanMatch & { similarity?: number }> {
+  const limit = o.limit ?? 3;
+  const v = toVector(await embedImage(image));
+  // text evidence (name, number, set size): its cards join the race even when the picture alone ranks them low
+  const textScores = new Map<string, ScanCandidate>();
+  if (text && (text.names.length || text.number)) {
+    for (const c of (await matchScan(db, text, 12)).candidates) textScores.set(c.id, c);
+  }
+  const textIds = [...textScores.keys()];
+  const r = await db.execute<Record<string, unknown>>(sql`
+    with near as (
+      (select e.card_id from card_embedding e where e.model = ${EMBED_MODEL} order by e.v <=> ${v}::vector limit 40)
+      ${textIds.length ? sql`union select unnest(array[${sql.join(textIds.map((id) => sql`${id}::uuid`), sql`, `)}])` : sql``}
+    )
+    select 1 - (e.v <=> ${v}::vector) as sim, c.id, c.name, c.number, c.rarity, c.image_url,
+           s.id as set_id, s.name as set_name, s.code as set_code, s.official_count, s.release_date, s.series,
+           hint.value as hint_value, hint.currency as hint_currency, hint.source as hint_source
+    from near n join card c on c.id = n.card_id join card_set s on s.id = c.set_id
+    left join card_embedding e on e.card_id = c.id and e.model = ${EMBED_MODEL}
+    left join lateral (
+      select rp.value, rp.currency, rp.source from reference_price rp
+      where rp.card_id = c.id and rp.grade_key = 'raw' and rp.source = 'cardmarket' and rp.price_type = 'trend'
+      order by rp.as_of_date desc, (rp.variant = 'normal' or rp.variant = 'holo') desc limit 1
+    ) hint on true`);
+  if (!r.rows.length) return text ? matchScan(db, text, limit) : { candidates: [], confident: false };
+
+  // a card with no picture (so no embedding) found by its text: a little below the best look, so the text decides
+  const bestSim = Math.max(0, ...r.rows.filter((x) => x.sim != null).map((x) => Number(x.sim)));
+  const scored = r.rows.map((x) => {
+    const sim = x.sim == null ? bestSim - 0.03 : Number(x.sim);
+    const t = textScores.get(x.id as string);
+    const cand: ScanCandidate = {
+      id: x.id as string, name: x.name as string, number: x.number as string,
+      rarity: (x.rarity as string) ?? null, imageUrl: (x.image_url as string) ?? null,
+      set: {
+        id: x.set_id as string, name: x.set_name as string, code: x.set_code as string,
+        officialCount: (x.official_count as number) ?? null,
+        releaseDate: x.release_date ? String(x.release_date).slice(0, 10) : null, series: (x.series as string) ?? null,
+      },
+      priceHint: x.hint_value != null ? { value: Number(x.hint_value), currency: String(x.hint_currency).trim(), source: x.hint_source as string } : null,
+      score: 0, numberMatch: !!t?.numberMatch, totalMatch: !!t?.totalMatch, nameScore: t?.nameScore,
+    };
+    // image similarity leads; text adds up to 0.12 (name + number + set size), enough to lift the right card over
+    // look-alikes and to pull a card the photo matches poorly (gold, glare) up when its name was read
+    cand.score = Math.round((sim + Math.min(t?.score ?? 0, 6) * TEXT_WEIGHT) * 1000) / 1000;
+    return { cand, sim };
+  }).sort((a, b) => b.cand.score - a.cand.score);
+
+  const [a, b] = scored;
+  // confident: the photo clearly looks like one card, or it looks like it and the text agrees
+  const gap = b ? a!.cand.score - b.cand.score : 1;
+  const confident = !!a && ((a.sim >= 0.9 && gap >= 0.02) || (a.sim >= 0.8 && a.cand.numberMatch && gap >= 0.015));
+  return { candidates: scored.slice(0, limit).map((s) => s.cand), confident, similarity: a?.sim };
+}

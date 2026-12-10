@@ -9,7 +9,7 @@
  */
 import { TcgdexCatalogSource } from '@tcg/connectors';
 import { createDb } from '@tcg/db';
-import { callsLast24h, cleanup, listingsConfigFromEnv, syncFxRates, syncProducts } from '@tcg/services';
+import { callsLast24h, cleanup, embedMissingCards, listingsConfigFromEnv, syncFxRates, syncProducts } from '@tcg/services';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { env, log } from './env.js';
@@ -32,6 +32,8 @@ const jobs: Record<string, () => Promise<unknown>> = {
   cleanup: () => cleanup(db),
   // pictures for cards TCGdex has none for
   images: () => fillMissingImages(db, log),
+  // image fingerprints for the camera scanner: a batch per run until every card has one, then only new cards
+  embed: async () => (env.embedBatch > 0 ? embedMissingCards(db, { limit: env.embedBatch, log }) : { off: true }),
 };
 
 async function redisAvailable(url: string): Promise<boolean> {
@@ -65,6 +67,7 @@ if (await redisAvailable(env.redisUrl)) {
   await queue.upsertJobScheduler('alerts', { every: env.alertsEveryMin * 60 * 1000 }, { name: 'alerts' });
   await queue.upsertJobScheduler('images', { every: 6 * 60 * 60 * 1000 }, { name: 'images' });
   await queue.upsertJobScheduler('cleanup', { every: 3 * 60 * 60 * 1000 }, { name: 'cleanup' });
+  await queue.upsertJobScheduler('embed', { every: 10 * 60 * 1000 }, { name: 'embed' });
   await queue.add('cleanup', {});
   await queue.add('fx', {}, { jobId: 'fx-startup' });
 
@@ -106,6 +109,7 @@ if (await redisAvailable(env.redisUrl)) {
   every('sync-sets', 24 * 60);
   every('cleanup', 3 * 60);
   every('images', 6 * 60);
+  every('embed', 10);
   closers.push(() => chain);
   log.info({ alertsEveryMin: env.alertsEveryMin }, 'worker started (in-process scheduler)');
 }

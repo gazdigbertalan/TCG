@@ -313,6 +313,19 @@ export function useScanMatch() {
   return (lines: string[], limit = 3) => api<ScanMatch>('/v1/scan/match', { method: 'POST', body: JSON.stringify({ lines, limit }) });
 }
 
+/** Match a card photo by how it looks (OCR lines break ties); falls back to the text match if the server cannot. */
+export function useImageMatch() {
+  const api = useApi();
+  return async (image: string, lines: string[], limit = 3) => {
+    try {
+      return await api<ScanMatch>('/v1/scan/image', { method: 'POST', body: JSON.stringify({ image, lines: lines.slice(0, 120), limit }) });
+    } catch (e) {
+      if (!lines.length) throw e;
+      return api<ScanMatch>('/v1/scan/match', { method: 'POST', body: JSON.stringify({ lines, limit }) });
+    }
+  };
+}
+
 export function useCollection() {
   const api = useApi();
   const { currency } = usePrefs();

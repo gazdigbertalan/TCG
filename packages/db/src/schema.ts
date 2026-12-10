@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean, char, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable,
-  primaryKey, smallint, text, timestamp, uniqueIndex, uuid,
+  primaryKey, smallint, text, timestamp, uniqueIndex, uuid, vector,
 } from 'drizzle-orm/pg-core';
 
 const id = () => uuid('id').primaryKey().defaultRandom();
@@ -381,6 +381,19 @@ export const matchReport = pgTable('match_report', {
 }, (t) => [
   uniqueIndex('match_report_user_listing_uq').on(t.userId, t.listingId),
   index('match_report_created_idx').on(t.createdAt),
+]);
+
+/**
+ * Image fingerprint of a card (CLIP embedding, L2-normalised) for the camera scanner. The card image itself is not
+ * stored, only this vector. `model` names the embedding model, so a model change can re-embed.
+ */
+export const cardEmbedding = pgTable('card_embedding', {
+  cardId: uuid('card_id').primaryKey().references(() => card.id, { onDelete: 'cascade' }),
+  model: text('model').notNull(),
+  v: vector('v', { dimensions: 512 }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  index('card_embedding_v_idx').using('hnsw', t.v.op('vector_cosine_ops')),
 ]);
 
 // ───────────────────────── Marketing ─────────────────────────

@@ -151,7 +151,7 @@ export const nl: Translation = {
     unsure: 'Is het een van deze?',
     nothing: 'Nog geen kaart gevonden. Kom dichterbij en vermijd schittering.',
     allowTitle: 'Cameratoegang',
-    allowBody: 'Holo Hunter leest naam en nummer van de kaart op je telefoon. Foto’s worden niet geüpload of bewaard.',
+    allowBody: 'Holo Hunter herkent de kaart aan de foto. De foto gaat alleen hiervoor naar onze server en wordt niet bewaard.',
     allow: 'Camera toestaan',
     openSettings: 'Instellingen openen',
     typeInstead: 'Liever typen',

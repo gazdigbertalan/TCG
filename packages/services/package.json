@@ -5,11 +5,16 @@
   "type": "module",
   "main": "src/index.ts",
   "types": "src/index.ts",
-  "scripts": { "test": "vitest run", "typecheck": "tsc -p ." },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "@tcg/connectors": "workspace:*",
     "@tcg/core": "workspace:*",
     "@tcg/db": "workspace:*",
-    "@tcg/connectors": "workspace:*",
-    "dotenv": "^17"
+    "dotenv": "^17",
+    "sharp": "^0.35.6"
   }
 }

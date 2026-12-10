@@ -151,7 +151,7 @@ export const es: Translation = {
     unsure: '¿Es alguna de estas?',
     nothing: 'Aún no se encuentra la carta. Acércate y evita reflejos.',
     allowTitle: 'Acceso a la cámara',
-    allowBody: 'Holo Hunter lee el nombre y el número de la carta en tu móvil. Las fotos no se suben ni se guardan.',
+    allowBody: 'Holo Hunter reconoce la carta por la foto. La foto se envía a nuestro servidor solo para eso y no se guarda.',
     allow: 'Permitir cámara',
     openSettings: 'Abrir ajustes',
     typeInstead: 'Escribir',

@@ -86,7 +86,7 @@ export const nb: Translation = {
     unsure: 'Er det et av disse?',
     nothing: 'Fant ikke noe kort ennå. Gå nærmere og unngå gjenskinn.',
     allowTitle: 'Kameratilgang',
-    allowBody: 'Holo Hunter leser kortets navn og nummer på telefonen din. Bilder lastes ikke opp og lagres ikke.',
+    allowBody: 'Holo Hunter kjenner igjen kortet fra bildet. Bildet sendes til serveren vår bare for dette og lagres ikke.',
     allow: 'Tillat kamera',
     openSettings: 'Åpne innstillinger',
     typeInstead: 'Skriv i stedet',

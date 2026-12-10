@@ -12,3 +12,4 @@ export * from './collection.js';
 export * from './sealed.js';
 export * from './pricecheck.js';
 export * from './usage.js';
+export * from './visual-scan.js';
