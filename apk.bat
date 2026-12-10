@@ -16,7 +16,7 @@ git -c gc.auto=0 pull
 if errorlevel 1 goto hiba
 echo.
 echo [2/4] Csomagok frissitese...
-call pnpm install
+call pnpm install --filter @tcg/mobile...
 if errorlevel 1 goto hiba
 cd apps\mobile
 echo.
