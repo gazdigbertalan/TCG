@@ -17,7 +17,7 @@ rm src/t28.ts src/t100.ts
 Állapot 2026-12-11 (commit d1544a4): 28 fotó 19/28 elsőre jó, top3 21/28, csak kép 17/28, magabiztosan rossz 0.
 100 lap: név+sorszám 96–97/97, csak sorszám 95–96/97, csak kép tiszta/fotó/sötét 89/78/57.
 
-Állapot 2026-12-11, 3. kör (lapkereső, `packages/services/src/card-detect.ts`): 28 fotó 23/28 elsőre jó, top3 25/28, csak kép 22/28, magabiztosan rossz 0.
+Állapot 2026-12-11, 3. kör (lapkereső, `packages/services/src/card-detect.ts`): 28 fotó 23/28 elsőre jó (javítva: a 02. Charizardnál a Base Set 2 4/130 tévesen jónak számított, helyesen 22/28), top3 25/28, csak kép 22/28, magabiztosan rossz 0.
 100 lap: név+sorszám 96–97/97, csak sorszám 95/97, csak kép tiszta/fotó/sötét 89/76/56 (újraszámolt katalógussal a régi kód is 89/76/56).
 Kép alapján nem megoldható: 26 (Victini SVP 208, nincs katalóguskép), 27 (kínai Mew VMAX, a 30th Classic Collection lapnak nincs képe), 28 (arany lap, a katalóguskép lapos rajz).
 

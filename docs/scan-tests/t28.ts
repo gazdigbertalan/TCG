@@ -15,7 +15,10 @@ const exp: Record<string, [string, string]> = {
 };
 const norm = (n: string) => n.toLowerCase().replace(/-/g, ' ').replace(/^m /, 'mega ').replace(/\blv\.x\b/, '').replace(/\s+/g, ' ').trim();
 const numn = (n: string) => n.toLowerCase().replace(/^(svp|swsh)?0*/, (m) => m.replace(/0+$/, '')).replace(/^0+/, '');
-const ok = (c: any, e: [string, string]) => norm(c.name) === e[0] && (numn(c.number) === numn(e[1]) || c.set.name === '30th Classic Collection' || c.number.toLowerCase() === e[1]);
+// the set size in the file name ("02-charizard-base-4-102") must fit too: Base Set 2 Charizard is 4/130, not 4/102
+const total = (f: string) => { const m = f.match(/-\d+-(\d{2,3})(?:-|\.jpg)/); return m ? Number(m[1]) : null; };
+const ok = (c: any, e: [string, string], f = '') => norm(c.name) === e[0] && (c.set.name === '30th Classic Collection' ||
+  ((numn(c.number) === numn(e[1]) || c.number.toLowerCase() === e[1]) && (!total(f) || !c.set.officialCount || c.set.officialCount === total(f))));
 const rows: any[] = [];
 for (const f of readdirSync(D).filter((x) => x.endsWith('.jpg')).sort()) {
   const id = f.slice(0, 2), e = exp[id]!;
@@ -24,8 +27,8 @@ for (const f of readdirSync(D).filter((x) => x.endsWith('.jpg')).sort()) {
   const img = readFileSync(`${D}/${f}`);
   const io = await matchImage(db, img, null, { limit: 3, framed: false });
   const m = await matchImage(db, img, parsed, { limit: 3, framed: false });
-  const rank = m.candidates.findIndex((c: any) => ok(c, e)) + 1;
-  const irank = io.candidates.findIndex((c: any) => ok(c, e)) + 1;
+  const rank = m.candidates.findIndex((c: any) => ok(c, e, f)) + 1;
+  const irank = io.candidates.findIndex((c: any) => ok(c, e, f)) + 1;
   const basis = !m.candidates[0] ? '-' : io.candidates[0]?.id === m.candidates[0].id ? (parsed.names.length || parsed.number ? 'kép (a szöveg megerősítette vagy nem változtatott)' : 'kép (szöveg nem volt)') : 'szöveg (felülírta a képet)';
   rows.push({ f, read: [parsed.names.join(', '), parsed.number ? `${parsed.number}${parsed.setTotal ? '/' + parsed.setTotal : ''}` : ''].filter(Boolean).join(' · ') || '(semmi)', rank, irank, confident: m.confident, sim: m.similarity, basis,
     cands: m.candidates.map((c: any) => `${c.name} – ${c.set.name} ${c.number}`), icands: io.candidates.map((c: any) => `${c.name} – ${c.set.name} ${c.number}`) });
