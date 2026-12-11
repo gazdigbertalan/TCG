@@ -43,6 +43,14 @@ export async function pickAndReadPicture(): Promise<{ uri: string; lines: string
   return { uri, lines: await readPicture(uri) };
 }
 
+/** Let the user choose several pictures at once (up to `max`); [] = cancelled. Text is read later, one by one. */
+export async function pickPictures(max = 30): Promise<{ uri: string; name: string }[]> {
+  if (!picker) return [];
+  const res = await picker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: true, selectionLimit: max, orderedSelection: true });
+  if (res.canceled) return [];
+  return res.assets.slice(0, max).map((a, i) => ({ uri: a.uri, name: a.fileName ?? `${i + 1}. kép` }));
+}
+
 type ManipulatorModule = typeof import('expo-image-manipulator');
 let manipulator: ManipulatorModule | null = null;
 if (Platform.OS !== 'web') {

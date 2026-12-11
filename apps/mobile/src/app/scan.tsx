@@ -33,6 +33,7 @@ export default function ScanScreen() {
 // ───────────────────────── camera ─────────────────────────
 
 function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate) => void; onType: () => void; onClose: () => void }) {
+  const router = useRouter();
   const c = useColors();
   const t = useT();
   const insets = useSafeAreaInsets();
@@ -198,6 +199,12 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
               <Text style={[tx.callout, { color: c.brass, fontWeight: '700' }]}>{t('scan.fromGallery')}</Text>
             </Pressable>
           )}
+          {canReadPictures && (
+            <Pressable onPress={() => router.push('/scan-batch')} hitSlop={8} style={styles.inline}>
+              <Ionicons name="images-outline" size={18} color={c.brass} />
+              <Text style={[tx.callout, { color: c.brass, fontWeight: '700' }]}>{t('scan.fromGalleryMany')}</Text>
+            </Pressable>
+          )}
           <Pressable onPress={onType} hitSlop={8}>
             <Text style={[tx.callout, { color: c.brass, fontWeight: '700' }]}>{t('scan.typeInstead')}</Text>
           </Pressable>
@@ -356,5 +363,5 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center' },
   shutter: { alignSelf: 'center', width: 76, height: 76, borderRadius: 38, borderWidth: 3, padding: 4 },
   shutterInner: { flex: 1, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
-  links: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.xl },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: space.xl, rowGap: space.sm },
 });

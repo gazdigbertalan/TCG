@@ -51,6 +51,7 @@ function RootNavigator() {
         <Stack.Screen name="collect/[cardId]" options={{ presentation: 'modal', title: t('collect.titleNew') }} />
         <Stack.Screen name="check" options={{ title: t('check.title') }} />
         <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', headerShown: false, animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="scan-batch" options={{ title: t('scan.batchTitle') }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

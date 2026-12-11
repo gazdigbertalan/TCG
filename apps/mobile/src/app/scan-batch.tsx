@@ -1,0 +1,209 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Stack, useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CardImage, lowRes } from '../components/CardImage';
+import { useT } from '../i18n';
+import { ApiError, useImageMatch, useSaveCollectionItem, useScanMatch, useScanWarmUp } from '../lib/api';
+import { addScanLog, isScanTestMode, type ScanVerdict } from '../lib/scanlog';
+import { canMatchImage, cardPhoto, pickPictures, readPicture } from '../lib/scanner';
+import { radius, space, type as tx, useColors } from '../lib/theme';
+import type { ScanMatch } from '../lib/types';
+
+type Item = {
+  uri: string;
+  name: string;
+  state: 'waiting' | 'reading' | 'done' | 'failed';
+  m?: ScanMatch;
+  read?: string;
+  /** the candidate the user marked as right (0 = the first) */
+  pick: number;
+  added?: boolean;
+  verdict?: ScanVerdict;
+};
+
+const VERDICTS: [ScanVerdict, string][] = [['first', '1. jó'], ['second', '2. jó'], ['third', '3. jó'], ['none', 'Nincs köztük']];
+
+/**
+ * Several gallery pictures at once: the user picks up to 30, they are recognised one after the other (same matching
+ * as a single gallery picture), and the list shows the best guesses to check, correct and add to the collection.
+ * In scanner test mode every row asks how it did instead, and the answer goes to the test log with the file name.
+ */
+export default function ScanBatchScreen() {
+  const c = useColors();
+  const t = useT();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const imageMatch = useImageMatch();
+  const textMatch = useScanMatch();
+  const warmUp = useScanWarmUp();
+  const save = useSaveCollectionItem();
+  const [items, setItems] = useState<Item[]>([]);
+  const [picking, setPicking] = useState(true);
+  const [testMode, setTestMode] = useState(false);
+  const alive = useRef(true);
+
+  const patch = (i: number, p: Partial<Item>) => setItems((all) => all.map((x, k) => (k === i ? { ...x, ...p } : x)));
+
+  const pick = async () => {
+    setPicking(true);
+    if (canMatchImage) warmUp();
+    const pics = await pickPictures(30).catch(() => []);
+    setPicking(false);
+    if (!pics.length) { if (!items.length) router.back(); return; }
+    const start = items.length;
+    setItems((all) => [...all, ...pics.map((p) => ({ ...p, state: 'waiting' as const, pick: 0 }))]);
+    // one at a time: the server matches one picture after the other anyway, and the list fills in order
+    for (let k = 0; k < pics.length && alive.current; k++) {
+      const i = start + k;
+      patch(i, { state: 'reading' });
+      try {
+        const [lines, image] = await Promise.all([
+          readPicture(pics[k]!.uri).catch(() => [] as string[]),
+          canMatchImage ? cardPhoto(pics[k]!.uri) : Promise.resolve(null),
+        ]);
+        if (!image && !lines.length) { patch(i, { state: 'failed' }); continue; }
+        const m = image ? await imageMatch(image, lines, false) : await textMatch(lines);
+        const p = m.parsed;
+        const read = [p?.names?.[0], p?.number ? `${p.number}${p.setTotal ? `/${p.setTotal}` : ''}` : ''].filter(Boolean).join(' · ');
+        patch(i, m.candidates.length ? { state: 'done', m, read } : { state: 'failed', read });
+      } catch {
+        patch(i, { state: 'failed' });
+      }
+    }
+  };
+
+  useEffect(() => {
+    isScanTestMode().then(setTestMode).catch(() => {});
+    void pick();
+    return () => { alive.current = false; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const addOne = async (i: number) => {
+    const it = items[i];
+    const card = it?.m?.candidates[it.pick];
+    if (!it || !card || it.added) return true;
+    try {
+      await save.mutateAsync({ cardId: card.id, input: { gradeKey: 'raw', condition: 'nm', quantity: 1 } });
+      patch(i, { added: true });
+      return true;
+    } catch (e) {
+      Alert.alert(e instanceof ApiError && e.status === 403 ? t('collection.planLimit') : t('watch.saveFailed'));
+      return false;
+    }
+  };
+  const addable = items.map((x, i) => [x, i] as const).filter(([x]) => x.state === 'done' && !x.added);
+  const addAll = () => Alert.alert(t('scan.batchAddAllTitle', { count: addable.length }), t('scan.batchAddAllBody'), [
+    { text: t('scan.batchCancel'), style: 'cancel' },
+    { text: t('scan.batchAdd'), onPress: async () => { for (const [, i] of addable) if (!(await addOne(i))) break; } },
+  ]);
+
+  const judge = async (i: number, verdict: ScanVerdict) => {
+    const it = items[i];
+    if (!it?.m || it.verdict) return;
+    await addScanLog({
+      at: new Date().toISOString(), source: 'gallery', read: it.read ?? '', confident: it.m.confident,
+      similarity: it.m.similarity ?? null, via: it.m.via, ms: it.m.ms, verdict,
+      candidates: it.m.candidates.slice(0, 3).map((x) => `${x.name} | ${x.set.name} ${x.number}`), note: it.name,
+    }).catch(() => {});
+    patch(i, { verdict });
+  };
+
+  const done = items.filter((x) => x.state === 'done' || x.state === 'failed').length;
+  const busy = done < items.length;
+
+  return (
+    <View style={[styles.flex, { backgroundColor: c.bg }]}>
+      <Stack.Screen options={{ title: t('scan.batchTitle') }} />
+      <View style={[styles.head, { borderColor: c.border }]}>
+        {busy && <ActivityIndicator color={c.brass} size="small" />}
+        <Text style={[tx.callout, { color: c.text, fontWeight: '700', flex: 1 }]}>
+          {items.length ? t('scan.batchProgress', { done, total: items.length }) : t('scan.reading')}
+        </Text>
+        {testMode && <Text style={{ color: '#B8860B', fontWeight: '800', fontSize: 12 }}>TESZTMÓD</Text>}
+      </View>
+      {!testMode && items.length > 0 && <Text style={[tx.caption, { color: c.muted, paddingHorizontal: space.lg, paddingTop: space.sm }]}>{t('scan.batchTapToPick')}</Text>}
+      <FlatList
+        data={items}
+        keyExtractor={(x, i) => `${i}:${x.uri}`}
+        contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: insets.bottom + 120 }}
+        renderItem={({ item: it, index: i }) => (
+          <View style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
+            <Image source={{ uri: it.uri }} style={styles.photo} resizeMode="cover" />
+            <View style={{ flex: 1, gap: space.xs }}>
+              <View style={styles.inline}>
+                {it.state === 'reading' && <ActivityIndicator size="small" color={c.brass} />}
+                {it.state === 'done' && (
+                  <Text style={{ color: it.m?.confident ? '#2E8B57' : '#B8860B', fontWeight: '800', fontSize: 12 }}>
+                    {it.m?.confident ? t('scan.batchSure') : t('scan.batchCheck')}
+                  </Text>
+                )}
+                <Text numberOfLines={1} style={[tx.caption, { color: c.muted, flex: 1 }]}>
+                  {it.state === 'failed' ? t('scan.batchFailed') : it.read ? `„${it.read}”` : it.name}
+                </Text>
+              </View>
+              {it.m?.candidates.slice(0, 3).map((x, k) => (
+                <Pressable key={x.id} disabled={testMode || it.added} onPress={() => patch(i, { pick: k })}
+                  style={[styles.cand, { borderColor: k === it.pick && !testMode ? c.brass : 'transparent' }]}>
+                  <CardImage sources={[lowRes(x.imageUrl)]} style={styles.candImg} />
+                  <View style={{ flex: 1 }}>
+                    <Text numberOfLines={1} style={{ color: c.text, fontWeight: k === 0 ? '800' : '600' }}>{k + 1}. {x.name}</Text>
+                    <Text numberOfLines={1} style={{ color: c.muted, fontSize: 12 }}>
+                      {x.set.name} · #{x.set.officialCount ? `${x.number}/${x.set.officialCount}` : x.number}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))}
+              {it.state === 'done' && !testMode && (
+                <View style={styles.inline}>
+                  <Pressable onPress={() => addOne(i)} disabled={it.added}
+                    style={[styles.btn, { backgroundColor: it.added ? c.border : c.brass }]}>
+                    <Text style={{ color: it.added ? c.muted : c.onBrass, fontWeight: '700' }}>{it.added ? t('scan.batchAdded') : t('scan.batchAdd')}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => router.push({ pathname: '/card/[id]', params: { id: it.m!.candidates[it.pick]!.id } })} hitSlop={8}>
+                    <Text style={{ color: c.brass, fontWeight: '700' }}>{t('scan.batchOpen')}</Text>
+                  </Pressable>
+                </View>
+              )}
+              {it.state === 'done' && testMode && (
+                <View style={[styles.inline, { flexWrap: 'wrap' }]}>
+                  {VERDICTS.filter(([v], k) => v === 'none' || k < (it.m?.candidates.length ?? 0)).map(([v, label]) => (
+                    <Pressable key={v} disabled={!!it.verdict} onPress={() => judge(i, v)}
+                      style={[styles.btn, { backgroundColor: it.verdict === v ? '#2A4A35' : it.verdict ? c.border : v === 'none' ? '#5A2A2A' : '#2A4A35', opacity: it.verdict && it.verdict !== v ? 0.5 : 1 }]}>
+                      <Text style={{ color: '#fff', fontWeight: '700' }}>{it.verdict === v ? `✓ ${label}` : label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </View>
+          </View>
+        )}
+      />
+      <View style={[styles.foot, { paddingBottom: insets.bottom + space.md, backgroundColor: c.bg, borderColor: c.border }]}>
+        <Pressable onPress={pick} disabled={picking || busy} style={[styles.btn, styles.footBtn, { borderColor: c.brass, borderWidth: 1, opacity: picking || busy ? 0.5 : 1 }]}>
+          <Ionicons name="images-outline" size={16} color={c.brass} />
+          <Text style={{ color: c.brass, fontWeight: '700' }}>{t('scan.batchPick')}</Text>
+        </Pressable>
+        {!testMode && addable.length > 0 && !busy && (
+          <Pressable onPress={addAll} style={[styles.btn, styles.footBtn, { backgroundColor: c.brass }]}>
+            <Text style={{ color: c.onBrass, fontWeight: '700' }}>{t('scan.batchAddAll', { count: addable.length })}</Text>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: 'row', gap: space.md, padding: space.md, borderRadius: radius.md, borderWidth: StyleSheet.hairlineWidth },
+  photo: { width: 64, height: 90, borderRadius: radius.sm, backgroundColor: '#222' },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  cand: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderWidth: 2, borderRadius: radius.sm, padding: 2 },
+  candImg: { width: 30, height: 42, borderRadius: 3 },
+  btn: { paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.sm, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  foot: { position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: space.sm, padding: space.md, borderTopWidth: StyleSheet.hairlineWidth },
+  footBtn: { flex: 1, justifyContent: 'center', paddingVertical: space.sm },
+});
