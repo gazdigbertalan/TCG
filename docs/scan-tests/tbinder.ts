@@ -18,26 +18,35 @@ for (const [f, want] of Object.entries(truth)) {
   const t0 = Date.now();
   const cards = await matchImageMulti(db, app, null, { limit: 3 });
   const ms = Date.now() - t0;
-  const left = want.map(norm);
-  let hit = 0;
-  // the closest-looking cards claim their name first, so a weak look-alike does not take a sure card's place
-  const order = cards.map((c, i) => i).sort((a, b) => (cards[b]!.similarity ?? 0) - (cards[a]!.similarity ?? 0));
-  const okAt = new Set<number>();
-  for (const i of order) {
-    const j = left.indexOf(norm(cards[i]!.candidates[0]!.name));
-    if (j >= 0) { left.splice(j, 1); okAt.add(i); }
+  // strict, card by card: truth.json lists the cards in reading order (rows top to bottom, left to right), and so
+  // does the matcher; the two sequences are aligned (a missed or extra card shifts the rest) and a guess counts
+  // only against the card at its own place, never against a duplicate elsewhere on the page
+  const T = want.map(norm), P = cards.map((c) => norm(c.candidates[0]!.name));
+  const dp = Array.from({ length: P.length + 1 }, () => new Array<number>(T.length + 1).fill(0));
+  for (let i = 1; i <= P.length; i++) for (let j = 1; j <= T.length; j++) {
+    dp[i]![j] = Math.max(dp[i - 1]![j]!, dp[i]![j - 1]!, dp[i - 1]![j - 1]! + (P[i - 1] === T[j - 1] ? 1 : 0));
   }
+  // walk back preferring diagonal steps, so every guess is paired with the card at its place
+  const pair = new Array<number>(P.length).fill(-1);
+  for (let i = P.length, j = T.length; i > 0 && j > 0;) {
+    const diag = dp[i - 1]![j - 1]! + (P[i - 1] === T[j - 1] ? 1 : 0);
+    if (dp[i]![j] === diag) { pair[i - 1] = j - 1; i--; j--; }
+    else if (dp[i]![j] === dp[i - 1]![j]) i--; else j--;
+  }
+  let hit = 0;
   const got = cards.map((c, idx) => {
     const top = c.candidates[0]!;
-    const ok = okAt.has(idx);
+    const want1 = pair[idx]! >= 0 ? want[pair[idx]!]! : null;
+    const ok = !!want1 && norm(want1) === P[idx];
     if (ok) hit++;
-    const in3 = !ok && c.candidates.slice(1).some((x) => left.includes(norm(x.name)));
-    return { name: `${top.name} – ${top.set.name} ${top.number}`, sim: c.similarity, ok, in3, sure: c.confident, lead: c.candidates[1] ? top.score - c.candidates[1].score : 1, alt: c.candidates.slice(1).map((x) => x.name) };
+    const in3 = !ok && !!want1 && c.candidates.slice(1).some((x) => norm(x.name) === norm(want1));
+    return { name: `${top.name} – ${top.set.name} ${top.number}`, want: want1, sim: c.similarity, ok, in3, sure: c.confident, lead: c.candidates[1] ? top.score - c.candidates[1].score : 1 };
   });
+  const left = want.filter((_, j) => !pair.includes(j));
   right += hit; all += want.length; wrong += got.filter((g) => !g.ok).length;
   rows.push({ f, want, got, missed: left, ms });
   console.log(`${f}: cards ${want.length}, found ${cards.length}, right ${hit}, wrong ${got.filter((g) => !g.ok).length}, ${ms} ms`);
-  if (process.env.V) for (const g of got) console.log(`   ${g.ok ? 'OK ' : g.in3 ? '#23' : 'NO '} ${(g.sim ?? 0).toFixed(3)} lead ${g.lead.toFixed(3)} ${g.sure ? 'SURE' : ''} ${g.name}`);
+  if (process.env.V) for (const g of got) console.log(`   ${g.ok ? 'OK ' : g.in3 ? '#23' : 'NO '} ${(g.sim ?? 0).toFixed(3)} lead ${g.lead.toFixed(3)} ${g.sure ? 'SURE' : ''} ${g.name}   (helyes: ${g.want ?? '-'})`);
   if (OUT) {
     const small = await sharp(app).resize({ width: 640, height: 640, fit: 'inside' }).greyscale().blur(1).raw().toBuffer({ resolveWithObject: true });
     const dets = detectAllCards({ w: small.info.width, h: small.info.height, data: small.data });
@@ -45,7 +54,8 @@ for (const [f, want] of Object.entries(truth)) {
     await sharp(app).resize({ width: 640, height: 640, fit: 'inside' }).composite([{ input: Buffer.from(svg) }]).jpeg().toFile(`${OUT}/det-${f}`);
   }
 }
-const gs = rows.flatMap((r) => r.got); console.log(`sure ${gs.filter((g: any) => g.sure).length}, sure but wrong ${gs.filter((g: any) => g.sure && !g.ok).length}`);
+const gs = rows.flatMap((r) => r.got);
+console.log(`top3 ${gs.filter((g: any) => g.ok || g.in3).length}`); console.log(`sure ${gs.filter((g: any) => g.sure).length}, sure but wrong ${gs.filter((g: any) => g.sure && !g.ok).length}`);
 console.log(`TOTAL right ${right}/${all} (${Math.round((100 * right) / all)}%), wrong guesses ${wrong}`);
 if (OUT) writeFileSync(`${OUT}/binder-results.json`, JSON.stringify(rows, null, 1));
 await pool.end();
