@@ -2,12 +2,15 @@
 import sharp from 'sharp';
 import { createDb } from '@tcg/db';
 import { detectAllCards, matchImageMulti } from '@tcg/services';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 const S = new URL(`../../../docs/scan-tests/${process.env.SET ?? 'binder8'}`, import.meta.url).pathname;
 const W = Number(process.env.W ?? 768);
 const OUT = process.env.OUT;
 const { db, pool } = createDb(process.env.DATABASE_URL!);
 const truth: Record<string, string[]> = JSON.parse(readFileSync(`${S}/truth.json`, 'utf8'));
+// Japanese cards (places in truth.json, 0-based): the catalog is English, so they are reported apart, not in the main result
+const jp: Record<string, number[]> = existsSync(`${S}/japanese.json`) ? JSON.parse(readFileSync(`${S}/japanese.json`, 'utf8')) : {};
+let jpRight = 0, jpAll = 0, jpTop3 = 0;
 const norm = (n: string) => n.toLowerCase().replace(/\(.*?\)/g, '').replace(/\blv\.?\s*\d+\b/, '').replace(/[^a-z0-9]+/g, '');
 let right = 0, all = 0, wrong = 0;
 const rows: any[] = [];
@@ -38,12 +41,15 @@ for (const [f, want] of Object.entries(truth)) {
     const top = c.candidates[0]!;
     const want1 = pair[idx]! >= 0 ? want[pair[idx]!]! : null;
     const ok = !!want1 && norm(want1) === P[idx];
-    if (ok) hit++;
+    const japanese = pair[idx]! >= 0 && (jp[f] ?? []).includes(pair[idx]!);
+    if (japanese) { jpAll++; jpRight += +ok; }
+    else if (ok) hit++;
     const in3 = !ok && !!want1 && c.candidates.slice(1).some((x) => norm(x.name) === norm(want1));
-    return { name: `${top.name} – ${top.set.name} ${top.number}`, want: want1, sim: c.similarity, ok, in3, sure: c.confident, lead: c.candidates[1] ? top.score - c.candidates[1].score : 1, alt: c.candidates.slice(1, 3).map((x) => `${x.name} – ${x.set.name} ${x.number}`) };
+    if (japanese && (ok || c.candidates.slice(1).some((x) => norm(x.name) === norm(want1!)))) jpTop3++;
+    return { japanese, name: `${top.name} – ${top.set.name} ${top.number}`, want: want1, sim: c.similarity, ok, in3, sure: c.confident, lead: c.candidates[1] ? top.score - c.candidates[1].score : 1, alt: c.candidates.slice(1, 3).map((x) => `${x.name} – ${x.set.name} ${x.number}`) };
   });
   const left = want.filter((_, j) => !pair.includes(j));
-  right += hit; all += want.length; wrong += got.filter((g) => !g.ok).length;
+  right += hit; all += want.length - (jp[f]?.length ?? 0); wrong += got.filter((g) => !g.ok && !g.japanese).length;
   rows.push({ f, want, got, missed: left, ms });
   console.log(`${f}: cards ${want.length}, found ${cards.length}, right ${hit}, wrong ${got.filter((g) => !g.ok).length}, ${ms} ms`);
   if (process.env.V) for (const g of got) console.log(`   ${g.ok ? 'OK ' : g.in3 ? '#23' : 'NO '} ${(g.sim ?? 0).toFixed(3)} lead ${g.lead.toFixed(3)} ${g.sure ? 'SURE' : ''} ${g.name}   (helyes: ${g.want ?? '-'})`);
@@ -55,7 +61,8 @@ for (const [f, want] of Object.entries(truth)) {
   }
 }
 const gs = rows.flatMap((r) => r.got);
-console.log(`top3 ${gs.filter((g: any) => g.ok || g.in3).length}`); console.log(`sure ${gs.filter((g: any) => g.sure).length}, sure but wrong ${gs.filter((g: any) => g.sure && !g.ok).length}`);
+console.log(`top3 ${gs.filter((g: any) => !g.japanese && (g.ok || g.in3)).length}`);
+if (jpAll) console.log(`Japanese cards (apart): ${jpRight}/${jpAll} right, ${jpTop3}/${jpAll} in the top 3`); console.log(`sure ${gs.filter((g: any) => g.sure).length}, sure but wrong ${gs.filter((g: any) => g.sure && !g.ok).length}`);
 console.log(`TOTAL right ${right}/${all} (${Math.round((100 * right) / all)}%), wrong guesses ${wrong}`);
 if (OUT) writeFileSync(`${OUT}/binder-results.json`, JSON.stringify(rows, null, 1));
 await pool.end();
