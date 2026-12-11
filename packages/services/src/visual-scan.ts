@@ -404,6 +404,43 @@ function laidEdgeToEdge(ds: Detection[]): boolean {
 const EDGE_TO_EDGE_GAP = 0.015;
 
 /**
+ * Cards the edge search passed over (piles of the same card a little askew make double edges, and the clearer
+ * piles crowd the others out): candidate quads apart from every card found, of a card's size, that clearly look
+ * like a card are added. Places where a card was found are not touched, so a binder page stays as it was; an
+ * empty pocket shows no card, so nothing is made up there.
+ */
+async function withMissedCards(db: Db, image: Buffer, g: Gray, found: Detection[]): Promise<Detection[]> {
+  const real = found.filter((d) => !d.inferred);
+  if (!real.length) return found;
+  const areas = real.map((d) => d.area).sort((a, b) => a - b);
+  const median = areas[Math.floor(areas.length / 2)]!;
+  const cands = cardCandidates(g, 60).filter((c) => c.area >= median * 0.6 && c.area <= median * 1.6
+    && !found.some((d) => quadOverlap(d.quad, c.quad) > 0.3));
+  if (!cands.length) return found;
+  const sharp = (await import('sharp')).default;
+  const big = await sharp(image).rotate().resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const s = big.info.width / g.w;
+  const rgb = { w: big.info.width, h: big.info.height, data: big.data };
+  const scored: { d: Detection; sim: number }[] = [];
+  for (const d of cands) {
+    const px = scaleQuad(d.quad, 0.96).map((p) => ({ x: p.x * s, y: p.y * s })) as Quad;
+    const crop = await sharp(warpQuad(rgb, px, 252, 352), { raw: { width: 252, height: 352, channels: 3 } }).png().toBuffer();
+    const q = toVector(await embedImage(crop, 'b32'));
+    const r = await db.execute<{ sim: number }>(sql`select 1 - (e.v <=> ${q}::vector) as sim from ${modelRows('b32')} order by e.v <=> ${q}::vector limit 1`);
+    scored.push({ d, sim: Number(r.rows[0]?.sim ?? 0) });
+  }
+  scored.sort((a, b) => b.sim - a.sim);
+  const added: Detection[] = [];
+  for (const { d, sim } of scored) {
+    if (sim < MISSED_MIN) break;
+    if (![...real, ...added].some((o) => quadOverlap(o.quad, d.quad) > 0.3)) added.push(d);
+  }
+  return added.length ? withGridGaps([...real, ...added], g) : found;
+}
+/** a card the edge search passed over must look at least this much like a card (as a grid-inferred one) */
+const MISSED_MIN = 0.85;
+
+/**
  * The cards of a picture chosen by how card-like each candidate cut-out looks (its best plain similarity to any
  * catalog card), not by its edges: a half-and-half quad looks like no card. Only for cards laid edge to edge;
  * in a binder the edges choose better (glary pocket cut-outs can look like some card anyway).
@@ -482,7 +519,7 @@ export async function matchImageMulti(db: Db, image: Buffer, text: ScanText | nu
   const W = small.info.width, H = small.info.height;
   const gray = { w: W, h: H, data: small.data };
   const found = detectAllCards(gray);
-  const dets = laidEdgeToEdge(found.filter((d) => !d.inferred)) ? await cardsByLook(db, image, gray) : found;
+  const dets = laidEdgeToEdge(found.filter((d) => !d.inferred)) ? await cardsByLook(db, image, gray) : await withMissedCards(db, image, gray, found);
   const norm = (q: Quad) => q.map((p) => ({ x: Math.round((p.x / W) * 1000) / 1000, y: Math.round((p.y / H) * 1000) / 1000 }));
   if (dets.filter((d) => !d.inferred).length <= 1) {
     const m = await matchImage(db, image, text, { limit: o.limit, framed: false });
