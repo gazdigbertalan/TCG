@@ -15,6 +15,8 @@ export const IMAGE_FALLBACKS: Record<string, string> = {
   'svp-208': 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/SVP/SVP_208_R_EN_LG.png',
   // Mew VMAX, 30th Classic Collection 026: the same artwork as Fusion Strike 114
   '30th-c-026': 'https://assets.tcgdex.net/en/swsh/swsh8/114/high.webp',
+  // Greninja BREAK, 30th Classic Collection 009: the same artwork as BREAKpoint 41
+  '30th-c-009': 'https://assets.tcgdex.net/en/xy/xy9/41/high.webp',
 };
 
 export interface SyncSetsResult { sets: number; skippedDigital: number; cards: number; failedSets: string[] }
