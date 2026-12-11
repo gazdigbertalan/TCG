@@ -277,7 +277,7 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
              ${mean ? sql`max(((1 - (e.v <=> q.v)) - q.qmu + (e.v <#> ${mean.mu}::vector) + ${mean.m2}::float8)
                / (sqrt(1 - 2 * q.qmu + ${mean.m2}::float8) * sqrt(1 + 2 * (e.v <#> ${mean.mu}::vector) + ${mean.m2}::float8)))` : sql`max(1 - (e.v <=> q.v))`} as sim
       from (select distinct card_id from near) n
-      join ${modelRows(k)} and e.card_id = n.card_id cross join q group by n.card_id
+      join ${sql.raw(SCAN_MODELS[k].table)} e on e.card_id = n.card_id ${k === 'b32' ? sql`and e.model = ${EMBED_MODEL}` : sql``} cross join q group by n.card_id
     )
     select sims.sim, sims.raw, c.id, c.name, c.number, c.rarity, c.image_url,
            s.id as set_id, s.name as set_name, s.code as set_code, s.official_count, s.release_date, s.series,
