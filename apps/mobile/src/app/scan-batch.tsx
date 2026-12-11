@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, FlatList, Image, Pressable, StyleSheet, Text,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardImage, lowRes } from '../components/CardImage';
 import { useT } from '../i18n';
-import { ApiError, useImageMatch, useSaveCollectionItem, useScanMatch, useScanWarmUp } from '../lib/api';
+import { ApiError, useImageMatch, useImageMatchMulti, useSaveCollectionItem, useScanMatch, useScanWarmUp } from '../lib/api';
 import { formatMoney } from '../lib/format';
 import { addScanLog, isScanTestMode, type ScanVerdict } from '../lib/scanlog';
 import { canMatchImage, cardPhoto, pickPictures, readPicture } from '../lib/scanner';
@@ -13,8 +13,12 @@ import { radius, space, type as tx, useColors } from '../lib/theme';
 import type { ScanMatch } from '../lib/types';
 
 type Item = {
+  key: string;
   uri: string;
   name: string;
+  /** the card's place in a picture of several: k of n (reading order) */
+  k?: number;
+  n?: number;
   state: 'waiting' | 'reading' | 'done' | 'failed';
   m?: ScanMatch;
   read?: string;
@@ -27,8 +31,9 @@ type Item = {
 const VERDICTS: [ScanVerdict, string][] = [['first', '1. jó'], ['second', '2. jó'], ['third', '3. jó'], ['none', 'Nincs köztük']];
 
 /**
- * Several gallery pictures at once: the user picks up to 30, they are recognised one after the other (same matching
- * as a single gallery picture), and the list shows the best guesses to check, correct and add to the collection.
+ * Several gallery pictures at once: the user picks up to 30, they are recognised one after the other, and the list
+ * shows the best guesses to check, correct and add to the collection. A picture may hold several cards (a binder
+ * page, cards laid out on a table): each gets its own row.
  * In scanner test mode every row asks how it did instead, and the answer goes to the test log with the file name.
  */
 export default function ScanBatchScreen() {
@@ -37,6 +42,7 @@ export default function ScanBatchScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const imageMatch = useImageMatch();
+  const multiMatch = useImageMatchMulti();
   const textMatch = useScanMatch();
   const warmUp = useScanWarmUp();
   const save = useSaveCollectionItem();
@@ -45,7 +51,10 @@ export default function ScanBatchScreen() {
   const [testMode, setTestMode] = useState(false);
   const alive = useRef(true);
 
-  const patch = (i: number, p: Partial<Item>) => setItems((all) => all.map((x, k) => (k === i ? { ...x, ...p } : x)));
+  const patch = (key: string, p: Partial<Item>) => setItems((all) => all.map((x) => (x.key === key ? { ...x, ...p } : x)));
+  /** the picture's placeholder row becomes one row per card found in it */
+  const replace = (key: string, rows: Item[]) => setItems((all) => all.flatMap((x) => (x.key === key ? rows : [x])));
+  const batch = useRef(0);
 
   const pick = async () => {
     setPicking(true);
@@ -53,24 +62,33 @@ export default function ScanBatchScreen() {
     const pics = await pickPictures(30).catch(() => []);
     setPicking(false);
     if (!pics.length) { if (!items.length) router.back(); return; }
-    const start = items.length;
-    setItems((all) => [...all, ...pics.map((p) => ({ ...p, state: 'waiting' as const, pick: 0 }))]);
+    const b = ++batch.current;
+    const keys = pics.map((_, k) => `${b}:${k}`);
+    setItems((all) => [...all, ...pics.map((p, k) => ({ ...p, key: keys[k]!, state: 'waiting' as const, pick: 0 }))]);
     // one at a time: the server matches one picture after the other anyway, and the list fills in order
     for (let k = 0; k < pics.length && alive.current; k++) {
-      const i = start + k;
-      patch(i, { state: 'reading' });
+      const key = keys[k]!, pic = pics[k]!;
+      patch(key, { state: 'reading' });
       try {
         const [lines, image] = await Promise.all([
-          readPicture(pics[k]!.uri).catch(() => [] as string[]),
-          canMatchImage ? cardPhoto(pics[k]!.uri) : Promise.resolve(null),
+          readPicture(pic.uri).catch(() => [] as string[]),
+          canMatchImage ? cardPhoto(pic.uri) : Promise.resolve(null),
         ]);
-        if (!image && !lines.length) { patch(i, { state: 'failed' }); continue; }
-        const m = image ? await imageMatch(image, lines, false) : await textMatch(lines);
-        const p = m.parsed;
-        const read = [p?.names?.[0], p?.number ? `${p.number}${p.setTotal ? `/${p.setTotal}` : ''}` : ''].filter(Boolean).join(' · ');
-        patch(i, m.candidates.length ? { state: 'done', m, read } : { state: 'failed', read });
+        if (!image && !lines.length) { patch(key, { state: 'failed' }); continue; }
+        const readOf = (m: ScanMatch) => {
+          const p = m.parsed;
+          return [p?.names?.[0], p?.number ? `${p.number}${p.setTotal ? `/${p.setTotal}` : ''}` : ''].filter(Boolean).join(' · ');
+        };
+        // every card in the picture; an older server without it: the single match
+        const found = image ? await multiMatch(image, lines).catch(async () => [await imageMatch(image, lines, false)]) : [await textMatch(lines)];
+        const cards = found.filter((m) => m.candidates.length);
+        if (!cards.length) { patch(key, { state: 'failed' }); continue; }
+        replace(key, cards.map((m, j) => ({
+          ...pic, key: `${key}:${j}`, state: 'done' as const, m, pick: 0,
+          read: cards.length > 1 ? '' : readOf(m), ...(cards.length > 1 ? { k: j + 1, n: cards.length } : {}),
+        })));
       } catch {
-        patch(i, { state: 'failed' });
+        patch(key, { state: 'failed' });
       }
     }
   };
@@ -81,34 +99,34 @@ export default function ScanBatchScreen() {
     return () => { alive.current = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const addOne = async (i: number) => {
-    const it = items[i];
+  const addOne = async (key: string) => {
+    const it = items.find((x) => x.key === key);
     const card = it?.m?.candidates[it.pick];
     if (!it || !card || it.added) return true;
     try {
       await save.mutateAsync({ cardId: card.id, input: { gradeKey: 'raw', condition: 'nm', quantity: 1 } });
-      patch(i, { added: true });
+      patch(key, { added: true });
       return true;
     } catch (e) {
       Alert.alert(e instanceof ApiError && e.status === 403 ? t('collection.planLimit') : t('watch.saveFailed'));
       return false;
     }
   };
-  const addable = items.map((x, i) => [x, i] as const).filter(([x]) => x.state === 'done' && !x.added);
+  const addable = items.filter((x) => x.state === 'done' && !x.added);
   const addAll = () => Alert.alert(t('scan.batchAddAllTitle', { count: addable.length }), t('scan.batchAddAllBody'), [
     { text: t('scan.batchCancel'), style: 'cancel' },
-    { text: t('scan.batchAdd'), onPress: async () => { for (const [, i] of addable) if (!(await addOne(i))) break; } },
+    { text: t('scan.batchAdd'), onPress: async () => { for (const x of addable) if (!(await addOne(x.key))) break; } },
   ]);
 
-  const judge = async (i: number, verdict: ScanVerdict) => {
-    const it = items[i];
+  const judge = async (key: string, verdict: ScanVerdict) => {
+    const it = items.find((x) => x.key === key);
     if (!it?.m || it.verdict) return;
     await addScanLog({
       at: new Date().toISOString(), source: 'gallery', read: it.read ?? '', confident: it.m.confident,
       similarity: it.m.similarity ?? null, via: it.m.via, ms: it.m.ms, verdict,
-      candidates: it.m.candidates.slice(0, 3).map((x) => `${x.name} | ${x.set.name} ${x.number}`), note: it.name,
+      candidates: it.m.candidates.slice(0, 3).map((x) => `${x.name} | ${x.set.name} ${x.number}`), note: it.n ? `${it.name} · ${it.k}/${it.n}. lap` : it.name,
     }).catch(() => {});
-    patch(i, { verdict });
+    patch(key, { verdict });
   };
 
   const done = items.filter((x) => x.state === 'done' || x.state === 'failed').length;
@@ -132,9 +150,9 @@ export default function ScanBatchScreen() {
       {!testMode && items.length > 0 && <Text style={[tx.caption, { color: c.muted, paddingHorizontal: space.lg, paddingTop: space.sm }]}>{t('scan.batchTapToPick')}</Text>}
       <FlatList
         data={items}
-        keyExtractor={(x, i) => `${i}:${x.uri}`}
+        keyExtractor={(x) => x.key}
         contentContainerStyle={{ padding: space.lg, gap: space.md, paddingBottom: insets.bottom + 120 }}
-        renderItem={({ item: it, index: i }) => (
+        renderItem={({ item: it }) => (
           <View style={[styles.row, { backgroundColor: c.card, borderColor: c.border }]}>
             <Image source={{ uri: it.uri }} style={styles.photo} resizeMode="cover" />
             <View style={{ flex: 1, gap: space.xs }}>
@@ -146,11 +164,11 @@ export default function ScanBatchScreen() {
                   </Text>
                 )}
                 <Text numberOfLines={1} style={[tx.caption, { color: c.muted, flex: 1 }]}>
-                  {it.state === 'failed' ? t('scan.batchFailed') : it.read ? `„${it.read}”` : it.name}
+                  {it.state === 'failed' ? t('scan.batchFailed') : it.n ? t('scan.batchNth', { k: it.k ?? 1, n: it.n }) : it.read ? `„${it.read}”` : it.name}
                 </Text>
               </View>
               {it.m?.candidates.slice(0, 3).map((x, k) => (
-                <Pressable key={x.id} disabled={testMode || it.added} onPress={() => patch(i, { pick: k })}
+                <Pressable key={x.id} disabled={testMode || it.added} onPress={() => patch(it.key, { pick: k })}
                   style={[styles.cand, { borderColor: k === it.pick && !testMode ? c.brass : 'transparent' }]}>
                   <CardImage sources={[lowRes(x.imageUrl)]} style={styles.candImg} />
                   <View style={{ flex: 1 }}>
@@ -164,7 +182,7 @@ export default function ScanBatchScreen() {
               ))}
               {it.state === 'done' && !testMode && (
                 <View style={styles.inline}>
-                  <Pressable onPress={() => addOne(i)} disabled={it.added}
+                  <Pressable onPress={() => addOne(it.key)} disabled={it.added}
                     style={[styles.btn, { backgroundColor: it.added ? c.border : c.brass }]}>
                     <Text style={{ color: it.added ? c.muted : c.onBrass, fontWeight: '700' }}>{it.added ? t('scan.batchAdded') : t('scan.batchAdd')}</Text>
                   </Pressable>
@@ -180,7 +198,7 @@ export default function ScanBatchScreen() {
               {it.state === 'done' && testMode && (
                 <View style={[styles.inline, { flexWrap: 'wrap' }]}>
                   {VERDICTS.filter(([v], k) => v === 'none' || k < (it.m?.candidates.length ?? 0)).map(([v, label]) => (
-                    <Pressable key={v} disabled={!!it.verdict} onPress={() => judge(i, v)}
+                    <Pressable key={v} disabled={!!it.verdict} onPress={() => judge(it.key, v)}
                       style={[styles.btn, { backgroundColor: it.verdict === v ? '#2A4A35' : it.verdict ? c.border : v === 'none' ? '#5A2A2A' : '#2A4A35', opacity: it.verdict && it.verdict !== v ? 0.5 : 1 }]}>
                       <Text style={{ color: '#fff', fontWeight: '700' }}>{it.verdict === v ? `✓ ${label}` : label}</Text>
                     </Pressable>

@@ -10,7 +10,7 @@ export type Pt = { x: number; y: number };
 export type Quad = [Pt, Pt, Pt, Pt]; // top-left, top-right, bottom-right, bottom-left
 
 export interface Gray { w: number; h: number; data: Uint8Array | Uint8ClampedArray }
-export interface Detection { quad: Quad; score: number; support: number; aspect: number; area: number }
+export interface Detection { quad: Quad; score: number; support: number; aspect: number; area: number; inferred?: boolean }
 
 const CARD_ASPECT = 63 / 88;
 const MAX_ANGLE = 22; // degrees a side may lean from horizontal / vertical
@@ -42,7 +42,7 @@ interface Line { dir: 'h' | 'v'; ang: number; rho: number; votes: number }
  * Hough transform restricted to near-horizontal lines (y = rho + x·tan a) and near-vertical lines (x = rho + y·tan a).
  * Each edge pixel votes only at the angles its gradient direction allows.
  */
-export function houghLines(e: Edges): Line[] {
+export function houghLines(e: Edges, maxPeaks = PEAKS): Line[] {
   const { w, h, gx, gy, mag, t } = e;
   const nA = 2 * MAX_ANGLE + 1;
   const tans = Array.from({ length: nA }, (_, i) => Math.tan(((i - MAX_ANGLE) * Math.PI) / 180));
@@ -81,7 +81,7 @@ export function houghLines(e: Edges): Line[] {
     const order = Array.from(acc.keys()).filter((i) => acc[i]! > 0).sort((p, q) => acc[q]! - acc[p]!);
     const span = dir === 'h' ? w : h;
     for (const i of order) {
-      if (out.length >= PEAKS || acc[i]! < span * 0.08) break;
+      if (out.length >= maxPeaks || acc[i]! < span * 0.08) break;
       if (used[i]) continue;
       const k = Math.floor(i / nR), r = i % nR;
       for (let dk = -4; dk <= 4; dk++) for (let dr = -7; dr <= 7; dr++) {
@@ -139,8 +139,24 @@ export function detectCard(g: Gray): Detection | null {
  * (in a slab both the whole window and the card inside it look card-shaped).
  */
 export function detectCards(g: Gray, k = 3): Detection[] {
+  const all = candidates(g);
+  const diag = Math.hypot(g.w, g.h);
+  const out: Detection[] = [];
+  for (const d of all) {
+    if (out.length >= k) break;
+    if (out.some((o) => Math.max(...o.quad.map((p, i) => dist(p, d.quad[i]!))) < diag * 0.06)) continue;
+    out.push(d);
+  }
+  return out;
+}
+
+interface CandidateOptions { peaks?: number; minArea?: number; minH?: number; minW?: number }
+
+/** every card-shaped quadrilateral made of the picture's straight lines, most card-like first */
+function candidates(g: Gray, o: CandidateOptions = {}): Detection[] {
+  const { peaks = PEAKS, minArea = 0.04, minH = 0.15, minW = 0.1 } = o;
   const e = sobel(g);
-  const lines = houghLines(e);
+  const lines = houghLines(e, peaks);
   const H = lines.filter((l) => l.dir === 'h'), V = lines.filter((l) => l.dir === 'v');
   const imgArea = g.w * g.h;
   const slack = 0.02 * Math.max(g.w, g.h);
@@ -148,10 +164,10 @@ export function detectCards(g: Gray, k = 3): Detection[] {
   const supportCache = new Map<string, number>();
   for (let i = 0; i < H.length; i++) for (let j = 0; j < H.length; j++) {
     const top = H[i]!, bot = H[j]!;
-    if (bot.rho - top.rho < g.h * 0.15 || Math.abs(top.ang - bot.ang) > 12) continue;
+    if (bot.rho - top.rho < g.h * minH || Math.abs(top.ang - bot.ang) > 12) continue;
     for (let m = 0; m < V.length; m++) for (let l = 0; l < V.length; l++) {
       const left = V[m]!, right = V[l]!;
-      if (right.rho - left.rho < g.w * 0.1 || Math.abs(left.ang - right.ang) > 12) continue;
+      if (right.rho - left.rho < g.w * minW || Math.abs(left.ang - right.ang) > 12) continue;
       const q: Quad = [cross(top, left), cross(top, right), cross(bot, right), cross(bot, left)];
       if (q.some((p) => p.x < -slack || p.y < -slack || p.x > g.w + slack || p.y > g.h + slack)) continue;
       const wTop = dist(q[0], q[1]), wBot = dist(q[3], q[2]), hL = dist(q[0], q[3]), hR = dist(q[1], q[2]);
@@ -163,7 +179,7 @@ export function detectCards(g: Gray, k = 3): Detection[] {
       const area = 0.5 * Math.abs(
         (q[0].x * q[1].y - q[1].x * q[0].y) + (q[1].x * q[2].y - q[2].x * q[1].y) +
         (q[2].x * q[3].y - q[3].x * q[2].y) + (q[3].x * q[0].y - q[0].x * q[3].y)) / imgArea;
-      if (area < 0.04) continue;
+      if (area < minArea) continue;
       const sup = (key: string, a: Pt, b: Pt) => {
         let s = supportCache.get(key);
         if (s === undefined) { s = sideSupport(e, a, b); supportCache.set(key, s); }
@@ -176,13 +192,92 @@ export function detectCards(g: Gray, k = 3): Detection[] {
       if (score > 0.05) all.push({ quad: q, score, support, aspect, area });
     }
   }
-  all.sort((a, b) => b.score - a.score);
-  const diag = Math.hypot(g.w, g.h);
+  return all.sort((a, b) => b.score - a.score);
+}
+
+const bbox = (q: Quad) => ({
+  l: Math.min(q[0].x, q[3].x), r: Math.max(q[1].x, q[2].x), t: Math.min(q[0].y, q[1].y), b: Math.max(q[2].y, q[3].y),
+});
+/** how much of the smaller box lies inside the bigger one (0 = apart, 1 = one inside the other) */
+function overlap(a: Quad, b: Quad): number {
+  const p = bbox(a), q = bbox(b);
+  const w = Math.min(p.r, q.r) - Math.max(p.l, q.l), h = Math.min(p.b, q.b) - Math.max(p.t, q.t);
+  if (w <= 0 || h <= 0) return 0;
+  const area = (x: typeof p) => (x.r - x.l) * (x.b - x.t);
+  return (w * h) / Math.min(area(p), area(q));
+}
+
+/**
+ * Every card in a picture of several (a binder page, cards laid out on a table), best first. Two kinds of
+ * card-shaped quads are not cards: a block of cards (a 2×2 or 3×3 block is 63:88 too: it holds two or more
+ * smaller card quads side by side) and a card's inner frame (inside a card already taken).
+ */
+export function detectAllCards(g: Gray, max = 16): Detection[] {
+  const all = candidates(g, { peaks: 40, minArea: 0.012, minH: 0.06, minW: 0.05 });
+  if (!all.length) return [];
+  // blocks score high (big, straight edges all round), so the cards are judged among the non-blocks
+  const wide = all.filter((d) => d.score >= all[0]!.score * 0.15).slice(0, 1500);
+  const isBlock = (d: Detection) => {
+    const inside = wide.filter((x) => x !== d && x.area <= d.area * 0.6 && x.area >= d.area * 0.08 && overlap(d.quad, x.quad) > 0.9);
+    for (let i = 0; i < inside.length; i++) for (let j = i + 1; j < inside.length; j++) {
+      if (overlap(inside[i]!.quad, inside[j]!.quad) < 0.1) return true;
+    }
+    return false;
+  };
+  // checked lazily, best first: a block test looks at every candidate inside, which adds up on a busy picture
+  let top = 0;
   const out: Detection[] = [];
-  for (const d of all) {
-    if (out.length >= k) break;
-    if (out.some((o) => Math.max(...o.quad.map((p, i) => dist(p, d.quad[i]!))) < diag * 0.06)) continue;
+  for (const d of wide) {
+    if (out.length >= max || (top && d.score < top * 0.45)) break;
+    if (out.some((o) => overlap(o.quad, d.quad) > 0.3)) continue;
+    if (isBlock(d)) continue;
+    top ||= d.score;
     out.push(d);
+  }
+  // cards in one picture are about the same size: a much smaller pick is a part of a card (an inner frame)
+  const sizes = out.map((d) => d.area).sort((x, y) => x - y);
+  const median = sizes[Math.floor(sizes.length / 2)] ?? 0;
+  const kept = out.filter((d) => d.area >= median * 0.5);
+  return [...kept, ...gridGaps(kept, g)];
+}
+
+const centre = (q: Quad) => ({ x: (q[0].x + q[1].x + q[2].x + q[3].x) / 4, y: (q[0].y + q[1].y + q[2].y + q[3].y) / 4 });
+const mid = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+
+/** group values that lie within tol of each other; the mean of each group */
+function clusters(xs: number[], tol: number): number[] {
+  const out: number[][] = [];
+  for (const x of [...xs].sort((a, b) => a - b)) {
+    const last = out.at(-1);
+    if (last && x - last.at(-1)! <= tol) last.push(x); else out.push([x]);
+  }
+  return out.map((c) => c.reduce((a, b) => a + b, 0) / c.length);
+}
+
+/**
+ * Cards in a binder sit in a grid: when the found cards fill most of a grid, the empty cells are probably cards
+ * the edge search missed (a dark card on a dark page). Their quads are inferred from the grid (score 0, flagged
+ * `inferred`); whoever uses them should check that a card really looks back (an empty pocket does not).
+ */
+function gridGaps(found: Detection[], g: Gray): Detection[] {
+  if (found.length < 3) return [];
+  const cs = found.map((d) => centre(d.quad));
+  const w = mid(found.map((d) => (dist(d.quad[0], d.quad[1]) + dist(d.quad[3], d.quad[2])) / 2));
+  const h = mid(found.map((d) => (dist(d.quad[0], d.quad[3]) + dist(d.quad[1], d.quad[2])) / 2));
+  const rows = clusters(cs.map((c) => c.y), h * 0.4), cols = clusters(cs.map((c) => c.x), w * 0.4);
+  if (rows.length * cols.length <= found.length || rows.length * cols.length > found.length * 2 || rows.length * cols.length > 20) return [];
+  // the page's tilt: the median slope of the found cards' top edges
+  const ang = mid(found.map((d) => Math.atan2(d.quad[1].y - d.quad[0].y, d.quad[1].x - d.quad[0].x)));
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  const out: Detection[] = [];
+  for (const y of rows) for (const x of cols) {
+    if (cs.some((c) => Math.abs(c.x - x) < w * 0.5 && Math.abs(c.y - y) < h * 0.5)) continue;
+    const q = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([u, v]) => {
+      const dx = (u * w) / 2, dy = (v * h) / 2;
+      return { x: x + dx * ca - dy * sa, y: y + dx * sa + dy * ca };
+    }) as Quad;
+    if (q.some((p) => p.x < 0 || p.y < 0 || p.x > g.w || p.y > g.h)) continue;
+    out.push({ quad: q, score: 0, support: 0, aspect: w / h, area: (w * h) / (g.w * g.h), inferred: true });
   }
   return out;
 }

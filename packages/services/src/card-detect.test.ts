@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectCard, scaleQuad, underLabel, warpQuad, type Quad } from './card-detect.js';
+import { detectAllCards, detectCard, scaleQuad, underLabel, warpQuad, type Quad } from './card-detect.js';
 
 /** a grey picture with a light, slightly rotated card (63:88) and some clutter */
 function scene(w: number, h: number, cx: number, cy: number, ch: number, deg: number) {
@@ -63,5 +63,22 @@ describe('underLabel', () => {
   });
   it('needs the inner quad inside the outer one', () => {
     expect(underLabel(rect(0, 0, 100, 160), rect(10, 40, 120, 152))).toBe(false);
+  });
+});
+
+describe('detectAllCards', () => {
+  it('finds each card of a 2×2 layout, not the block they form', () => {
+    const w = 400, h = 560, data = new Uint8Array(w * h).fill(30);
+    const cw = 150, ch = Math.round((cw * 88) / 63);
+    const cells = [[40, 40], [210, 40], [40, 300], [210, 300]];
+    for (const [x0, y0] of cells) for (let y = y0!; y < y0! + ch; y++) for (let x = x0!; x < x0! + cw; x++) {
+      // each card has a darker artwork box, like a real one
+      data[y * w + x] = x - x0! > 12 && x - x0! < cw - 12 && y - y0! > 20 && y - y0! < ch / 2 ? 120 : 210;
+    }
+    const found = detectAllCards({ w, h, data });
+    expect(found.filter((d) => !d.inferred)).toHaveLength(4);
+    for (const [x0, y0] of cells) {
+      expect(found.some((d) => Math.abs(d.quad[0].x - x0!) < 6 && Math.abs(d.quad[0].y - y0!) < 6)).toBe(true);
+    }
   });
 });

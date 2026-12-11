@@ -23,3 +23,8 @@ Kép alapján nem megoldható: 26 (Victini SVP 208, nincs katalóguskép), 27 (k
 
 
 Állapot 2026-12-11, 4. kör (telefon, ML Kit, galériából egyesével, `telefon-4-kor-2026-12-11.csv`): 26/28 elsőre jó (93%), top3 27/28, magabiztosan rossz 0, mind a 28 kép alapján, 1,2–5,1 mp. Hiba: 24 Alakazam (2. tipp), 26 Victini (katalóguskép még hiányzott).
+
+## Több lap egy képen (mappaoldal, asztal)
+
+`tmulti-gen.ts` mesterséges képeket készít a `cards100` lapjaiból (8 db 3×3-as mappaoldal, 8 db asztalon szétszórt 2–4 lap, `OUT` mappába, `truth.json`-nal), `tmulti.ts` lefuttatja rajtuk a többlapos keresést (`detectAllCards`) és a képes felismerést.
+2026-12-11: 91/95 lap név szerint jó (81/95 a pontos kiadás is; a többi újranyomás ugyanazzal a rajzzal), mappaoldalanként ~1 s keresés. Valódi mappafotókon még nincs mérve.

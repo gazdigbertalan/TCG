@@ -6,7 +6,7 @@
 import { sql, type Db } from '@tcg/db';
 import type { ScanText } from '@tcg/core';
 import { matchScan, type ScanCandidate, type ScanMatch } from './scan.js';
-import { detectCards, scaleQuad, underLabel, warpQuad, type Quad } from './card-detect.js';
+import { detectAllCards, detectCards, scaleQuad, underLabel, warpQuad, type Quad } from './card-detect.js';
 
 export const EMBED_MODEL = 'Xenova/clip-vit-base-patch32';
 const SIZE = 224;
@@ -106,6 +106,8 @@ export interface ImageMatchOptions {
   limit?: number;
   /** the photo is the app's scan frame, which keeps a 12% margin around the card: compare only the card inside */
   framed?: boolean;
+  /** already cut-out, upright pictures of the card (skips finding it in the picture) */
+  crops?: Buffer[];
 }
 
 /** the app's frame crop is the card ×1.12: cut back to the card so background and tilt corners don't steer the match */
@@ -199,7 +201,7 @@ async function windowCrops(image: Buffer): Promise<Buffer[]> {
 export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o: ImageMatchOptions = {}): Promise<ScanMatch & { similarity?: number }> {
   const limit = o.limit ?? 3;
   const vs: string[] = [];
-  for (const crop of await cardCrops(image, !!o.framed)) vs.push(toVector(await embedImage(crop)));
+  for (const crop of o.crops ?? await cardCrops(image, !!o.framed)) vs.push(toVector(await embedImage(crop)));
   const qv = sql.join(vs.map((v) => sql`(${v}::vector)`), sql`, `);
   // text evidence (name, number, set size): its cards join the race even when the picture alone ranks them low
   const textScores = new Map<string, ScanCandidate>();
@@ -289,3 +291,51 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
   const confident = !!a && a.seen && ((a.sim >= 0.9 && gap >= 0.02) || (a.sim >= 0.8 && numberFits(a.cand) && gap >= 0.015));
   return { candidates: scored.slice(0, limit).map((s) => s.cand), confident, similarity: a?.sim };
 }
+
+export interface MultiCardMatch extends ScanMatch {
+  similarity?: number;
+  /** where the card is in the picture: corners top-left, top-right, bottom-right, bottom-left, as 0–1 of its size */
+  quad: { x: number; y: number }[];
+}
+
+/** a card the grid suggested (none found by its edges there) counts only when it looks this much like a card */
+const INFERRED_MIN = 0.8;
+/** a found card that looks less like any catalog card than this is not a card (a page edge, a label) */
+const MULTI_MIN = 0.75;
+
+/**
+ * Every card in a picture of several (a binder page, cards laid out on a table), in reading order, each matched by
+ * how it looks. The text read off such a picture cannot be told apart card by card, so it is only used when the
+ * picture turns out to hold one card (then this is the single gallery-picture match).
+ */
+export async function matchImageMulti(db: Db, image: Buffer, text: ScanText | null, o: { limit?: number } = {}): Promise<MultiCardMatch[]> {
+  const sharp = (await import('sharp')).default;
+  const base = sharp(image).rotate();
+  const small = await base.clone().resize({ width: 640, height: 640, fit: 'inside' }).greyscale().blur(1).raw().toBuffer({ resolveWithObject: true });
+  const W = small.info.width, H = small.info.height;
+  const dets = detectAllCards({ w: W, h: H, data: small.data });
+  const norm = (q: Quad) => q.map((p) => ({ x: Math.round((p.x / W) * 1000) / 1000, y: Math.round((p.y / H) * 1000) / 1000 }));
+  if (dets.filter((d) => !d.inferred).length <= 1) {
+    const m = await matchImage(db, image, text, { limit: o.limit, framed: false });
+    return [{ ...m, quad: dets[0] ? norm(dets[0].quad) : [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }] }];
+  }
+  const big = await base.clone().resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const s = big.info.width / W;
+  const rgb = { w: big.info.width, h: big.info.height, data: big.data };
+  // reading order: rows (centres within half a card height) top to bottom, left to right in a row
+  const cy = (q: Quad) => (q[0].y + q[1].y + q[2].y + q[3].y) / 4, cx = (q: Quad) => (q[0].x + q[1].x + q[2].x + q[3].x) / 4;
+  const h = dets.map((d) => Math.abs(d.quad[3].y - d.quad[0].y)).sort((a, b) => a - b)[Math.floor(dets.length / 2)]!;
+  dets.sort((a, b) => (Math.abs(cy(a.quad) - cy(b.quad)) < h / 2 ? cx(a.quad) - cx(b.quad) : cy(a.quad) - cy(b.quad)));
+  const out: MultiCardMatch[] = [];
+  for (const d of dets) {
+    const crops = await Promise.all([d.quad, scaleQuad(d.quad, 0.96)].map((q) => {
+      const px = q.map((p) => ({ x: p.x * s, y: p.y * s })) as Quad;
+      return sharp(warpQuad(rgb, px, 252, 352), { raw: { width: 252, height: 352, channels: 3 } }).png().toBuffer();
+    }));
+    const m = await matchImage(db, image, null, { limit: o.limit, crops });
+    if ((m.similarity ?? 0) < (d.inferred ? INFERRED_MIN : MULTI_MIN)) continue;
+    out.push({ ...m, quad: norm(d.quad) });
+  }
+  return out;
+}
+

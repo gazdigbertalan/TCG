@@ -158,6 +158,7 @@ export const hu: Translation = {
     batchAddAllTitle: "{count} lap hozzáadása?",
     batchAddAllBody: "Mindegyikből egy nyers, NM állapotú példány kerül be, a kijelölt lappal. A gyűjteményben később módosíthatod.",
     batchOpen: "Árak, ajánlatok",
+    batchNth: "{k}. lap a {n} közül a képen",
     batchWatch: "Figyelés",
     batchTotal: "≈ {total}",
     batchCancel: "Mégse",

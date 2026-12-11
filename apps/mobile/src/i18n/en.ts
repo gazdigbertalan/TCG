@@ -161,6 +161,7 @@ export const en = {
     batchAddAllTitle: "Add {count} cards?",
     batchAddAllBody: "Each is added as one raw, near mint copy of the highlighted card. You can change them in your collection later.",
     batchOpen: "Prices & listings",
+    batchNth: "card {k} of {n} in the picture",
     batchWatch: "Alert",
     batchTotal: "≈ {total}",
     batchCancel: "Cancel",

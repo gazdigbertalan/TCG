@@ -1,7 +1,7 @@
 import { DISPLAY_CURRENCIES, parseScanText } from '@tcg/core';
 import { sql, type Db } from '@tcg/db';
 import {
-  addToCollection, collectionCount, FREE_COLLECTION_LIMIT, getCollection, getLatestRates, matchImage, warmUpImageModel, matchScan,
+  addToCollection, collectionCount, FREE_COLLECTION_LIMIT, getCollection, getLatestRates, matchImage, matchImageMulti, warmUpImageModel, matchScan,
 } from '@tcg/services';
 import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import { z } from 'zod';
@@ -62,6 +62,31 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
       req.log.warn({ err: e instanceof Error ? e.message : String(e), ms: Date.now() - t0 }, 'image scan failed');
       // the model could not run: the text match is the fallback
       if (parsed) return { parsed, ...(await matchScan(db, parsed, b.limit)), via: 'text' as const, ms: Date.now() - t0 };
+      return reply.status(503).send({ error: 'image_scan_unavailable' });
+    }
+  });
+
+  /**
+   * Every card in a gallery picture (a binder page, cards laid out on a table), each matched by how it looks.
+   * A picture of one card gets the single gallery match (with the text). The photo is never stored.
+   */
+  app.post('/scan/image-multi', { bodyLimit: 2 * 1024 * 1024 }, async (req, reply) => {
+    const b = z.object({
+      image: z.string().min(100).max(1_900_000),
+      lines: z.array(z.string().max(300)).max(120).default([]),
+      limit: z.number().int().min(1).max(10).default(3),
+    }).parse(req.body);
+    const image = Buffer.from(b.image, 'base64');
+    const parsed = b.lines.length ? parseScanText(b.lines) : null;
+    const t0 = Date.now();
+    try {
+      const cards = await matchImageMulti(db, image, parsed, { limit: b.limit });
+      const ms = Date.now() - t0;
+      req.log.info({ ms, cards: cards.length, bytes: image.length }, 'multi-card image scan');
+      return { parsed, cards, via: 'image' as const, ms };
+    } catch (e) {
+      req.log.warn({ err: e instanceof Error ? e.message : String(e), ms: Date.now() - t0 }, 'multi-card image scan failed');
+      if (parsed) return { parsed, cards: [{ ...(await matchScan(db, parsed, b.limit)), quad: [] }], via: 'text' as const, ms: Date.now() - t0 };
       return reply.status(503).send({ error: 'image_scan_unavailable' });
     }
   });

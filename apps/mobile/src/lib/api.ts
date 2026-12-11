@@ -344,6 +344,26 @@ export function useImageMatch() {
   };
 }
 
+/** Every card in a gallery picture (a binder page, cards on a table), in reading order; one card = the single match. */
+export function useImageMatchMulti() {
+  const api = useApi();
+  return async (image: string, lines: string[], limit = 3): Promise<ScanMatch[]> => {
+    // a binder page is up to 9 matches in one answer: give it longer than the single scan's 20 s
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 60_000);
+    const t0 = Date.now();
+    try {
+      const r = await api<{ cards: ScanMatch[]; parsed: ScanMatch['parsed']; via?: 'image' | 'text' }>('/v1/scan/image-multi', {
+        method: 'POST', signal: ctl.signal, body: JSON.stringify({ image, lines: lines.slice(0, 120), limit }),
+      });
+      const ms = Date.now() - t0;
+      return r.cards.map((m) => ({ ...m, parsed: m.parsed ?? r.parsed, via: m.via ?? r.via ?? ('image' as const), ms }));
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
 export function useCollection() {
   const api = useApi();
   const { currency } = usePrefs();
