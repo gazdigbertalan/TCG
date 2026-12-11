@@ -40,7 +40,7 @@ for (const [f, want] of Object.entries(truth)) {
     const ok = !!want1 && norm(want1) === P[idx];
     if (ok) hit++;
     const in3 = !ok && !!want1 && c.candidates.slice(1).some((x) => norm(x.name) === norm(want1));
-    return { name: `${top.name} – ${top.set.name} ${top.number}`, want: want1, sim: c.similarity, ok, in3, sure: c.confident, lead: c.candidates[1] ? top.score - c.candidates[1].score : 1 };
+    return { name: `${top.name} – ${top.set.name} ${top.number}`, want: want1, sim: c.similarity, ok, in3, sure: c.confident, lead: c.candidates[1] ? top.score - c.candidates[1].score : 1, alt: c.candidates.slice(1, 3).map((x) => `${x.name} – ${x.set.name} ${x.number}`) };
   });
   const left = want.filter((_, j) => !pair.includes(j));
   right += hit; all += want.length; wrong += got.filter((g) => !g.ok).length;
