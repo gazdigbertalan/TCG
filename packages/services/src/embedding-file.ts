@@ -25,23 +25,25 @@ export function encodeEmbeddings(model: string, rows: { key: string; v: number[]
   return gzipSync(Buffer.concat(parts), { level: 9 });
 }
 
-export function decodeEmbeddings(file: Buffer): { model: string; rows: { key: string; v: number[] }[] } {
+export function decodeEmbeddings(file: Buffer): { model: string; rows: { key: string; v: Float32Array }[] } {
   const buf = gunzipSync(file);
   if (buf.subarray(0, MAGIC.length).toString() !== MAGIC) throw new Error('not an embedding file');
   const nl = buf.indexOf(10, MAGIC.length);
   const head = JSON.parse(buf.subarray(MAGIC.length, nl).toString()) as { model: string; dim: number; count: number };
-  const rows: { key: string; v: number[] }[] = [];
+  // Float32Array: ~20 000 × 512 values stay ~40 MB instead of ~80 MB of plain numbers while loading
+  const rows: { key: string; v: Float32Array }[] = [];
   let p = nl + 1;
   for (let n = 0; n < head.count; n++) {
     const len = buf.readUInt16LE(p);
     const key = buf.subarray(p + 2, p + 2 + len).toString('utf8');
     p += 2 + len;
-    const v = new Array<number>(head.dim);
+    const v = new Float32Array(head.dim);
     let norm = 0;
     for (let i = 0; i < head.dim; i++) { v[i] = buf.readInt16LE(p + i * 2) / 32767; norm += v[i]! * v[i]!; }
     p += head.dim * 2;
     const s = Math.sqrt(norm) || 1;
-    rows.push({ key, v: v.map((x) => x / s) });
+    for (let i = 0; i < head.dim; i++) v[i]! /= s;
+    rows.push({ key, v });
   }
   return { model: head.model, rows };
 }
@@ -67,7 +69,7 @@ export async function importEmbeddings(db: Db, k: ScanModelKey, file: Buffer, lo
   const ids = new Map((await db.execute<{ id: string; key: string }>(sql`select id, catalog_key as key from card`)).rows.map((x) => [x.key, x.id]));
   let loaded = 0;
   for (let i = 0; i < rows.length; i += 500) {
-    const chunk = rows.slice(i, i + 500).flatMap((r) => (ids.has(r.key) ? [sql`(${ids.get(r.key)}::uuid, ${`[${r.v.map((x) => x.toFixed(6)).join(',')}]`}::vector)`] : []));
+    const chunk = rows.slice(i, i + 500).flatMap((r) => (ids.has(r.key) ? [sql`(${ids.get(r.key)}::uuid, ${`[${Array.from(r.v, (x) => x.toFixed(6)).join(',')}]`}::vector)`] : []));
     if (!chunk.length) continue;
     const res = await db.execute(sql`insert into ${table} (card_id, v) values ${sql.join(chunk, sql`, `)} on conflict (card_id) do nothing`);
     loaded += res.rowCount ?? 0;

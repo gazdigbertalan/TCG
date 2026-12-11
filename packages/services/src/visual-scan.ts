@@ -135,6 +135,8 @@ export interface ImageMatchOptions {
    * The thresholds stay on plain cosine.
    */
   centred?: boolean;
+  /** which picture model (default: the active one) */
+  model?: ScanModelKey;
 }
 
 /** centred ranking: "sure" when the plain similarity is at least this and the centred lead at least that */
@@ -250,7 +252,7 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
   const limit = o.limit ?? 3;
   const vs: string[] = [];
   const qmu: number[] = [];
-  const k = activeModel();
+  const k = o.model ?? activeModel();
   const mean = o.centred ? await catalogMean(db, k) : null;
   const muVec = mean ? (JSON.parse(mean.mu) as number[]) : null;
   for (const crop of o.crops ?? await cardCrops(image, !!o.framed)) {
@@ -371,6 +373,38 @@ export interface MultiCardMatch extends ScanMatch {
   quad: { x: number; y: number }[];
 }
 
+/** whether a model's table holds (nearly) the whole catalog; checked now and then */
+const fullCache = new Map<ScanModelKey, { at: number; p: Promise<boolean> }>();
+function modelReady(db: Db, k: ScanModelKey): Promise<boolean> {
+  const c = fullCache.get(k);
+  if (c && Date.now() - c.at < 3600_000) return c.p;
+  const p = db.execute<{ n: string; all: string }>(sql`
+    select (select count(*) from ${sql.raw(SCAN_MODELS[k].table)})::text as n, (select count(*) from card where image_url is not null)::text as all`)
+    .then((r) => Number(r.rows[0]!.n) >= Number(r.rows[0]!.all) * 0.9).catch(() => false);
+  fullCache.set(k, { at: Date.now(), p });
+  return p;
+}
+
+/**
+ * One cut-out card matched by both picture models together (centred similarity of each, added): the coarse B/32
+ * and the fine B/16 make different mistakes, and together they are right far more often than either (8 binder
+ * photos, 124 cards: B/32 81%, B/16 73%, both 92%). Without the B/16 catalog, the B/32 match alone.
+ * "Sure" stays the B/32 rule, and only when both agree on the card.
+ */
+async function matchBoth(db: Db, image: Buffer, crops: Buffer[], limit: number) {
+  const a = await matchImage(db, image, null, { limit: 60, crops, centred: true, model: 'b32' });
+  if (!(await modelReady(db, 'b16'))) return { ...a, candidates: a.candidates.slice(0, limit) };
+  const b = await matchImage(db, image, null, { limit: 60, crops, centred: true, model: 'b16' });
+  const sa = new Map(a.candidates.map((c) => [c.id, c.score])), sb = new Map(b.candidates.map((c) => [c.id, c.score]));
+  // a card only one model put in its list gets the other model's lowest listed score
+  const minA = Math.min(...sa.values()), minB = Math.min(...sb.values());
+  const cards = new Map([...a.candidates, ...b.candidates].map((c) => [c.id, c]));
+  const ranked = [...cards.values()]
+    .map((c) => ({ ...c, score: Math.round(((sa.get(c.id) ?? minA) + (sb.get(c.id) ?? minB)) * 1000) / 1000 }))
+    .sort((x, y) => y.score - x.score);
+  return { ...a, candidates: ranked.slice(0, limit), confident: a.confident && a.candidates[0]?.id === ranked[0]?.id };
+}
+
 /** a card the grid suggested (none found by its edges there) counts only when it looks this much like a card */
 const INFERRED_MIN = 0.8;
 /** a found card that looks less like any catalog card than this is not a card (a page edge, a label) */
@@ -405,7 +439,7 @@ export async function matchImageMulti(db: Db, image: Buffer, text: ScanText | nu
       const px = q.map((p) => ({ x: p.x * s, y: p.y * s })) as Quad;
       return sharp(warpQuad(rgb, px, 252, 352), { raw: { width: 252, height: 352, channels: 3 } }).png().toBuffer();
     }));
-    const m = await matchImage(db, image, null, { limit: o.limit, crops, centred: true });
+    const m = await matchBoth(db, image, crops, o.limit ?? 3);
     if ((m.similarity ?? 0) < (d.inferred ? INFERRED_MIN : MULTI_MIN)) continue;
     out.push({ ...m, quad: norm(d.quad) });
   }

@@ -13,7 +13,8 @@
     "user:plan": "tsx src/cli/set-plan.ts",
     "measure": "tsx src/cli/measure.ts",
     "group-audit": "tsx src/cli/group-audit.ts",
-    "reports": "tsx src/cli/reports.ts"
+    "reports": "tsx src/cli/reports.ts",
+    "export:embeddings": "tsx src/cli/export-embeddings.ts"
   },
   "dependencies": {
     "@tcg/core": "workspace:*",

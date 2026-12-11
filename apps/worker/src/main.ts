@@ -34,7 +34,10 @@ const jobs: Record<string, () => Promise<unknown>> = {
   // pictures for cards TCGdex has none for
   images: () => fillMissingImages(db, log),
   // image fingerprints for the camera scanner: a batch per run until every card has one, then only new cards
-  embed: async () => (env.embedBatch > 0 ? embedMissingCards(db, { limit: env.embedBatch, log }) : { off: true }),
+  // both picture models (the multi-card scan uses both); after the shipped file only new cards are left to do
+  embed: async () => (env.embedBatch > 0
+    ? { b32: await embedMissingCards(db, { limit: env.embedBatch, log, model: 'b32' }), b16: b16Loaded ? await embedMissingCards(db, { limit: env.embedBatch, log, model: 'b16' }) : 'waiting for the file import' }
+    : { off: true }),
 };
 
 async function redisAvailable(url: string): Promise<boolean> {
@@ -58,13 +61,13 @@ log.info({ newProducts: await syncProducts(db) }, 'sealed products synced');
 // catalog embeddings of the finer picture model, computed elsewhere and shipped with the code: loaded once
 // (a few seconds), so this server never has to compute ~20 000 of them; only new cards are embedded here later
 const b16File = new URL('../../../data/clip-b16.bin.gz', import.meta.url);
-if (existsSync(b16File)) {
-  try {
-    const r = await importEmbeddings(db, 'b16', readFileSync(b16File), log);
-    if (r.loaded) log.info(r, 'b16 embeddings imported');
-  } catch (err) {
-    log.warn({ err: String(err) }, 'b16 embedding import failed');
-  }
+// in the background: the first load inserts ~20 000 rows and must not hold up the scheduler; the embed job
+// leaves the B/16 model alone until it is done (else it would start computing what the file holds)
+let b16Loaded = !existsSync(b16File);
+if (!b16Loaded) {
+  void importEmbeddings(db, 'b16', readFileSync(b16File), log)
+    .catch((err) => log.warn({ err: String(err) }, 'b16 embedding import failed'))
+    .finally(() => { b16Loaded = true; });
 }
 
 const closers: (() => Promise<unknown>)[] = [];
