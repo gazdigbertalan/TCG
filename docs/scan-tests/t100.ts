@@ -2,7 +2,7 @@ import { createDb } from '@tcg/db';
 import { matchImage } from '@tcg/services';
 import sharp from 'sharp';
 import { readFileSync } from 'node:fs';
-const D = new URL('../../../../docs/scan-tests', import.meta.url).pathname;
+const D = new URL('../../../docs/scan-tests', import.meta.url).pathname;
 const { db, pool } = createDb(process.env.DATABASE_URL!);
 const rows = readFileSync(`${D}/cards100/manifest.csv`, 'utf8').trim().split('\n').slice(1).map((l) => l.split(','));
 const { readdirSync } = await import('node:fs');

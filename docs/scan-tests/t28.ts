@@ -2,7 +2,7 @@ import { createDb } from '@tcg/db';
 import { matchImage } from '@tcg/services';
 import { parseScanText } from '@tcg/core';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-const S = new URL('../../../../docs/scan-tests', import.meta.url).pathname;
+const S = new URL('../../../docs/scan-tests', import.meta.url).pathname;
 const D = `${S}/photos28`;
 const { db, pool } = createDb(process.env.DATABASE_URL!);
 const exp: Record<string, [string, string]> = {
