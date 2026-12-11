@@ -226,6 +226,8 @@ export interface ScanMatch {
   parsed: { number?: string; setTotal?: number; setCode?: string; names: string[] };
   candidates: ScanCandidate[];
   confident: boolean;
+  /** best picture similarity (image match only) */
+  similarity?: number;
 }
 
 export type ProductKind = 'booster_box' | 'etb' | 'booster_bundle' | 'booster_pack';

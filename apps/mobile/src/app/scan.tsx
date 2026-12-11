@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardImage, lowRes } from '../components/CardImage';
 import { useT } from '../i18n';
 import { useImageMatch, useScanMatch } from '../lib/api';
 import { formatMoney } from '../lib/format';
+import { addScanLog, isScanTestMode, type ScanVerdict } from '../lib/scanlog';
 import { canMatchImage, canReadPictures, canScan, cameraModule, cardPhoto, ocrModule, pickAndReadPicture } from '../lib/scanner';
 import { radius, space, type as tx, useColors } from '../lib/theme';
 import type { ScanCandidate, ScanMatch } from '../lib/types';
@@ -46,6 +47,21 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
   const [read, setRead] = useState('');
   const rawMatch = useScanMatch();
   const imageMatch = useImageMatch();
+  // scanner test mode: never open by itself, ask how the scan did and log it
+  const [testMode, setTestMode] = useState(false);
+  useEffect(() => { isScanTestMode().then(setTestMode).catch(() => {}); }, []);
+  const [pending, setPending] = useState<null | { source: 'camera' | 'gallery'; m: ScanMatch; read: string }>(null);
+  const [logged, setLogged] = useState(0);
+  const judge = async (verdict: ScanVerdict) => {
+    if (!pending) return;
+    await addScanLog({
+      at: new Date().toISOString(), source: pending.source, read: pending.read, confident: pending.m.confident,
+      similarity: pending.m.similarity ?? null, verdict,
+      candidates: pending.m.candidates.slice(0, 3).map((x) => `${x.name} | ${x.set.name} ${x.number}`),
+    }).catch(() => {});
+    setLogged((n) => n + 1);
+    setPending(null); setCandidates([]); setStatus('looking');
+  };
   const win = useWindowDimensions();
   // the scan frame: 72% of the screen width, card-shaped, centred (styles.frame)
   const frame = { w: win.width * 0.72, h: (win.width * 0.72 * 88) / 63, viewW: win.width, viewH: win.height };
@@ -53,8 +69,9 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
   const match = async (lines: string[], image?: string | null, framed = true) => {
     const m = image ? await imageMatch(image, lines, framed) : await rawMatch(lines);
     const p = m.parsed;
-    setRead([p?.names?.[0], p?.number ? `${p.number}${p.setTotal ? `/${p.setTotal}` : ''}` : ''].filter(Boolean).join(' · '));
-    return m;
+    const r = [p?.names?.[0], p?.number ? `${p.number}${p.setTotal ? `/${p.setTotal}` : ''}` : ''].filter(Boolean).join(' · ');
+    setRead(r);
+    return { ...m, read: r };
   };
   const done = useRef(false);
 
@@ -67,6 +84,7 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
       const image = canMatchImage ? await cardPhoto(pic.uri) : null;
       if (!image && !pic.lines.length) { setStatus('nothing'); return; }
       const m = await match(pic.lines, image, false);
+      if (testMode) { setPending({ source: 'gallery', m, read: m.read }); setCandidates(m.candidates); setStatus(m.candidates.length ? 'unsure' : 'nothing'); return; }
       if (m.confident && m.candidates[0]) { done.current = true; return onOpen(m.candidates[0]); }
       setCandidates(m.candidates);
       setStatus(m.candidates.length ? 'unsure' : 'nothing');
@@ -89,7 +107,8 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
         canMatchImage ? cardPhoto(pic.uri, frame) : Promise.resolve(null),
       ]);
       if (!image && lines.join('').replace(/\s/g, '').length < 4) { setStatus('nothing'); return; }
-      const m: ScanMatch = await match(lines, image);
+      const m = await match(lines, image);
+      if (testMode) { setPending({ source: 'camera', m, read: m.read }); setCandidates(m.candidates); setStatus(m.candidates.length ? 'unsure' : 'nothing'); return; }
       if (m.confident && m.candidates[0]) { done.current = true; onOpen(m.candidates[0]); return; }
       if (m.candidates.length) { setCandidates(m.candidates); setStatus('unsure'); } else setStatus('nothing');
     } catch {
@@ -140,15 +159,33 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
             <Text numberOfLines={1} style={[tx.caption, { color: "#9AA4AB", flex: 1 }]}>„{read}”</Text>
           </View>
         )}
-        <Pressable onPress={shoot} disabled={!ready || status === 'reading'} accessibilityRole="button" accessibilityLabel={t('scan.shutter')}
+        <Pressable onPress={shoot} disabled={!ready || status === 'reading' || !!pending} accessibilityRole="button" accessibilityLabel={t('scan.shutter')}
           style={({ pressed }) => [styles.shutter, { borderColor: c.brass, opacity: !ready || status === 'reading' ? 0.5 : pressed ? 0.7 : 1 }]}>
           <View style={[styles.shutterInner, { backgroundColor: c.brass }]}>
             {status === 'reading' ? <ActivityIndicator color={c.onBrass} /> : <Ionicons name="scan" size={26} color={c.onBrass} />}
           </View>
         </Pressable>
+        {testMode && (
+          <View style={{ gap: space.xs }}>
+            <Text style={[tx.caption, { color: '#F2C14E', fontWeight: '700' }]}>
+              TESZTMÓD · {logged} rögzítve{pending ? ` · ${pending.m.confident ? 'magától megnyitotta volna' : 'bizonytalan'}${pending.m.similarity != null ? ` · ${pending.m.similarity.toFixed(2)}` : ''}` : ''}
+            </Text>
+            {pending && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+                {([['first', '1. jó'], ['second', '2. jó'], ['third', '3. jó'], ['none', 'Nincs köztük']] as [ScanVerdict, string][])
+                  .filter(([v]) => v === 'none' || ({ first: 0, second: 1, third: 2 } as Record<string, number>)[v]! < pending.m.candidates.length)
+                  .map(([v, label]) => (
+                    <Pressable key={v} onPress={() => judge(v)} style={({ pressed }) => [styles.testBtn, { backgroundColor: v === 'none' ? '#5A2A2A' : '#2A4A35', opacity: pressed ? 0.7 : 1 }]}>
+                      <Text style={{ color: '#fff', fontWeight: '700' }}>{label}</Text>
+                    </Pressable>
+                  ))}
+              </View>
+            )}
+          </View>
+        )}
         {candidates.length > 0 && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
-            {candidates.map((x) => <CandidateChip key={x.id} c={x} onPress={() => { done.current = true; onOpen(x); }} />)}
+            {candidates.map((x, i) => <CandidateChip key={x.id} c={x} rank={testMode ? i + 1 : undefined} onPress={() => { if (testMode) return; done.current = true; onOpen(x); }} />)}
           </ScrollView>
         )}
         <View style={styles.links}>
@@ -167,13 +204,13 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
   );
 }
 
-function CandidateChip({ c: x, onPress }: { c: ScanCandidate; onPress: () => void }) {
+function CandidateChip({ c: x, rank, onPress }: { c: ScanCandidate; rank?: number; onPress: () => void }) {
   const number = x.set.officialCount ? `${x.number}/${x.set.officialCount}` : x.number;
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.candidate, { opacity: pressed ? 0.75 : 1 }]}>
       <CardImage sources={[lowRes(x.imageUrl)]} style={styles.candidateImg} />
       <View style={{ flexShrink: 1, maxWidth: 150 }}>
-        <Text style={{ color: '#EEF1F3', fontWeight: '800' }} numberOfLines={1}>{x.name}</Text>
+        <Text style={{ color: '#EEF1F3', fontWeight: '800' }} numberOfLines={1}>{rank ? `${rank}. ` : ''}{x.name}</Text>
         <Text style={{ color: '#95A1AC', fontSize: 12 }} numberOfLines={1}>{x.set.name}</Text>
         <Text style={{ color: '#95A1AC', fontSize: 12 }}>#{number}</Text>
       </View>
@@ -293,6 +330,7 @@ function CloseButton({ onPress, top }: { onPress: () => void; top: number }) {
 }
 
 const styles = StyleSheet.create({
+  testBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8 },
   flex: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
   srOnly: { position: 'absolute', width: 1, height: 1, opacity: 0 },

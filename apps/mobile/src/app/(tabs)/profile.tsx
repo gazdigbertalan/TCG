@@ -1,7 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chips } from '../../components/Chips';
 import { deviceLocale, getFormatLocale, LANGUAGES, pickLang, useI18n, type Lang } from '../../i18n';
@@ -11,6 +12,7 @@ import { useApi } from '../../lib/api';
 import { useAppAuth } from '../../lib/auth';
 import { API_URL } from '../../lib/config';
 import { openLegal } from '../../lib/legal';
+import { clearScanLog, isScanTestMode, readScanLog, scanLogSummary, setScanTestMode, shareScanLog } from '../../lib/scanlog';
 import { CURRENCIES, usePrefs, type Currency } from '../../lib/prefs';
 import { radius, space, type as tx, useColors } from '../../lib/theme';
 
@@ -18,6 +20,21 @@ interface Me { user: { email: string | null; plan: string; country?: string } }
 
 export default function ProfileScreen() {
   const c = useColors();
+  // hidden scanner test mode: 7 taps on the version
+  const [scanTest, setScanTest] = useState(false);
+  const [logInfo, setLogInfo] = useState('');
+  const taps = useRef<number[]>([]);
+  const refreshLog = () => readScanLog().then((l) => setLogInfo(l.length ? scanLogSummary(l) : 'üres')).catch(() => {});
+  useFocusEffect(useCallback(() => { isScanTestMode().then((on) => { setScanTest(on); if (on) refreshLog(); }).catch(() => {}); }, []));
+  const tapVersion = () => {
+    const now = Date.now();
+    taps.current = [...taps.current.filter((x) => now - x < 3000), now];
+    if (taps.current.length < 7) return;
+    taps.current = [];
+    const on = !scanTest;
+    void setScanTestMode(on).then(() => { setScanTest(on); if (on) refreshLog(); });
+    Alert.alert(on ? 'Szkenner-tesztmód bekapcsolva' : 'Szkenner-tesztmód kikapcsolva');
+  };
   const { t, lang, choice, setChoice } = useI18n();
   const [langOpen, setLangOpen] = useState(false);
   const langName = (l: Lang) => LANGUAGES.find((x) => x.code === l)!.name;
@@ -95,8 +112,25 @@ export default function ProfileScreen() {
           <Row label={t('profile.shipTo')} value={countryName(country, getFormatLocale())} last />
         </Section>
 
+        {scanTest && (
+          <Section title="Szkenner-tesztmód" footer="A szkenner most nem nyit meg magától lapot: minden beolvasás után megkérdezi, jó volt-e. Kikapcsolás: koppints 7-szer a verzióra.">
+            <Row label="Napló" value={logInfo} />
+            <Pressable onPress={() => shareScanLog().catch(() => {})}>
+              <Row label="Napló megosztása (CSV)" value={<Ionicons name="share-outline" size={16} color={c.muted} />} />
+            </Pressable>
+            <Pressable onPress={() => Alert.alert('Napló törlése?', 'Az összes rögzített beolvasás törlődik.', [
+              { text: 'Mégse', style: 'cancel' },
+              { text: 'Törlés', style: 'destructive', onPress: () => { void clearScanLog().then(refreshLog); } },
+            ])}>
+              <Row label="Napló törlése" last />
+            </Pressable>
+          </Section>
+        )}
+
         <Section title={t('profile.about')}>
-          <Row label={t('profile.version')} value={Constants.expoConfig?.version ?? '—'} />
+          <Pressable onPress={tapVersion}>
+            <Row label={t('profile.version')} value={Constants.expoConfig?.version ?? '—'} />
+          </Pressable>
           <Row label={t('profile.data')} value="TCGdex · eBay · ECB" />
           <Pressable onPress={() => openLegal('terms', lang)}>
             <Row label={t('profile.terms')} value={<Ionicons name="open-outline" size={16} color={c.muted} />} />
