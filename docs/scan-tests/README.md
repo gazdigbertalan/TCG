@@ -30,7 +30,7 @@ Kép alapján nem megoldható: 26 (Victini SVP 208, nincs katalóguskép), 27 (k
 2026-12-11: 91/95 lap név szerint jó (81/95 a pontos kiadás is; a többi újranyomás ugyanazzal a rajzzal), mappaoldalanként ~1 s keresés. Valódi mappafotókon még nincs mérve.
 
 Valódi mappafotók (`binder8/`, Berci 8 fotója, 124 lap, `truth.json` a `tesztlista.xlsx`-ből; futtatás: `W=1024 npx tsx src/tbinder.ts`):
-2026-12-11: mind a 124 lapot megtalálja. Csak B/32: 100/124 (81%), top3 109. B/32 + B/16 együtt (élesben ez fut): 114/124 (92%), top3 120/124, „biztos” 24, ebből rossz 0; ~11 s / oldal (helyben), „biztos” jelölés 30, ebből rossz 0; ~4 s / oldal.
+2026-12-11: mind a 124 lapot megtalálja. Csak B/32: 100/124 (81%), top3 109. B/32 + B/16 együtt + kirakós lapok (V-UNION, LEGEND) −0,04 (élesben ez fut): 116/124 (94%), top3 121/124, „biztos” 24, ebből rossz 0; a 45 kirakós lap maga (`tpieces.ts`) változatlanul felismerhető; ~11 s / oldal (helyben), „biztos” jelölés 30, ebből rossz 0; ~4 s / oldal.
 A többlapos út középre igazított hasonlítást használ (a katalógus átlagképe kivonva), az egylapos út változatlan.
 
 Tükröződés (6. fotó, 8/16): képszűrők (normalise, CLAHE, gamma, telítettség), „hub”-büntetés (CSLS), szerver oldali névolvasás (tesseract.js 1024 px-en) és laponkénti kivágás + szöveg nem javított. Próba: CLIP ViT-B/16 (finomabb képfelbontás) ugyanazokon a jelölteken sima koszinusszal 89 → 97/124, a 6. fotón 5 → 11/16 – ehhez a teljes katalógust újra kellene ágyazni.

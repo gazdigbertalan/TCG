@@ -373,6 +373,14 @@ export interface MultiCardMatch extends ScanMatch {
   quad: { x: number; y: number }[];
 }
 
+/**
+ * Puzzle-piece cards (V-UNION: four cards make one picture; LEGEND: two halves): each shows a fragment of a bigger
+ * picture with an unusual frame, and unclear cut-outs (glare, small binder cards) drift to them in both models.
+ */
+const isPiece = (name: string) => /\bV-UNION\b|\bLEGEND\b/i.test(name);
+// 8 binder photos: 114 → 116 of 124; the 45 piece cards themselves (plain, hazy, dark, heavy haze): unchanged
+const PIECE_PENALTY = 0.04;
+
 /** whether a model's table holds (nearly) the whole catalog; checked now and then */
 const fullCache = new Map<ScanModelKey, { at: number; p: Promise<boolean> }>();
 function modelReady(db: Db, k: ScanModelKey): Promise<boolean> {
@@ -391,7 +399,7 @@ function modelReady(db: Db, k: ScanModelKey): Promise<boolean> {
  * photos, 124 cards: B/32 81%, B/16 73%, both 92%). Without the B/16 catalog, the B/32 match alone.
  * "Sure" stays the B/32 rule, and only when both agree on the card.
  */
-async function matchBoth(db: Db, image: Buffer, crops: Buffer[], limit: number) {
+export async function matchBoth(db: Db, image: Buffer, crops: Buffer[], limit: number) {
   const a = await matchImage(db, image, null, { limit: 60, crops, centred: true, model: 'b32' });
   if (!(await modelReady(db, 'b16'))) return { ...a, candidates: a.candidates.slice(0, limit) };
   const b = await matchImage(db, image, null, { limit: 60, crops, centred: true, model: 'b16' });
@@ -400,7 +408,7 @@ async function matchBoth(db: Db, image: Buffer, crops: Buffer[], limit: number) 
   const minA = Math.min(...sa.values()), minB = Math.min(...sb.values());
   const cards = new Map([...a.candidates, ...b.candidates].map((c) => [c.id, c]));
   const ranked = [...cards.values()]
-    .map((c) => ({ ...c, score: Math.round(((sa.get(c.id) ?? minA) + (sb.get(c.id) ?? minB)) * 1000) / 1000 }))
+    .map((c) => ({ ...c, score: Math.round(((sa.get(c.id) ?? minA) + (sb.get(c.id) ?? minB) - (isPiece(c.name) ? PIECE_PENALTY : 0)) * 1000) / 1000 }))
     .sort((x, y) => y.score - x.score);
   return { ...a, candidates: ranked.slice(0, limit), confident: a.confident && a.candidates[0]?.id === ranked[0]?.id };
 }
