@@ -13,6 +13,10 @@ const key = (source: CatalogSource, id: string) => `${source.id}:${id}`;
 export const IMAGE_FALLBACKS: Record<string, string> = {
   // Victini, SVP Black Star Promos 208 (Limitless TCG card image)
   'svp-208': 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/SVP/SVP_208_R_EN_LG.png',
+  // Pikachu ex, MEP Black Star Promos 107 (Pika-Pika Parade) and 109 (Zip-Zap Frenzy): the 30th
+  // anniversary promos, which TCGdex has no picture for (Limitless TCG card images)
+  'mep-107': 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/MEP/MEP_107_R_EN_LG.png',
+  'mep-109': 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/MEP/MEP_109_R_EN_LG.png',
   // Mew VMAX, 30th Classic Collection 026: the same artwork as Fusion Strike 114
   '30th-c-026': 'https://assets.tcgdex.net/en/swsh/swsh8/114/high.webp',
   // Greninja BREAK, 30th Classic Collection 009: the same artwork as BREAKpoint 41
