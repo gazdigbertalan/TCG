@@ -10,6 +10,9 @@ import { matchScan, type ScanCandidate, type ScanMatch } from './scan.js';
 export const EMBED_MODEL = 'Xenova/clip-vit-base-patch32';
 const SIZE = 224;
 const TEXT_WEIGHT = 0.03;
+/** the picture decides alone at this similarity, when the next look-alike is at least IMAGE_GAP behind */
+const IMAGE_SURE = 0.85;
+const IMAGE_GAP = 0.015;
 
 type Extractor = (img: unknown, opts?: object) => Promise<{ data: Float32Array | number[] }>;
 let extractor: Promise<Extractor> | null = null;
@@ -207,6 +210,25 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
     cand.score = Math.round((sim + Math.min(t?.score ?? 0, 6) * TEXT_WEIGHT) * 1000) / 1000;
     return { cand, sim };
   }).sort((a, b) => b.cand.score - a.cand.score);
+
+  // a clear picture match is not overruled by the text: when the best-looking card stands out (similar enough and
+  // ahead of the next look-alike), it leads; the text only decides between near look-alikes or a weak picture
+  // (OCR fragments like "charizard" for "Mega Charizard X ex" otherwise pull in the wrong card)
+  const byLook = r.rows.filter((x) => x.sim != null).map((x) => ({ id: x.id as string, sim: Number(x.sim) })).sort((p, q) => q.sim - p.sim);
+  const [l1, l2] = byLook;
+  // The text overrules the picture only with a read card number, or with a name that does not fit the best-looking
+  // card at all. A name fragment that fits it ("charizard" read off "Mega Charizard X ex") confirms the picture.
+  const simple = (n: string) => ` ${n.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  const names = text?.names ?? [];
+  if (l1 && l1.sim >= IMAGE_SURE && !scored[0]!.cand.numberMatch) {
+    const look = simple(String(r.rows.find((x) => x.id === l1.id)!.name)).replace(/ m /, ' mega ');
+    const fits = !names.length || names.some((n) => look.includes(simple(n)));
+    const clear = !l2 || l1.sim - l2.sim >= IMAGE_GAP;
+    if (fits || (clear && !names.some((n) => simple(String(scored[0]!.cand.name)) === simple(n)))) {
+      const i = scored.findIndex((x) => x.cand.id === l1.id);
+      if (i > 0) scored.unshift(...scored.splice(i, 1));
+    }
+  }
 
   const [a, b] = scored;
   // confident: the photo clearly looks like one card, or it looks like it and the text agrees
