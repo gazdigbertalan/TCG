@@ -13,4 +13,5 @@ export * from './sealed.js';
 export * from './pricecheck.js';
 export * from './usage.js';
 export * from './visual-scan.js';
+export * from './embedding-file.js';
 export { detectCard, detectCards, detectAllCards, warpQuad, scaleQuad, underLabel } from './card-detect.js';

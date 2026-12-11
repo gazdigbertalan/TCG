@@ -396,6 +396,18 @@ export const cardEmbedding = pgTable('card_embedding', {
   index('card_embedding_v_idx').using('hnsw', t.v.op('vector_cosine_ops')),
 ]);
 
+/**
+ * Card picture embeddings of the finer CLIP model (ViT-B/16): it tells small, glary cards apart better (binder
+ * pages). Its own table and index, so a search never mixes the two models' vectors.
+ */
+export const cardEmbeddingB16 = pgTable('card_embedding_b16', {
+  cardId: uuid('card_id').primaryKey().references(() => card.id, { onDelete: 'cascade' }),
+  v: vector('v', { dimensions: 512 }).notNull(),
+  createdAt: createdAt(),
+}, (t) => [
+  index('card_embedding_b16_v_idx').using('hnsw', t.v.op('vector_cosine_ops')),
+]);
+
 // ───────────────────────── Marketing ─────────────────────────
 
 export const waitlist = pgTable('waitlist', {

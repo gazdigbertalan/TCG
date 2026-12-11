@@ -9,6 +9,17 @@ import { matchScan, type ScanCandidate, type ScanMatch } from './scan.js';
 import { detectAllCards, detectCards, scaleQuad, underLabel, warpQuad, type Quad } from './card-detect.js';
 
 export const EMBED_MODEL = 'Xenova/clip-vit-base-patch32';
+
+/** The picture models: the coarser B/32 (the first one) and the finer B/16 (better on small, glary cards). */
+export const SCAN_MODELS = {
+  b32: { id: EMBED_MODEL, table: 'card_embedding' },
+  b16: { id: 'Xenova/clip-vit-base-patch16', table: 'card_embedding_b16' },
+} as const;
+export type ScanModelKey = keyof typeof SCAN_MODELS;
+/** the model scans are matched with (SCAN_MODEL env); its table must hold the catalog's embeddings */
+export const activeModel = (): ScanModelKey => (process.env.SCAN_MODEL === 'b16' ? 'b16' : 'b32');
+/** the rows of one model's table (the B/32 table also says which model made each row) */
+const modelRows = (k: ScanModelKey) => (k === 'b32' ? sql`${sql.raw(SCAN_MODELS.b32.table)} e where e.model = ${EMBED_MODEL}` : sql`${sql.raw(SCAN_MODELS[k].table)} e where true`);
 const SIZE = 224;
 const TEXT_WEIGHT = 0.03;
 /** the picture decides alone at this similarity, when the next look-alike is at least IMAGE_GAP behind */
@@ -16,26 +27,34 @@ const IMAGE_SURE = 0.85;
 const IMAGE_GAP = 0.015;
 
 type Extractor = (img: unknown, opts?: object) => Promise<{ data: Float32Array | number[] }>;
-let extractor: Promise<Extractor> | null = null;
-let idleTimer: ReturnType<typeof setTimeout> | null = null;
+const extractors = new Map<ScanModelKey, Promise<Extractor>>();
+const idleTimers = new Map<ScanModelKey, ReturnType<typeof setTimeout>>();
 /** the model is unloaded after this long without a scan, to keep the server's memory (and bill) low; the scanner asks for it (/scan/warm) when it opens */
 const IDLE_MS = 10 * 60 * 1000;
 
-async function loadExtractor(): Promise<Extractor> {
+async function loadExtractor(k: ScanModelKey): Promise<Extractor> {
   const t = await import('@huggingface/transformers');
   if (process.env.HF_CACHE_DIR) t.env.cacheDir = process.env.HF_CACHE_DIR;
-  const pipe = await t.pipeline('image-feature-extraction', EMBED_MODEL, { dtype: 'q8' });
+  const pipe = await t.pipeline('image-feature-extraction', SCAN_MODELS[k].id, { dtype: 'q8' });
   return pipe as unknown as Extractor;
 }
 
-function touch() {
-  if (idleTimer) clearTimeout(idleTimer);
-  idleTimer = setTimeout(async () => {
-    const e = extractor;
-    extractor = null;
-    try { (await e as unknown as { dispose?: () => Promise<void> })?.dispose?.(); } catch { /* already gone */ }
+function getExtractor(k: ScanModelKey): Promise<Extractor> {
+  let e = extractors.get(k);
+  if (!e) {
+    e = loadExtractor(k).catch((err) => { extractors.delete(k); throw err; });
+    extractors.set(k, e);
+  }
+  const old = idleTimers.get(k);
+  if (old) clearTimeout(old);
+  const timer = setTimeout(async () => {
+    const gone = extractors.get(k);
+    extractors.delete(k);
+    try { (await gone as unknown as { dispose?: () => Promise<void> })?.dispose?.(); } catch { /* already gone */ }
   }, IDLE_MS);
-  idleTimer.unref?.();
+  timer.unref?.();
+  idleTimers.set(k, timer);
+  return e;
 }
 
 /**
@@ -52,10 +71,8 @@ async function toModelInput(image: Buffer) {
 }
 
 /** L2-normalised 512-dim embedding of a card picture (JPEG, PNG or WebP bytes). */
-export async function embedImage(image: Buffer): Promise<number[]> {
-  if (!extractor) extractor = loadExtractor().catch((e) => { extractor = null; throw e; });
-  const ex = await extractor;
-  touch();
+export async function embedImage(image: Buffer, k: ScanModelKey = activeModel()): Promise<number[]> {
+  const ex = await getExtractor(k);
   const out = await ex(await toModelInput(image));
   const v = Array.from(out.data as ArrayLike<number>);
   const n = Math.hypot(...v) || 1;
@@ -73,10 +90,11 @@ export function embedImageUrl(url: string): string {
  * Embed catalog cards that have no embedding yet (newest sets first). Re-runnable; returns how many were done.
  * Images that cannot be fetched are skipped and tried again next run.
  */
-export async function embedMissingCards(db: Db, opts: { limit: number; concurrency?: number; log?: { warn: (o: object, m: string) => void } }) {
+export async function embedMissingCards(db: Db, opts: { limit: number; concurrency?: number; model?: ScanModelKey; log?: { warn: (o: object, m: string) => void } }) {
+  const k = opts.model ?? activeModel();
   const r = await db.execute<{ id: string; image_url: string }>(sql`
     select c.id, c.image_url from card c join card_set s on s.id = c.set_id
-    where c.image_url is not null and not exists (select 1 from card_embedding e where e.card_id = c.id and e.model = ${EMBED_MODEL})
+    where c.image_url is not null and not exists (select 1 from ${modelRows(k)} and e.card_id = c.id)
     order by s.release_date desc nulls last, c.id limit ${opts.limit}`);
   let done = 0, failed = 0;
   const queue = [...r.rows];
@@ -87,10 +105,12 @@ export async function embedMissingCards(db: Db, opts: { limit: number; concurren
         // some cards have only the full-size picture
         if (res.status === 404 && embedImageUrl(row.image_url) !== row.image_url) res = await fetch(row.image_url, { signal: AbortSignal.timeout(20_000) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const v = await embedImage(Buffer.from(await res.arrayBuffer()));
-        await db.execute(sql`
-          insert into card_embedding (card_id, model, v) values (${row.id}, ${EMBED_MODEL}, ${toVector(v)}::vector)
-          on conflict (card_id) do update set model = excluded.model, v = excluded.v, created_at = now()`);
+        const v = await embedImage(Buffer.from(await res.arrayBuffer()), k);
+        await db.execute(k === 'b32'
+          ? sql`insert into card_embedding (card_id, model, v) values (${row.id}, ${EMBED_MODEL}, ${toVector(v)}::vector)
+              on conflict (card_id) do update set model = excluded.model, v = excluded.v, created_at = now()`
+          : sql`insert into ${sql.raw(SCAN_MODELS[k].table)} (card_id, v) values (${row.id}, ${toVector(v)}::vector)
+              on conflict (card_id) do update set v = excluded.v, created_at = now()`);
         done++;
       } catch (e) {
         failed++;
@@ -124,16 +144,18 @@ const CENTRED_SURE_GAP = 0.1;
 const CENTRED_NEAR = 100;
 
 /** the catalog's mean embedding and its squared length; recomputed now and then (new cards barely move it) */
-let meanCache: { at: number; p: Promise<{ mu: string; m2: number }> } | null = null;
-function catalogMean(db: Db) {
+const meanCaches = new Map<ScanModelKey, { at: number; p: Promise<{ mu: string; m2: number }> }>();
+function catalogMean(db: Db, k: ScanModelKey) {
+  let meanCache = meanCaches.get(k);
   if (!meanCache || Date.now() - meanCache.at > 6 * 3600_000) {
-    const p = db.execute<{ mu: string }>(sql`select avg(v)::text as mu from card_embedding where model = ${EMBED_MODEL}`).then((r) => {
+    const p = db.execute<{ mu: string }>(sql`select avg(e.v)::text as mu from ${modelRows(k)}`).then((r) => {
       const mu = r.rows[0]!.mu;
       const v = JSON.parse(mu) as number[];
       return { mu, m2: v.reduce((a, x) => a + x * x, 0) };
     });
     meanCache = { at: Date.now(), p };
-    p.catch(() => { meanCache = null; });
+    meanCaches.set(k, meanCache);
+    p.catch(() => { meanCaches.delete(k); });
   }
   return meanCache.p;
 }
@@ -149,10 +171,8 @@ async function innerCard(image: Buffer): Promise<Buffer> {
 }
 
 /** load the model ahead of the first scan (the first load downloads ~90 MB) */
-export async function warmUpImageModel(): Promise<void> {
-  if (!extractor) extractor = loadExtractor().catch((e) => { extractor = null; throw e; });
-  await extractor;
-  touch();
+export async function warmUpImageModel(k: ScanModelKey = activeModel()): Promise<void> {
+  await getExtractor(k);
 }
 
 /**
@@ -230,10 +250,11 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
   const limit = o.limit ?? 3;
   const vs: string[] = [];
   const qmu: number[] = [];
-  const mean = o.centred ? await catalogMean(db) : null;
+  const k = activeModel();
+  const mean = o.centred ? await catalogMean(db, k) : null;
   const muVec = mean ? (JSON.parse(mean.mu) as number[]) : null;
   for (const crop of o.crops ?? await cardCrops(image, !!o.framed)) {
-    const v = await embedImage(crop);
+    const v = await embedImage(crop, k);
     vs.push(toVector(v));
     qmu.push(muVec ? v.reduce((a, x, i) => a + x * muVec[i]!, 0) : 0);
   }
@@ -248,7 +269,7 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
     with q(v, qmu) as (values ${qv}),
     near as (
       (select x.card_id from q, lateral (
-        select e.card_id from card_embedding e where e.model = ${EMBED_MODEL} order by e.v <=> q.v limit ${o.centred ? CENTRED_NEAR : vs.length > 1 ? 12 : 40}) x)
+        select e.card_id from ${modelRows(k)} order by e.v <=> q.v limit ${o.centred ? CENTRED_NEAR : vs.length > 1 ? 12 : 40}) x)
       ${textIds.length ? sql`union select unnest(array[${sql.join(textIds.map((id) => sql`${id}::uuid`), sql`, `)}])` : sql``}
     ),
     sims as (
@@ -256,7 +277,7 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
              ${mean ? sql`max(((1 - (e.v <=> q.v)) - q.qmu + (e.v <#> ${mean.mu}::vector) + ${mean.m2}::float8)
                / (sqrt(1 - 2 * q.qmu + ${mean.m2}::float8) * sqrt(1 + 2 * (e.v <#> ${mean.mu}::vector) + ${mean.m2}::float8)))` : sql`max(1 - (e.v <=> q.v))`} as sim
       from (select distinct card_id from near) n
-      join card_embedding e on e.card_id = n.card_id and e.model = ${EMBED_MODEL} cross join q group by n.card_id
+      join ${modelRows(k)} and e.card_id = n.card_id cross join q group by n.card_id
     )
     select sims.sim, sims.raw, c.id, c.name, c.number, c.rarity, c.image_url,
            s.id as set_id, s.name as set_name, s.code as set_code, s.official_count, s.release_date, s.series,

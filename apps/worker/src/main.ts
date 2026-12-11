@@ -9,7 +9,8 @@
  */
 import { TcgdexCatalogSource } from '@tcg/connectors';
 import { createDb } from '@tcg/db';
-import { callsLast24h, cleanup, embedMissingCards, listingsConfigFromEnv, syncFxRates, syncProducts } from '@tcg/services';
+import { callsLast24h, cleanup, embedMissingCards, importEmbeddings, listingsConfigFromEnv, syncFxRates, syncProducts } from '@tcg/services';
+import { existsSync, readFileSync } from 'node:fs';
 import { Queue, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { env, log } from './env.js';
@@ -53,6 +54,18 @@ async function redisAvailable(url: string): Promise<boolean> {
 
 // sealed products derive from the stored sets: cheap, so on every start
 log.info({ newProducts: await syncProducts(db) }, 'sealed products synced');
+
+// catalog embeddings of the finer picture model, computed elsewhere and shipped with the code: loaded once
+// (a few seconds), so this server never has to compute ~20 000 of them; only new cards are embedded here later
+const b16File = new URL('../../../data/clip-b16.bin.gz', import.meta.url);
+if (existsSync(b16File)) {
+  try {
+    const r = await importEmbeddings(db, 'b16', readFileSync(b16File), log);
+    if (r.loaded) log.info(r, 'b16 embeddings imported');
+  } catch (err) {
+    log.warn({ err: String(err) }, 'b16 embedding import failed');
+  }
+}
 
 const closers: (() => Promise<unknown>)[] = [];
 
