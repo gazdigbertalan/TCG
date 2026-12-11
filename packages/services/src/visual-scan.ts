@@ -248,8 +248,11 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
     };
     // image similarity leads; text adds up to 0.12 (name + number + set size), enough to lift the right card over
     // look-alikes and to pull a card the photo matches poorly (gold, glare) up when its name was read
-    cand.score = Math.round((sim + Math.min(t?.score ?? 0, 6) * TEXT_WEIGHT) * 1000) / 1000;
-    return { cand, sim };
+    // a number whose read set size is another set's ("23/99" for MEP 023) is a misread: here the picture decides
+    const misreadNumber = !!t?.numberMatch && !!text?.setTotal && !t.totalMatch;
+    const tScore = (t?.score ?? 0) - (misreadNumber ? 1 : 0);
+    cand.score = Math.round((sim + Math.min(tScore, 6) * TEXT_WEIGHT) * 1000) / 1000;
+    return { cand, sim, seen: x.sim != null };
   }).sort((a, b) => b.cand.score - a.cand.score);
 
   // a clear picture match is not overruled by the text: when the best-looking card stands out (similar enough and
@@ -261,7 +264,9 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
   // card at all. A name fragment that fits it ("charizard" read off "Mega Charizard X ex") confirms the picture.
   const simple = (n: string) => ` ${n.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
   const names = text?.names ?? [];
-  if (l1 && l1.sim >= IMAGE_SURE && !scored[0]!.cand.numberMatch) {
+  // a read number counts only when the read set size (if any) fits too: "23/99" is not MEP Black Star Promos 023
+  const numberFits = (c: ScanCandidate) => c.numberMatch && (!text?.setTotal || !!c.totalMatch);
+  if (l1 && l1.sim >= IMAGE_SURE && !numberFits(scored[0]!.cand)) {
     const look = simple(String(r.rows.find((x) => x.id === l1.id)!.name)).replace(/ m /, ' mega ');
     const fits = !names.length || names.some((n) => look.includes(simple(n)));
     const clear = !l2 || l1.sim - l2.sim >= IMAGE_GAP;
@@ -274,6 +279,7 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
   const [a, b] = scored;
   // confident: the photo clearly looks like one card, or it looks like it and the text agrees
   const gap = b ? a!.cand.score - b.cand.score : 1;
-  const confident = !!a && ((a.sim >= 0.9 && gap >= 0.02) || (a.sim >= 0.8 && a.cand.numberMatch && gap >= 0.015));
+  // never for a card without a picture: its "similarity" is only a stand-in, nothing was compared
+  const confident = !!a && a.seen && ((a.sim >= 0.9 && gap >= 0.02) || (a.sim >= 0.8 && numberFits(a.cand) && gap >= 0.015));
   return { candidates: scored.slice(0, limit).map((s) => s.cand), confident, similarity: a?.sim };
 }
