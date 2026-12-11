@@ -266,6 +266,12 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
   const names = text?.names ?? [];
   // a read number counts only when the read set size (if any) fits too: "23/99" is not MEP Black Star Promos 023
   const numberFits = (c: ScanCandidate) => c.numberMatch && (!text?.setTotal || !!c.totalMatch);
+  // name, number and set size all read and all fitting one card is the text at its surest: that card leads even
+  // when its picture looks unlike the photo (a gold or holo card whose catalog picture is a flat render)
+  if (text?.setTotal && !numberFits(scored[0]!.cand)) {
+    const i = scored.findIndex((x) => numberFits(x.cand) && x.cand.totalMatch && (x.cand.nameScore ?? 0) >= 0.6);
+    if (i > 0) scored.unshift(...scored.splice(i, 1));
+  }
   if (l1 && l1.sim >= IMAGE_SURE && !numberFits(scored[0]!.cand)) {
     const look = simple(String(r.rows.find((x) => x.id === l1.id)!.name)).replace(/ m /, ' mega ');
     const fits = !names.length || names.some((n) => look.includes(simple(n)));
