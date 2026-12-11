@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardImage, lowRes } from '../components/CardImage';
 import { useT } from '../i18n';
 import { ApiError, useImageMatch, useSaveCollectionItem, useScanMatch, useScanWarmUp } from '../lib/api';
+import { formatMoney } from '../lib/format';
 import { addScanLog, isScanTestMode, type ScanVerdict } from '../lib/scanlog';
 import { canMatchImage, cardPhoto, pickPictures, readPicture } from '../lib/scanner';
 import { radius, space, type as tx, useColors } from '../lib/theme';
@@ -111,6 +112,10 @@ export default function ScanBatchScreen() {
   };
 
   const done = items.filter((x) => x.state === 'done' || x.state === 'failed').length;
+  // what the recognised cards are worth together (market trend of the highlighted card), when all in one currency
+  const hints = items.flatMap((x) => (x.state === 'done' && x.m?.candidates[x.pick]?.priceHint ? [x.m.candidates[x.pick]!.priceHint!] : []));
+  const total = hints.length && hints.every((h) => h.currency === hints[0]!.currency)
+    ? formatMoney(hints.reduce((sum, h) => sum + h.value, 0), hints[0]!.currency) : null;
   const busy = done < items.length;
 
   return (
@@ -121,6 +126,7 @@ export default function ScanBatchScreen() {
         <Text style={[tx.callout, { color: c.text, fontWeight: '700', flex: 1 }]}>
           {items.length ? t('scan.batchProgress', { done, total: items.length }) : t('scan.reading')}
         </Text>
+        {!testMode && total && <Text style={{ color: c.text, fontWeight: '700' }}>{t('scan.batchTotal', { total })}</Text>}
         {testMode && <Text style={{ color: '#B8860B', fontWeight: '800', fontSize: 12 }}>TESZTMÓD</Text>}
       </View>
       {!testMode && items.length > 0 && <Text style={[tx.caption, { color: c.muted, paddingHorizontal: space.lg, paddingTop: space.sm }]}>{t('scan.batchTapToPick')}</Text>}
@@ -153,6 +159,7 @@ export default function ScanBatchScreen() {
                       {x.set.name} · #{x.set.officialCount ? `${x.number}/${x.set.officialCount}` : x.number}
                     </Text>
                   </View>
+                  {x.priceHint && <Text style={{ color: c.text, fontWeight: '700', fontSize: 12 }}>{formatMoney(x.priceHint.value, x.priceHint.currency)}</Text>}
                 </Pressable>
               ))}
               {it.state === 'done' && !testMode && (
@@ -161,8 +168,12 @@ export default function ScanBatchScreen() {
                     style={[styles.btn, { backgroundColor: it.added ? c.border : c.brass }]}>
                     <Text style={{ color: it.added ? c.muted : c.onBrass, fontWeight: '700' }}>{it.added ? t('scan.batchAdded') : t('scan.batchAdd')}</Text>
                   </Pressable>
+                  {/* the card page: prices, the live listings to buy from, collection and alert buttons */}
                   <Pressable onPress={() => router.push({ pathname: '/card/[id]', params: { id: it.m!.candidates[it.pick]!.id } })} hitSlop={8}>
                     <Text style={{ color: c.brass, fontWeight: '700' }}>{t('scan.batchOpen')}</Text>
+                  </Pressable>
+                  <Pressable onPress={() => router.push({ pathname: '/watch/[cardId]', params: { cardId: it.m!.candidates[it.pick]!.id } })} hitSlop={8}>
+                    <Text style={{ color: c.brass, fontWeight: '700' }}>{t('scan.batchWatch')}</Text>
                   </Pressable>
                 </View>
               )}
