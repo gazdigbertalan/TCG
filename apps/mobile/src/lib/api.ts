@@ -316,12 +316,17 @@ export function useScanMatch() {
 /** Match a card photo by how it looks (OCR lines break ties); falls back to the text match if the server cannot. */
 export function useImageMatch() {
   const api = useApi();
-  return async (image: string, lines: string[], limit = 3) => {
+  return async (image: string, lines: string[], framed = true, limit = 3) => {
+    // a slow server (model still loading) must not leave the spinner going: give up after 20 s
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 20_000);
     try {
-      return await api<ScanMatch>('/v1/scan/image', { method: 'POST', body: JSON.stringify({ image, lines: lines.slice(0, 120), limit }) });
+      return await api<ScanMatch>('/v1/scan/image', { method: 'POST', signal: ctl.signal, body: JSON.stringify({ image, lines: lines.slice(0, 120), framed, limit }) });
     } catch (e) {
       if (!lines.length) throw e;
-      return api<ScanMatch>('/v1/scan/match', { method: 'POST', body: JSON.stringify({ lines, limit }) });
+      return await api<ScanMatch>('/v1/scan/match', { method: 'POST', body: JSON.stringify({ lines, limit }) });
+    } finally {
+      clearTimeout(timer);
     }
   };
 }

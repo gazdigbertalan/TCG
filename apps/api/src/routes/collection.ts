@@ -46,11 +46,13 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
       image: z.string().min(100).max(1_900_000),
       lines: z.array(z.string().max(300)).max(120).default([]),
       limit: z.number().int().min(1).max(10).default(3),
+      // camera shots are the scan frame with a margin; gallery pictures are not (older builds send camera shots only)
+      framed: z.boolean().default(true),
     }).parse(req.body);
     const image = Buffer.from(b.image, 'base64');
     const parsed = b.lines.length ? parseScanText(b.lines) : null;
     try {
-      return { parsed, ...(await matchImage(db, image, parsed, { limit: b.limit })) };
+      return { parsed, ...(await matchImage(db, image, parsed, { limit: b.limit, framed: b.framed })) };
     } catch (e) {
       req.log.warn({ err: e instanceof Error ? e.message : String(e) }, 'image scan failed');
       // the model could not run: the text match is the fallback

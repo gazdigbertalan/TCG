@@ -50,8 +50,8 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
   // the scan frame: 72% of the screen width, card-shaped, centred (styles.frame)
   const frame = { w: win.width * 0.72, h: (win.width * 0.72 * 88) / 63, viewW: win.width, viewH: win.height };
   // by the look of the card when this build can send the photo, else by the text read off it
-  const match = async (lines: string[], image?: string | null) => {
-    const m = image ? await imageMatch(image, lines) : await rawMatch(lines);
+  const match = async (lines: string[], image?: string | null, framed = true) => {
+    const m = image ? await imageMatch(image, lines, framed) : await rawMatch(lines);
     const p = m.parsed;
     setRead([p?.names?.[0], p?.number ? `${p.number}${p.setTotal ? `/${p.setTotal}` : ''}` : ''].filter(Boolean).join(' · '));
     return m;
@@ -66,7 +66,7 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
       setStatus('reading');
       const image = canMatchImage ? await cardPhoto(pic.uri) : null;
       if (!image && !pic.lines.length) { setStatus('nothing'); return; }
-      const m = await match(pic.lines, image);
+      const m = await match(pic.lines, image, false);
       if (m.confident && m.candidates[0]) { done.current = true; return onOpen(m.candidates[0]); }
       setCandidates(m.candidates);
       setStatus(m.candidates.length ? 'unsure' : 'nothing');

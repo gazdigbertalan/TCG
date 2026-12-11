@@ -38,3 +38,15 @@ Mew ex, Mega Rayquaza, plusz a régi esetek (`apps/worker` szimulációs script 
 - 30 valódi fotón: csak képpel 20/30 első helyen, képpel és szöveggel 29/30 (magabiztosan téves nincs).
   A gyenge pont az arany lapok (a katalóguskép lapos sárga): ott a szöveg menti meg.
 - Az ujjlenyomatokat a worker `embed` feladata számolja (10 percenként 400 lap, `EMBED_BATCH`).
+
+## 100 lapos teszt (2026-12-11)
+97 lap (TCGdex low.webp), három változat: tiszta; „fotó” (±5° dőlés, háttér, elmosás, 12% ráhagyás, JPEG 65); „sötét” (sötét, színeltolás, csillogó folt, erősebb elmosás).
+
+| Szöveg | tiszta | fotó | sötét |
+|---|---|---|---|
+| nincs (csak kép), ráhagyás nélkül vágva | 92 | 45 | 38 |
+| nincs (csak kép), ráhagyás levágva | 92 | 76 | 57 |
+| csak sorszám | 95 | 96 | 95 |
+| név + sorszám | 96 | 97 | 97 |
+
+Rossz lapra magabiztosan ugrás: 0–1. A csak képes hibák többsége ugyanaz a rajz más szettben (Base Set / Base Set 2 / Legendary Collection); ezeket a sorszám dönti el.

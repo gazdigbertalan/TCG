@@ -36,3 +36,12 @@ describe('parseScanText', () => {
     expect(parseScanText(['', '###'])).toEqual({ names: [] });
   });
 });
+
+describe('OCR misreads of card furniture', () => {
+  it('drops "basig" / "surrorter" and reorders "vmax mew vax"', () => {
+    expect(parseScanText(['BASIG', 'Charizard ex', '158/128']).names).toEqual(['charizard ex']);
+    expect(parseScanText(['surrorter']).names).toEqual([]);
+    expect(parseScanText(['vmax mew vax']).names).toEqual(['mew vmax']);
+    expect(parseScanText(['Basculin']).names).toEqual(['basculin']);
+  });
+});

@@ -100,6 +100,25 @@ export async function embedMissingCards(db: Db, opts: { limit: number; concurren
 
 export interface ImageMatchOptions {
   limit?: number;
+  /** the photo is the app's scan frame, which keeps a 12% margin around the card: compare only the card inside */
+  framed?: boolean;
+}
+
+/** the app's frame crop is the card ×1.12: cut back to the card so background and tilt corners don't steer the match */
+async function innerCard(image: Buffer): Promise<Buffer> {
+  const sharp = (await import('sharp')).default;
+  const img = sharp(image).rotate();
+  const m = await img.metadata();
+  const [W, H] = (m.orientation ?? 1) >= 5 ? [m.height!, m.width!] : [m.width!, m.height!];
+  const w = Math.round(W / 1.12), h = Math.round(H / 1.12);
+  return img.extract({ left: Math.round((W - w) / 2), top: Math.round((H - h) / 2), width: w, height: h }).toBuffer();
+}
+
+/** load the model ahead of the first scan (the first load downloads ~90 MB) */
+export async function warmUpImageModel(): Promise<void> {
+  if (!extractor) extractor = loadExtractor().catch((e) => { extractor = null; throw e; });
+  await extractor;
+  touch();
 }
 
 /**
@@ -108,7 +127,7 @@ export interface ImageMatchOptions {
  */
 export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o: ImageMatchOptions = {}): Promise<ScanMatch & { similarity?: number }> {
   const limit = o.limit ?? 3;
-  const v = toVector(await embedImage(image));
+  const v = toVector(await embedImage(o.framed ? await innerCard(image) : image));
   // text evidence (name, number, set size): its cards join the race even when the picture alone ranks them low
   const textScores = new Map<string, ScanCandidate>();
   if (text && (text.names.length || text.number)) {

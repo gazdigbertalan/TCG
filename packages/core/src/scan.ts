@@ -21,6 +21,23 @@ const NOT_NAME = new Set([
   'basic pokemon', 'special energy', 'basic energy', 'trainer item', 'trainer supporter', 'tera', 'ancient', 'future', 'mega evolution',
   'nintendo', 'creatures', 'game freak', 'illus', 'length', 'weight', 'no',
 ]);
+// card-furniture words, also as the OCR misreads them ("basig", "stagee", "surrorter" for supporter)
+const FURNITURE = ['basic', 'stage', 'trainer', 'supporter', 'pokemon', 'stadium', 'energy', 'item', 'tool'];
+function editDistance(a: string, b: string): number {
+  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = d[0]!;
+    d[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cur = d[j]!;
+      d[j] = Math.min(d[j]! + 1, d[j - 1]! + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+  }
+  return d[b.length]!;
+}
+const isFurniture = (w: string) => FURNITURE.some((f) => w === f || (w.length >= 5 && f.length >= 5 && editDistance(w, f) <= (f.length >= 7 ? 2 : 1)));
+
 const RULE_WORDS = /\b(your|opponent|damage|attack|discard|draw|deck|hand|bench|active|turn|flip|coin|search|shuffle|energy card|this pokemon|each|card|prize|heads|tails|you may)\b/;
 
 // OCR mixes up these letters and digits inside numbers
@@ -82,6 +99,17 @@ export function parseScanText(lines: string[]): ScanText {
       .replace(/[^a-z0-9'&.\- ]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+    // a misread "basig" / "stagee 1" in front of the name, or a line of nothing else
+    const words = l.split(' ');
+    while (words.length > 1 && isFurniture(words[0]!)) words.shift();
+    if (words.length && words.every((w) => isFurniture(w) || /^\d$/.test(w))) continue;
+    // "vmax mew vax": the stylised VMAX/VSTAR logo read before the name, sometimes twice → "mew vmax"
+    const sfx = words.find((w) => w === 'vmax' || w === 'vstar' || w === 'gx');
+    if (sfx && words[words.length - 1] !== sfx) {
+      const rest = words.filter((w) => w !== sfx && editDistance(w, sfx) > 1);
+      if (rest.length) words.splice(0, words.length, ...rest, sfx);
+    }
+    l = words.join(' ');
     if (l.length < 3 || l.length > 32) continue;
     if (NOT_NAME.has(l) || RULE_WORDS.test(l)) continue;
     if (/^(illus|evolves|put .* on)/.test(l)) continue;
