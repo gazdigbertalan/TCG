@@ -73,6 +73,16 @@ describe('scan', () => {
   it('rejects an empty body', async () => {
     expect((await app.inject({ method: 'POST', url: '/v1/scan/match', payload: { lines: [] } })).statusCode).toBe(400);
   });
+
+  it('re-ranks one binder card\'s picture guesses by the text read off it', async () => {
+    // the picture put the plain card first; the read name and number are the ex's
+    const r = await app.inject({ method: 'POST', url: '/v1/scan/rerank', payload: { ids: [ids.plain, ids.ex], lines: ['Zorbachu ex', 'HP 200', '063/198'] } });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ order: [ids.ex, ids.plain], changed: true });
+    // nothing readable: the picture order stays
+    const same = (await app.inject({ method: 'POST', url: '/v1/scan/rerank', payload: { ids: [ids.plain, ids.ex], lines: ['~~'] } })).json();
+    expect(same).toMatchObject({ order: [ids.plain, ids.ex], changed: false });
+  });
 });
 
 describe('collection', () => {

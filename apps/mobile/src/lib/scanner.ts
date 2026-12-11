@@ -51,6 +51,35 @@ export async function pickPictures(max = 30): Promise<{ uri: string; name: strin
   return res.assets.slice(0, max).map((a, i) => ({ uri: a.uri, name: a.fileName ?? `${i + 1}. kép` }));
 }
 
+/**
+ * Each card of a picture of several, cut out of the full-resolution picture (its box, a little margin), as image
+ * files for the on-device OCR. quads are the server's corners (0–1 of the picture); null where it cannot be made.
+ */
+export async function cardCutouts(uri: string, quads: ({ x: number; y: number }[] | undefined)[]): Promise<(string | null)[]> {
+  if (!manipulator) return quads.map(() => null);
+  const { manipulateAsync, SaveFormat } = manipulator;
+  try {
+    // the picture upright (as sent to the server, so the corners fit), at full size
+    const full = await manipulateAsync(uri, [], { compress: 1, format: SaveFormat.JPEG });
+    const out: (string | null)[] = [];
+    for (const q of quads) {
+      if (!q || q.length !== 4) { out.push(null); continue; }
+      const xs = q.map((p) => p.x * full.width), ys = q.map((p) => p.y * full.height);
+      const pad = 0.03 * (Math.max(...xs) - Math.min(...xs));
+      const left = Math.max(0, Math.min(...xs) - pad), top = Math.max(0, Math.min(...ys) - pad);
+      const width = Math.min(full.width - left, Math.max(...xs) - Math.min(...xs) + 2 * pad);
+      const height = Math.min(full.height - top, Math.max(...ys) - Math.min(...ys) + 2 * pad);
+      try {
+        const c = await manipulateAsync(full.uri, [{ crop: { originX: left, originY: top, width, height } }], { compress: 0.9, format: SaveFormat.JPEG });
+        out.push(c.uri);
+      } catch { out.push(null); }
+    }
+    return out;
+  } catch {
+    return quads.map(() => null);
+  }
+}
+
 type ManipulatorModule = typeof import('expo-image-manipulator');
 let manipulator: ManipulatorModule | null = null;
 if (Platform.OS !== 'web') {

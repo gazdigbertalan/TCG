@@ -5,10 +5,10 @@ import { ActivityIndicator, Alert, FlatList, Image, Pressable, StyleSheet, Text,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardImage, lowRes } from '../components/CardImage';
 import { useT } from '../i18n';
-import { ApiError, useImageMatch, useImageMatchMulti, useSaveCollectionItem, useScanMatch, useScanWarmUp } from '../lib/api';
+import { ApiError, useImageMatch, useImageMatchMulti, useSaveCollectionItem, useScanMatch, useScanRerank, useScanWarmUp } from '../lib/api';
 import { formatMoney } from '../lib/format';
 import { addScanLog, isScanTestMode, type ScanVerdict } from '../lib/scanlog';
-import { canMatchImage, cardPhoto, pickPictures, readPicture } from '../lib/scanner';
+import { canMatchImage, cardCutouts, cardPhoto, pickPictures, readPicture } from '../lib/scanner';
 import { radius, space, type as tx, useColors } from '../lib/theme';
 import type { ScanMatch } from '../lib/types';
 
@@ -26,6 +26,8 @@ type Item = {
   pick: number;
   added?: boolean;
   verdict?: ScanVerdict;
+  /** the card's own text moved another guess to the top */
+  reranked?: boolean;
 };
 
 const VERDICTS: [ScanVerdict, string][] = [['first', '1. jó'], ['second', '2. jó'], ['third', '3. jó'], ['none', 'Nincs köztük']];
@@ -43,6 +45,7 @@ export default function ScanBatchScreen() {
   const insets = useSafeAreaInsets();
   const imageMatch = useImageMatch();
   const multiMatch = useImageMatchMulti();
+  const rerank = useScanRerank();
   const textMatch = useScanMatch();
   const warmUp = useScanWarmUp();
   const save = useSaveCollectionItem();
@@ -81,13 +84,31 @@ export default function ScanBatchScreen() {
           return [p?.names?.[0], p?.number ? `${p.number}${p.setTotal ? `/${p.setTotal}` : ''}` : ''].filter(Boolean).join(' · ');
         };
         // every card in the picture; an older server without it: the single match
-        const found = image ? await multiMatch(image, lines).catch(async () => [await imageMatch(image, lines, false)]) : [await textMatch(lines)];
+        // 10 guesses per card: the text read off each card may pick a lower one (only the first 3 are shown)
+        const found = image ? await multiMatch(image, lines, 10).catch(async () => [await imageMatch(image, lines, false)]) : [await textMatch(lines)];
         const cards = found.filter((m) => m.candidates.length);
         if (!cards.length) { patch(key, { state: 'failed' }); continue; }
         replace(key, cards.map((m, j) => ({
           ...pic, key: `${key}:${j}`, state: 'done' as const, m, pick: 0,
           read: cards.length > 1 ? '' : readOf(m), ...(cards.length > 1 ? { k: j + 1, n: cards.length } : {}),
         })));
+        // a binder page: the picture's text cannot be split by card, so each unsure card is cut out of the full
+        // photo and read on its own; that text decides among the card's own picture guesses
+        if (cards.length > 1) {
+          const cuts = await cardCutouts(pic.uri, cards.map((m) => m.quad)).catch(() => cards.map(() => null));
+          for (const [j, m] of cards.entries()) {
+            if (!alive.current) break;
+            if (m.confident || !cuts[j]) continue;
+            try {
+              const cardLines = await readPicture(cuts[j]!);
+              if (!cardLines.length) continue;
+              const r = await rerank(m.candidates.slice(0, 10).map((c) => c.id), cardLines);
+              const byId = new Map(m.candidates.map((c) => [c.id, c]));
+              const ordered = r.changed ? r.order.map((id) => byId.get(id)!).filter(Boolean) : m.candidates;
+              patch(`${key}:${j}`, { m: { ...m, candidates: ordered }, read: r.read, reranked: r.changed });
+            } catch { /* keep the picture's order */ }
+          }
+        }
       } catch {
         patch(key, { state: 'failed' });
       }
@@ -125,7 +146,7 @@ export default function ScanBatchScreen() {
     await addScanLog({
       at: new Date().toISOString(), source: 'gallery', read: it.read ?? '', confident: it.m.confident,
       similarity: it.m.similarity ?? null, via: it.m.via, ms: it.m.ms, verdict,
-      candidates: it.m.candidates.slice(0, 3).map((x) => `${x.name} | ${x.set.name} ${x.number}`), note: it.n ? `${it.name} · ${it.k}/${it.n}. lap` : it.name,
+      candidates: it.m.candidates.slice(0, 3).map((x) => `${x.name} | ${x.set.name} ${x.number}`), note: [it.name, it.n ? `${it.k}/${it.n}. lap` : '', it.reranked ? 'a lap szövege átrendezte' : ''].filter(Boolean).join(' · '),
     }).catch(() => {});
     patch(key, { verdict });
   };
@@ -165,7 +186,7 @@ export default function ScanBatchScreen() {
                   </Text>
                 )}
                 <Text numberOfLines={1} style={[tx.caption, { color: c.muted, flex: 1 }]}>
-                  {it.state === 'failed' ? t('scan.batchFailed') : it.n ? t('scan.batchNth', { k: it.k ?? 1, n: it.n }) : it.read ? `„${it.read}”` : it.name}
+                  {it.state === 'failed' ? t('scan.batchFailed') : [it.n ? t('scan.batchNth', { k: it.k ?? 1, n: it.n }) : '', it.read ? `„${it.read}”` : ''].filter(Boolean).join(' · ') || it.name}
                 </Text>
               </View>
               {it.m?.candidates.slice(0, 3).map((x, k) => (

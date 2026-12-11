@@ -1,7 +1,7 @@
 import { DISPLAY_CURRENCIES, parseScanText } from '@tcg/core';
 import { sql, type Db } from '@tcg/db';
 import {
-  addToCollection, collectionCount, FREE_COLLECTION_LIMIT, getCollection, getLatestRates, matchImage, matchImageMulti, warmUpImageModel, matchScan,
+  addToCollection, collectionCount, FREE_COLLECTION_LIMIT, getCollection, getLatestRates, matchImage, matchImageMulti, warmUpImageModel, matchScan, rerankByText,
 } from '@tcg/services';
 import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import { z } from 'zod';
@@ -89,6 +89,18 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
       if (parsed) return { parsed, cards: [{ ...(await matchScan(db, parsed, b.limit)), quad: [] }], via: 'text' as const, ms: Date.now() - t0 };
       return reply.status(503).send({ error: 'image_scan_unavailable' });
     }
+  });
+
+  /**
+   * One card of a binder page, read by the phone (its own cut-out, on-device OCR): the text decides among that
+   * card's picture guesses. Only text and catalog ids come in; nothing is stored.
+   */
+  app.post('/scan/rerank', async (req) => {
+    const b = z.object({
+      ids: z.array(z.uuid()).min(1).max(20),
+      lines: z.array(z.string().max(300)).max(120).default([]),
+    }).parse(req.body);
+    return rerankByText(db, b.ids, b.lines);
   });
 
   /** The scanner screen calls this when it opens: the image model loads while the user aims or picks a photo. */

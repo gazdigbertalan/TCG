@@ -344,6 +344,13 @@ export function useImageMatch() {
   };
 }
 
+/** The text read off one card of a binder page decides among its picture guesses (ids only go out). */
+export function useScanRerank() {
+  const api = useApi();
+  return (ids: string[], lines: string[]) =>
+    api<{ order: string[]; read: string; changed: boolean }>('/v1/scan/rerank', { method: 'POST', body: JSON.stringify({ ids: ids.slice(0, 20), lines: lines.slice(0, 120) }) });
+}
+
 /** Every card in a gallery picture (a binder page, cards on a table), in reading order; one card = the single match. */
 export function useImageMatchMulti() {
   const api = useApi();
