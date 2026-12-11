@@ -21,3 +21,5 @@ rm src/t28.ts src/t100.ts
 100 lap: név+sorszám 96–97/97, csak sorszám 95/97, csak kép tiszta/fotó/sötét 89/76/56 (újraszámolt katalógussal a régi kód is 89/76/56).
 Kép alapján nem megoldható: 26 (Victini SVP 208, nincs katalóguskép), 27 (kínai Mew VMAX, a 30th Classic Collection lapnak nincs képe), 28 (arany lap, a katalóguskép lapos rajz).
 
+
+Állapot 2026-12-11, 4. kör (telefon, ML Kit, galériából egyesével, `telefon-4-kor-2026-12-11.csv`): 26/28 elsőre jó (93%), top3 27/28, magabiztosan rossz 0, mind a 28 kép alapján, 1,2–5,1 mp. Hiba: 24 Alakazam (2. tipp), 26 Victini (katalóguskép még hiányzott).
