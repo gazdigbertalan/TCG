@@ -6,6 +6,7 @@
 import { sql, type Db } from '@tcg/db';
 import type { ScanText } from '@tcg/core';
 import { matchScan, type ScanCandidate, type ScanMatch } from './scan.js';
+import { detectCards, scaleQuad, underLabel, warpQuad, type Quad } from './card-detect.js';
 
 export const EMBED_MODEL = 'Xenova/clip-vit-base-patch32';
 const SIZE = 224;
@@ -125,16 +126,52 @@ export async function warmUpImageModel(): Promise<void> {
 }
 
 /**
- * Cards that look like the photo, best first. When OCR text came along, it breaks ties between look-alikes
- * (the same artwork in several sets, or several cards of one Pokémon).
- */
-/**
- * Where the card may be in the picture. A scan-frame shot is the card plus a 12% margin: just the inside.
+ * Where the card is in the picture. A scan-frame shot is the card plus a 12% margin: just the inside.
  * A gallery picture (a photo on a stand, a slab, a screenshot) can have the card anywhere and at any size:
- * card-shaped windows at a few sizes and places, and the whole picture; the best-looking window wins.
+ * the card found by its edges, straightened; when none is found, card-shaped windows (the best-looking wins).
  */
 async function cardCrops(image: Buffer, framed: boolean): Promise<Buffer[]> {
   if (framed) return [await innerCard(image)];
+  const found = await detectedCards(image);
+  return found.length ? found : windowCrops(image);
+}
+
+/** a found card must look at least this much like a card (edges on all sides, 63:88, large enough) */
+const DETECT_MIN = 0.3;
+
+/**
+ * The card found in the picture by its edges, straightened (see card-detect): the best quad and a slightly
+ * tighter copy. Other look-alike quads are left out (they only add chances for a wrong card to look good),
+ * except the card inside a slab: when the best quad is the slab window, the card sits inside it under the
+ * grading label, so its top margin is much larger than its other margins.
+ */
+async function detectedCards(image: Buffer): Promise<Buffer[]> {
+  const sharp = (await import('sharp')).default;
+  const base = sharp(image).rotate();
+  const small = await base.clone().resize({ width: 400, height: 400, fit: 'inside' }).greyscale().blur(1).raw().toBuffer({ resolveWithObject: true });
+  const dets = detectCards({ w: small.info.width, h: small.info.height, data: small.data }, 8);
+  const best = dets[0];
+  // a picture cut to the card's own 63:88 shape is the card itself (a scan, a catalog image, a tight crop): its
+  // border is the card's edge, which the edge search cannot see (it would find an inner frame instead).
+  // Phone photos are 3:4 or taller, so they are not taken for one.
+  const cardShaped = Math.abs(Math.log(small.info.width / small.info.height / (63 / 88))) < 0.03;
+  const slabCard = best && dets.slice(1).find((d) => d.score >= best.score * 0.5 && underLabel(best.quad, d.quad));
+  if (cardShaped && !slabCard) return [await base.clone().toBuffer()];
+  if (!best || best.score < DETECT_MIN) return [];
+  // the quad as found and a little tighter (the found edge can sit on the sleeve or the shadow)
+  const quads = [best, slabCard].filter((d) => !!d).flatMap((d) => [d.quad, scaleQuad(d.quad, 0.96)]);
+  const big = await base.clone().resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const s = big.info.width / small.info.width;
+  const rgb = { w: big.info.width, h: big.info.height, data: big.data };
+  const W = 252, H = 352;
+  return Promise.all(quads.map((q) => {
+    const px = q.map((p) => ({ x: p.x * s, y: p.y * s })) as Quad;
+    return sharp(warpQuad(rgb, px, W, H), { raw: { width: W, height: H, channels: 3 } }).png().toBuffer();
+  }));
+}
+
+/** no card found: card-shaped windows at a few sizes and places, and the whole picture */
+async function windowCrops(image: Buffer): Promise<Buffer[]> {
   const sharp = (await import('sharp')).default;
   const src = await sharp(image).rotate().resize({ width: 768, height: 768, fit: 'inside', withoutEnlargement: true }).toBuffer();
   const { width: W, height: H } = await sharp(src).metadata() as { width: number; height: number };
@@ -155,6 +192,10 @@ async function cardCrops(image: Buffer, framed: boolean): Promise<Buffer[]> {
   return out;
 }
 
+/**
+ * Cards that look like the photo, best first. When OCR text came along, it breaks ties between look-alikes
+ * (the same artwork in several sets, or several cards of one Pokémon).
+ */
 export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o: ImageMatchOptions = {}): Promise<ScanMatch & { similarity?: number }> {
   const limit = o.limit ?? 3;
   const vs: string[] = [];
