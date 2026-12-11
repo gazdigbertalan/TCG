@@ -71,7 +71,9 @@ export async function cardPhoto(uri: string, frame?: ScanFrame): Promise<string 
       const cw = Math.min(w, frame.w * scale * 1.12), ch = Math.min(h, frame.h * scale * 1.12);
       actions.push({ crop: { originX: Math.max(0, (w - cw) / 2), originY: Math.max(0, (h - ch) / 2), width: cw, height: ch } });
     }
-    actions.push({ resize: { width: 448 } });
+    // a gallery picture keeps more detail: the server has to find the card in it, and a small card in a
+    // 448 px picture loses too much (28 test photos: 18 right at 448 px, 22 at 768 px)
+    actions.push({ resize: { width: frame ? 448 : 768 } });
     const out = await manipulateAsync(first.uri, actions, { compress: 0.8, format: SaveFormat.JPEG, base64: true });
     return out.base64 ?? null;
   } catch {
