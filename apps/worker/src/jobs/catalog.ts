@@ -13,15 +13,26 @@ const key = (source: CatalogSource, id: string) => `${source.id}:${id}`;
 export const IMAGE_FALLBACKS: Record<string, string> = {
   // Victini, SVP Black Star Promos 208 (Limitless TCG card image)
   'svp-208': 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/SVP/SVP_208_R_EN_LG.png',
-  // Pikachu ex, MEP Black Star Promos 107 (Pika-Pika Parade) and 109 (Zip-Zap Frenzy): the 30th
-  // anniversary promos, which TCGdex has no picture for (Limitless TCG card images)
-  'mep-107': 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/MEP/MEP_107_R_EN_LG.png',
-  'mep-109': 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/MEP/MEP_109_R_EN_LG.png',
   // Mew VMAX, 30th Classic Collection 026: the same artwork as Fusion Strike 114
   '30th-c-026': 'https://assets.tcgdex.net/en/swsh/swsh8/114/high.webp',
   // Greninja BREAK, 30th Classic Collection 009: the same artwork as BREAKpoint 41
   '30th-c-009': 'https://assets.tcgdex.net/en/xy/xy9/41/high.webp',
 };
+
+const LIMITLESS = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci';
+/** MEP promos Limitless TCG has no picture for either. */
+const MEP_MISSING = new Set(['093']);
+
+/**
+ * The picture to use when the catalog source has none: a fixed one above, or, for the Mega Evolution Black Star
+ * Promos (TCGdex has no pictures for any of them), the Limitless TCG card image of the same number.
+ */
+export function imageFallback(sourceId: string): string | null {
+  if (IMAGE_FALLBACKS[sourceId]) return IMAGE_FALLBACKS[sourceId]!;
+  const mep = /^mep-(\d{3})$/.exec(sourceId);
+  if (mep && !MEP_MISSING.has(mep[1]!)) return `${LIMITLESS}/MEP/MEP_${mep[1]}_R_EN_LG.png`;
+  return null;
+}
 
 export interface SyncSetsResult { sets: number; skippedDigital: number; cards: number; failedSets: string[] }
 
@@ -75,7 +86,7 @@ export async function syncSets(db: Db, source: CatalogSource, log: Logger, opts:
           nameNormalized: normalizeName(c.name),
           number: c.number,
           numberNormalized: normalizeNumber(c.number),
-          imageUrl: c.imageUrl ?? IMAGE_FALLBACKS[c.sourceId] ?? null,
+          imageUrl: c.imageUrl ?? imageFallback(c.sourceId),
           externalIds: { [source.id]: c.sourceId },
         }));
         if (!chunk.length) continue;

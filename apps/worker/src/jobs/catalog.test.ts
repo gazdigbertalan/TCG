@@ -5,7 +5,7 @@ import { createDb, sql } from '@tcg/db';
 import pino from 'pino';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import '../env.js';
-import { enrichCards, syncSets } from './catalog.js';
+import { enrichCards, imageFallback, syncSets } from './catalog.js';
 
 const { db, pool } = createDb();
 const log = pino({ level: 'silent' });
@@ -57,5 +57,15 @@ describe('catalog sync', () => {
     expect(c.rows[0]).toMatchObject({ rarity: 'Rare', n: 2, external_ids: { faketest: 'set1-001', cardmarket: 123 } });
     // already enriched → nothing left to do
     expect((await enrichCards(db, fake, log, { limit: 10 })).requested).toBe(0);
+  });
+});
+
+describe('imageFallback', () => {
+  it('fills in pictures the catalog source lacks', () => {
+    expect(imageFallback('svp-208')).toContain('SVP_208');
+    expect(imageFallback('mep-024')).toBe('https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/MEP/MEP_024_R_EN_LG.png');
+    expect(imageFallback('mep-093')).toBeNull();
+    expect(imageFallback('mep-Museum')).toBeNull();
+    expect(imageFallback('sv08-057')).toBeNull();
   });
 });
