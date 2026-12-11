@@ -13,8 +13,8 @@ let right = 0, all = 0, wrong = 0;
 const rows: any[] = [];
 for (const [f, want] of Object.entries(truth)) {
   if (process.env.ONLY && !process.env.ONLY.split(',').includes(f)) continue;
-  // like the app: 1000 px wide, then W
-  const app = await sharp(await sharp(readFileSync(`${S}/${f}`)).rotate().resize({ width: 1000 }).jpeg({ quality: 90 }).toBuffer()).resize({ width: W }).jpeg({ quality: 80 }).toBuffer();
+  // like the app: max(1000, W) px wide, then W
+  const app = await sharp(await sharp(readFileSync(`${S}/${f}`)).rotate().resize({ width: Math.max(1000, W) }).jpeg({ quality: 90 }).toBuffer()).resize({ width: W }).jpeg({ quality: 80 }).toBuffer();
   const t0 = Date.now();
   const cards = await matchImageMulti(db, app, null, { limit: 3 });
   const ms = Date.now() - t0;
