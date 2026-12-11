@@ -1,0 +1,18 @@
+# Szkenner-tesztek
+
+Futtatás (a scriptet ideiglenesen az `apps/worker/src/` alá kell másolni, hogy a workspace-csomagok feloldódjanak; utána töröld):
+
+```
+cp docs/scan-tests/t28.ts apps/worker/src/ && cd apps/worker
+DATABASE_URL=... HF_CACHE_DIR=/tmp/hf npx tsx src/t28.ts   # 28 valódi fotó, galéria-út (framed:false), Tesseract-OCR szöveggel (ocr28/)
+TEXT=none|num|full npx tsx src/t100.ts                     # 97 katalóguskép, 3 torzítás (tiszta/fotó/sötét)
+rm src/t28.ts src/t100.ts
+```
+
+- `photos28/` – a felhasználó 28 fotója, `TESZTLISTA.md` = helyes lapok.
+- `ocr28/` – Tesseract `--psm 11` kimenet (a telefon ML Kitje jobb).
+- `cards100/` – TCGdex low.webp + `manifest.csv`.
+- Lokális DB kell pgvectorral és kiszámolt `card_embedding`-ekkel (worker `embed` job, ~19 800 lap).
+
+Állapot 2026-12-11 (commit d1544a4): 28 fotó 19/28 elsőre jó, top3 21/28, csak kép 17/28, magabiztosan rossz 0.
+100 lap: név+sorszám 96–97/97, csak sorszám 95–96/97, csak kép tiszta/fotó/sötét 89/78/57.
