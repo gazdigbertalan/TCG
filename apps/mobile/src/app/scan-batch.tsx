@@ -72,7 +72,8 @@ export default function ScanBatchScreen() {
       try {
         const [lines, image] = await Promise.all([
           readPicture(pic.uri).catch(() => [] as string[]),
-          canMatchImage ? cardPhoto(pic.uri) : Promise.resolve(null),
+          // 1024 px: a binder page holds up to 16 small cards (8 real binder photos: 75% right at 768 px, 80% at 1024)
+          canMatchImage ? cardPhoto(pic.uri, undefined, 1024) : Promise.resolve(null),
         ]);
         if (!image && !lines.length) { patch(key, { state: 'failed' }); continue; }
         const readOf = (m: ScanMatch) => {

@@ -66,11 +66,11 @@ export interface ScanFrame { w: number; h: number; viewW: number; viewH: number 
  * The card in a photo as a small JPEG (base64) for the image matcher: cropped to the scan frame (with a little
  * margin) when the photo came from the camera, the whole picture otherwise. null when it cannot be made.
  */
-export async function cardPhoto(uri: string, frame?: ScanFrame): Promise<string | null> {
+export async function cardPhoto(uri: string, frame?: ScanFrame, width?: number): Promise<string | null> {
   if (!manipulator) return null;
   const { manipulateAsync, SaveFormat } = manipulator;
   try {
-    const first = await manipulateAsync(uri, [{ resize: { width: 1000 } }], { compress: 0.9, format: SaveFormat.JPEG });
+    const first = await manipulateAsync(uri, [{ resize: { width: Math.max(1000, width ?? 0) } }], { compress: 0.9, format: SaveFormat.JPEG });
     const actions: import('expo-image-manipulator').Action[] = [];
     const { width: w, height: h } = first;
     // a picture turned the other way than the screen: where the frame lies is unknown, so keep it whole
@@ -81,7 +81,7 @@ export async function cardPhoto(uri: string, frame?: ScanFrame): Promise<string 
     }
     // a gallery picture keeps more detail: the server has to find the card in it, and a small card in a
     // 448 px picture loses too much (28 test photos: 18 right at 448 px, 22 at 768 px)
-    actions.push({ resize: { width: frame ? 448 : 768 } });
+    actions.push({ resize: { width: width ?? (frame ? 448 : 768) } });
     const out = await manipulateAsync(first.uri, actions, { compress: 0.8, format: SaveFormat.JPEG, base64: true });
     return out.base64 ?? null;
   } catch {

@@ -28,3 +28,7 @@ Kép alapján nem megoldható: 26 (Victini SVP 208, nincs katalóguskép), 27 (k
 
 `tmulti-gen.ts` mesterséges képeket készít a `cards100` lapjaiból (8 db 3×3-as mappaoldal, 8 db asztalon szétszórt 2–4 lap, `OUT` mappába, `truth.json`-nal), `tmulti.ts` lefuttatja rajtuk a többlapos keresést (`detectAllCards`) és a képes felismerést.
 2026-12-11: 91/95 lap név szerint jó (81/95 a pontos kiadás is; a többi újranyomás ugyanazzal a rajzzal), mappaoldalanként ~1 s keresés. Valódi mappafotókon még nincs mérve.
+
+Valódi mappafotók (`binder8/`, Berci 8 fotója, 124 lap, `truth.json` a `tesztlista.xlsx`-ből; futtatás: `W=1024 npx tsx src/tbinder.ts`):
+2026-12-11: mind a 124 lapot megtalálja; 99/124 (80%) név szerint jó elsőre, „biztos” jelölés 30, ebből rossz 0; ~4 s / oldal.
+A többlapos út középre igazított hasonlítást használ (a katalógus átlagképe kivonva), az egylapos út változatlan.

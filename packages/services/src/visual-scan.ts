@@ -108,6 +108,34 @@ export interface ImageMatchOptions {
   framed?: boolean;
   /** already cut-out, upright pictures of the card (skips finding it in the picture) */
   crops?: Buffer[];
+  /**
+   * Rank by centred similarity: the catalog's mean picture is taken out of both sides first. Every CLIP embedding
+   * of a card shares a big common part (the mean has length ~0.85), so plain cosine is crowded near the top and a
+   * few "average-looking" cards (hubs) come up for every unclear photo. Small, glary binder cards need this.
+   * The thresholds stay on plain cosine.
+   */
+  centred?: boolean;
+}
+
+/** centred ranking: "sure" when the plain similarity is at least this and the centred lead at least that */
+const CENTRED_SURE_RAW = 0.88;
+const CENTRED_SURE_GAP = 0.1;
+/** how many plain-cosine neighbours per crop the centred ranking chooses from */
+const CENTRED_NEAR = 100;
+
+/** the catalog's mean embedding and its squared length; recomputed now and then (new cards barely move it) */
+let meanCache: { at: number; p: Promise<{ mu: string; m2: number }> } | null = null;
+function catalogMean(db: Db) {
+  if (!meanCache || Date.now() - meanCache.at > 6 * 3600_000) {
+    const p = db.execute<{ mu: string }>(sql`select avg(v)::text as mu from card_embedding where model = ${EMBED_MODEL}`).then((r) => {
+      const mu = r.rows[0]!.mu;
+      const v = JSON.parse(mu) as number[];
+      return { mu, m2: v.reduce((a, x) => a + x * x, 0) };
+    });
+    meanCache = { at: Date.now(), p };
+    p.catch(() => { meanCache = null; });
+  }
+  return meanCache.p;
 }
 
 /** the app's frame crop is the card ×1.12: cut back to the card so background and tilt corners don't steer the match */
@@ -201,26 +229,36 @@ async function windowCrops(image: Buffer): Promise<Buffer[]> {
 export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o: ImageMatchOptions = {}): Promise<ScanMatch & { similarity?: number }> {
   const limit = o.limit ?? 3;
   const vs: string[] = [];
-  for (const crop of o.crops ?? await cardCrops(image, !!o.framed)) vs.push(toVector(await embedImage(crop)));
-  const qv = sql.join(vs.map((v) => sql`(${v}::vector)`), sql`, `);
+  const qmu: number[] = [];
+  const mean = o.centred ? await catalogMean(db) : null;
+  const muVec = mean ? (JSON.parse(mean.mu) as number[]) : null;
+  for (const crop of o.crops ?? await cardCrops(image, !!o.framed)) {
+    const v = await embedImage(crop);
+    vs.push(toVector(v));
+    qmu.push(muVec ? v.reduce((a, x, i) => a + x * muVec[i]!, 0) : 0);
+  }
+  const qv = sql.join(vs.map((v, i) => sql`(${v}::vector, ${qmu[i]}::float8)`), sql`, `);
   // text evidence (name, number, set size): its cards join the race even when the picture alone ranks them low
   const textScores = new Map<string, ScanCandidate>();
   if (text && (text.names.length || text.number)) {
     for (const c of (await matchScan(db, text, 12)).candidates) textScores.set(c.id, c);
   }
   const textIds = [...textScores.keys()];
-  const r = await db.execute<Record<string, unknown>>(sql`
-    with q(v) as (values ${qv}),
+  const query = sql`
+    with q(v, qmu) as (values ${qv}),
     near as (
       (select x.card_id from q, lateral (
-        select e.card_id from card_embedding e where e.model = ${EMBED_MODEL} order by e.v <=> q.v limit ${vs.length > 1 ? 12 : 40}) x)
+        select e.card_id from card_embedding e where e.model = ${EMBED_MODEL} order by e.v <=> q.v limit ${o.centred ? CENTRED_NEAR : vs.length > 1 ? 12 : 40}) x)
       ${textIds.length ? sql`union select unnest(array[${sql.join(textIds.map((id) => sql`${id}::uuid`), sql`, `)}])` : sql``}
     ),
     sims as (
-      select n.card_id, max(1 - (e.v <=> q.v)) as sim from (select distinct card_id from near) n
+      select n.card_id, max(1 - (e.v <=> q.v)) as raw,
+             ${mean ? sql`max(((1 - (e.v <=> q.v)) - q.qmu + (e.v <#> ${mean.mu}::vector) + ${mean.m2}::float8)
+               / (sqrt(1 - 2 * q.qmu + ${mean.m2}::float8) * sqrt(1 + 2 * (e.v <#> ${mean.mu}::vector) + ${mean.m2}::float8)))` : sql`max(1 - (e.v <=> q.v))`} as sim
+      from (select distinct card_id from near) n
       join card_embedding e on e.card_id = n.card_id and e.model = ${EMBED_MODEL} cross join q group by n.card_id
     )
-    select sims.sim, c.id, c.name, c.number, c.rarity, c.image_url,
+    select sims.sim, sims.raw, c.id, c.name, c.number, c.rarity, c.image_url,
            s.id as set_id, s.name as set_name, s.code as set_code, s.official_count, s.release_date, s.series,
            hint.value as hint_value, hint.currency as hint_currency, hint.source as hint_source
     from (select distinct card_id from near) n join card c on c.id = n.card_id join card_set s on s.id = c.set_id
@@ -229,7 +267,14 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
       select rp.value, rp.currency, rp.source from reference_price rp
       where rp.card_id = c.id and rp.grade_key = 'raw' and rp.source = 'cardmarket' and rp.price_type = 'trend'
       order by rp.as_of_date desc, (rp.variant = 'normal' or rp.variant = 'holo') desc limit 1
-    ) hint on true`);
+    ) hint on true`;
+  // centred ranking looks further down the plain-cosine list: the index returns at most ef_search rows per crop
+  const r = o.centred
+    ? await db.transaction(async (tx) => {
+      await tx.execute(sql`set local hnsw.ef_search = ${sql.raw(String(CENTRED_NEAR))}`);
+      return tx.execute<Record<string, unknown>>(query);
+    })
+    : await db.execute<Record<string, unknown>>(query);
   if (!r.rows.length) return text ? matchScan(db, text, limit) : { candidates: [], confident: false };
 
   // a card with no picture (so no embedding) found by its text: a little below the best look, so the text decides
@@ -254,7 +299,7 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
     const misreadNumber = !!t?.numberMatch && !!text?.setTotal && !t.totalMatch;
     const tScore = (t?.score ?? 0) - (misreadNumber ? 1 : 0);
     cand.score = Math.round((sim + Math.min(tScore, 6) * TEXT_WEIGHT) * 1000) / 1000;
-    return { cand, sim, seen: x.sim != null };
+    return { cand, sim, seen: x.sim != null, raw: x.raw == null ? 0 : Number(x.raw) };
   }).sort((a, b) => b.cand.score - a.cand.score);
 
   // a clear picture match is not overruled by the text: when the best-looking card stands out (similar enough and
@@ -284,6 +329,13 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
     }
   }
 
+  if (o.centred) {
+    // ranked by centred similarity (and text, if any); "sure" needs a close plain match and a clear lead
+    const [c1, c2] = scored;
+    const lead = c2 ? c1!.cand.score - c2.cand.score : 1;
+    const sure = !!c1 && c1.seen && c1.raw >= CENTRED_SURE_RAW && lead >= CENTRED_SURE_GAP;
+    return { candidates: scored.slice(0, limit).map((x) => x.cand), confident: sure, similarity: c1?.raw };
+  }
   const [a, b] = scored;
   // confident: the photo clearly looks like one card, or it looks like it and the text agrees
   const gap = b ? a!.cand.score - b.cand.score : 1;
@@ -328,11 +380,11 @@ export async function matchImageMulti(db: Db, image: Buffer, text: ScanText | nu
   dets.sort((a, b) => (Math.abs(cy(a.quad) - cy(b.quad)) < h / 2 ? cx(a.quad) - cx(b.quad) : cy(a.quad) - cy(b.quad)));
   const out: MultiCardMatch[] = [];
   for (const d of dets) {
-    const crops = await Promise.all([d.quad, scaleQuad(d.quad, 0.96)].map((q) => {
+    const crops = await Promise.all([1, 0.96, 0.92].map((f) => scaleQuad(d.quad, f)).map((q) => {
       const px = q.map((p) => ({ x: p.x * s, y: p.y * s })) as Quad;
       return sharp(warpQuad(rgb, px, 252, 352), { raw: { width: 252, height: 352, channels: 3 } }).png().toBuffer();
     }));
-    const m = await matchImage(db, image, null, { limit: o.limit, crops });
+    const m = await matchImage(db, image, null, { limit: o.limit, crops, centred: true });
     if ((m.similarity ?? 0) < (d.inferred ? INFERRED_MIN : MULTI_MIN)) continue;
     out.push({ ...m, quad: norm(d.quad) });
   }

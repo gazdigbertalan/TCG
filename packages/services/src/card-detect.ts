@@ -153,7 +153,7 @@ export function detectCards(g: Gray, k = 3): Detection[] {
 interface CandidateOptions { peaks?: number; minArea?: number; minH?: number; minW?: number }
 
 /** every card-shaped quadrilateral made of the picture's straight lines, most card-like first */
-function candidates(g: Gray, o: CandidateOptions = {}): Detection[] {
+export function candidates(g: Gray, o: CandidateOptions = {}): Detection[] {
   const { peaks = PEAKS, minArea = 0.04, minH = 0.15, minW = 0.1 } = o;
   const e = sobel(g);
   const lines = houghLines(e, peaks);
@@ -213,8 +213,20 @@ function overlap(a: Quad, b: Quad): number {
  * smaller card quads side by side) and a card's inner frame (inside a card already taken).
  */
 export function detectAllCards(g: Gray, max = 16): Detection[] {
-  const all = candidates(g, { peaks: 40, minArea: 0.012, minH: 0.06, minW: 0.05 });
-  if (!all.length) return [];
+  const raw = candidates(g, { peaks: 40, minArea: 0.012, minH: 0.06, minW: 0.05 });
+  if (!raw.length) return [];
+  // judged without the single-card preference for big quads (cards on a page are small), and near-copies of one
+  // quad (a pocket edge a few pixels from the card edge) collapsed, so small cards are not crowded out
+  const fit = (d: Detection) => d.score / Math.pow(d.area, 0.35);
+  const cell = Math.max(g.w, g.h) * 0.02;
+  const seen = new Set<string>();
+  const all = raw.map((d) => ({ d, f: fit(d) })).sort((a, b) => b.f - a.f).flatMap(({ d, f }) => {
+    const c = centre(d.quad), w = dist(d.quad[0], d.quad[1]);
+    const k = `${Math.round(c.x / cell)},${Math.round(c.y / cell)},${Math.round(w / cell)}`;
+    if (seen.has(k)) return [];
+    seen.add(k);
+    return [{ ...d, score: f }];
+  });
   // blocks score high (big, straight edges all round), so the cards are judged among the non-blocks
   const wide = all.filter((d) => d.score >= all[0]!.score * 0.15).slice(0, 1500);
   const isBlock = (d: Detection) => {
