@@ -40,3 +40,8 @@ Második, független mappakészlet (`binder10/`, Berci 10 új fotója, 95 lap: 9
 A listában két lapot a fotó alapján javítottam: 5. fotó N's Zoroark ex (nem Hisuian Zoroark ex), 9. fotó Mewtwo EX (nem Hawlucha ex).
 
 Laponkénti szövegolvasás mappaoldalon (`/v1/scan/rerank`, az app csoportos módja): a telefon minden nem biztos lapot kivág a saját teljes felbontású fotójából, ML Kittel elolvassa, és a szöveg a lap saját (legfeljebb 10) képes tippje közül választ. Szimuláció Tesseracttal (`trerank.ts`): binder8 1 javítás, 0 rontás; binder10 0 változás (a Tesseract alig olvas a kis lapokról). Valódi mérés: telefonon, az első build után.
+
+Harmadik készlet (`binder-set3/`, 9 fotó, 86 lap, japán 2 külön; `SET=binder-set3`), beállítás nélkül mérve:
+2026-12-11: 60/84 (71%) elsőre jó, top3 64/84, „biztos” 6 (0 rossz); japán 1/2. Új fotók (1., 2., 6., 9.): 27/42; a 2. készlet újrafotózott oldalai (3–5., 7–8.): 33/42.
+Gyenge pontok: 9. fotó (151-es lappaklik asztalon, elcsúszott példányokkal) – 14-ből csak 7 lapot talál meg, de mind a 7 jó; 6. fotó (Pikachu ex tokban, erős tükröződés) 2/9.
+A listában a 6. fotó 6. lapja Oricorio ex (nem Ho-Oh ex) a fotó alapján.
