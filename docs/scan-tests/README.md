@@ -45,3 +45,11 @@ Harmadik készlet (`binder-set3/`, 9 fotó, 86 lap, japán 2 külön; `SET=binde
 2026-12-11: 60/84 (71%) elsőre jó, top3 64/84, „biztos” 6 (0 rossz); japán 1/2. Új fotók (1., 2., 6., 9.): 27/42; a 2. készlet újrafotózott oldalai (3–5., 7–8.): 33/42.
 Gyenge pontok: 9. fotó (151-es lappaklik asztalon, elcsúszott példányokkal) – 14-ből csak 7 lapot talált meg, de mind a 7 jó (javítva: a vonalak által kihagyott, lapra egyértelműen hasonlító kivágások felvétele → 13/14, a készlet 66/84 = 79%; binder8 és binder10 változatlan); 6. fotó (Pikachu ex tokban, erős tükröződés) 2/9.
 A listában a 6. fotó 6. lapja Oricorio ex (nem Ho-Oh ex) a fotó alapján.
+
+MEP-promóképek (Limitless, 117 lap) után, 2026-12-11:
+- 1. készlet 115/124 (93%), biztos 22, rossz 0
+- 2. készlet 76/92 (83%), biztos 12, rossz 0; japán külön 3/3
+- 3. készlet 70/84 (83%), biztos 6, rossz 0; japán külön 2/2 (6. fotó 2/9 → 6/9)
+- t28 (Tesseract): 23/28 (Victini már jó)
+- t100: szöveggel 96–97/97, rossz magabiztos 0; szöveg nélkül 89/76/56, a fotószerűben 1 rossz magabiztos
+  (Base Set 2 Pikachu a Base Set helyett) — ez a promóképek nélkül is ugyanígy van, nem ettől jött.
