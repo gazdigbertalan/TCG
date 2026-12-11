@@ -213,8 +213,52 @@ function overlap(a: Quad, b: Quad): number {
  * smaller card quads side by side) and a card's inner frame (inside a card already taken).
  */
 export function detectAllCards(g: Gray, max = 16): Detection[] {
+  const pool = cardPool(g);
+  if (!pool.length) return [];
+  // checked lazily, best first: a block test looks at every candidate inside, which adds up on a busy picture
+  let top = 0;
+  const out: Detection[] = [];
+  for (const d of pool.wide) {
+    if (out.length >= max || (top && d.score < top * 0.45)) break;
+    if (out.some((o) => overlap(o.quad, d.quad) > 0.3)) continue;
+    if (pool.isBlock(d)) continue;
+    top ||= d.score;
+    out.push(d);
+  }
+  return withGridGaps(out, g);
+}
+
+/** cards in one picture are about the same size (a much smaller pick is part of a card); then the grid's gaps */
+export function withGridGaps(out: Detection[], g: Gray): Detection[] {
+  const sizes = out.map((d) => d.area).sort((x, y) => x - y);
+  const median = sizes[Math.floor(sizes.length / 2)] ?? 0;
+  const kept = out.filter((d) => d.area >= median * 0.5);
+  return [...kept, ...gridGaps(kept, g)];
+}
+
+/**
+ * The card-shaped quads of a picture of several cards, most card-like first, blocks of cards left out: the
+ * candidates to choose from when the edges alone cannot (cards laid edge to edge: the line under each card's
+ * artwork makes a quad of half one card and half the next that is just as card-shaped).
+ */
+export function cardCandidates(g: Gray, n = 60): Detection[] {
+  const pool = cardPool(g);
+  if (!pool.length) return [];
+  const top = pool.wide.find((d) => !pool.isBlock(d))?.score ?? 0;
+  const out: Detection[] = [];
+  for (const d of pool.wide) {
+    if (out.length >= n || d.score < top * 0.3) break;
+    if (out.some((o) => overlap(o.quad, d.quad) > 0.9 && Math.abs(o.area - d.area) < 0.1 * d.area)) continue;
+    if (!pool.isBlock(d)) out.push(d);
+  }
+  return out;
+}
+
+export { overlap as quadOverlap };
+
+function cardPool(g: Gray) {
   const raw = candidates(g, { peaks: 40, minArea: 0.012, minH: 0.06, minW: 0.05 });
-  if (!raw.length) return [];
+  if (!raw.length) return { length: 0, wide: [] as Detection[], isBlock: (_: Detection) => false };
   // judged without the single-card preference for big quads (cards on a page are small), and near-copies of one
   // quad (a pocket edge a few pixels from the card edge) collapsed, so small cards are not crowded out
   const fit = (d: Detection) => d.score / Math.pow(d.area, 0.35);
@@ -236,21 +280,7 @@ export function detectAllCards(g: Gray, max = 16): Detection[] {
     }
     return false;
   };
-  // checked lazily, best first: a block test looks at every candidate inside, which adds up on a busy picture
-  let top = 0;
-  const out: Detection[] = [];
-  for (const d of wide) {
-    if (out.length >= max || (top && d.score < top * 0.45)) break;
-    if (out.some((o) => overlap(o.quad, d.quad) > 0.3)) continue;
-    if (isBlock(d)) continue;
-    top ||= d.score;
-    out.push(d);
-  }
-  // cards in one picture are about the same size: a much smaller pick is a part of a card (an inner frame)
-  const sizes = out.map((d) => d.area).sort((x, y) => x - y);
-  const median = sizes[Math.floor(sizes.length / 2)] ?? 0;
-  const kept = out.filter((d) => d.area >= median * 0.5);
-  return [...kept, ...gridGaps(kept, g)];
+  return { length: wide.length, wide, isBlock };
 }
 
 const centre = (q: Quad) => ({ x: (q[0].x + q[1].x + q[2].x + q[3].x) / 4, y: (q[0].y + q[1].y + q[2].y + q[3].y) / 4 });

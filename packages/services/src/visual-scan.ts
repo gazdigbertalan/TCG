@@ -6,7 +6,7 @@
 import { sql, type Db } from '@tcg/db';
 import type { ScanText } from '@tcg/core';
 import { matchScan, type ScanCandidate, type ScanMatch } from './scan.js';
-import { detectAllCards, detectCards, scaleQuad, underLabel, warpQuad, type Quad } from './card-detect.js';
+import { cardCandidates, detectAllCards, detectCards, quadOverlap, scaleQuad, underLabel, warpQuad, withGridGaps, type Detection, type Gray, type Quad } from './card-detect.js';
 
 export const EMBED_MODEL = 'Xenova/clip-vit-base-patch32';
 
@@ -381,6 +381,57 @@ const isPiece = (name: string) => /\bV-UNION\b|\bLEGEND\b/i.test(name);
 // 8 binder photos: 114 → 116 of 124; the 45 piece cards themselves (plain, hazy, dark, heavy haze): unchanged
 const PIECE_PENALTY = 0.04;
 
+/**
+ * Cards laid edge to edge (on a table, no pockets between them): the median gap between a card and its right-hand
+ * neighbour is ~0 (measured: 0.3% of a card's width), against 3-30% between binder pockets. Their edges cannot
+ * tell the cards apart (the line under each artwork makes a half-and-half quad as card-shaped as a real one).
+ */
+function laidEdgeToEdge(ds: Detection[]): boolean {
+  const gaps: number[] = [];
+  for (const a of ds) {
+    const aw = a.quad[1].x - a.quad[0].x, ah = a.quad[3].y - a.quad[0].y, acy = (a.quad[0].y + a.quad[2].y) / 2;
+    let best = Infinity;
+    for (const b of ds) {
+      if (b === a || Math.abs((b.quad[0].y + b.quad[2].y) / 2 - acy) > ah * 0.4 || Math.min(b.quad[0].x, b.quad[3].x) <= a.quad[0].x) continue;
+      best = Math.min(best, (Math.min(b.quad[0].x, b.quad[3].x) - Math.max(a.quad[1].x, a.quad[2].x)) / aw);
+    }
+    if (best < Infinity) gaps.push(best);
+  }
+  if (gaps.length < 4) return false;
+  gaps.sort((x, y) => x - y);
+  return gaps[Math.floor(gaps.length / 2)]! < EDGE_TO_EDGE_GAP;
+}
+const EDGE_TO_EDGE_GAP = 0.015;
+
+/**
+ * The cards of a picture chosen by how card-like each candidate cut-out looks (its best plain similarity to any
+ * catalog card), not by its edges: a half-and-half quad looks like no card. Only for cards laid edge to edge;
+ * in a binder the edges choose better (glary pocket cut-outs can look like some card anyway).
+ */
+async function cardsByLook(db: Db, image: Buffer, g: Gray): Promise<Detection[]> {
+  const sharp = (await import('sharp')).default;
+  const cands = cardCandidates(g, 60);
+  if (!cands.length) return [];
+  const big = await sharp(image).rotate().resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const s = big.info.width / g.w;
+  const rgb = { w: big.info.width, h: big.info.height, data: big.data };
+  const scored: { d: Detection; sim: number }[] = [];
+  for (const d of cands) {
+    const px = scaleQuad(d.quad, 0.96).map((p) => ({ x: p.x * s, y: p.y * s })) as Quad;
+    const crop = await sharp(warpQuad(rgb, px, 252, 352), { raw: { width: 252, height: 352, channels: 3 } }).png().toBuffer();
+    const q = toVector(await embedImage(crop, 'b32'));
+    const r = await db.execute<{ sim: number }>(sql`select 1 - (e.v <=> ${q}::vector) as sim from ${modelRows('b32')} order by e.v <=> ${q}::vector limit 1`);
+    scored.push({ d, sim: Number(r.rows[0]?.sim ?? 0) });
+  }
+  scored.sort((a, b) => b.sim - a.sim);
+  const out: Detection[] = [];
+  for (const { d, sim } of scored) {
+    if (sim < MULTI_MIN) break;
+    if (!out.some((o) => quadOverlap(o.quad, d.quad) > 0.3)) out.push(d);
+  }
+  return withGridGaps(out, g);
+}
+
 /** whether a model's table holds (nearly) the whole catalog; checked now and then */
 const fullCache = new Map<ScanModelKey, { at: number; p: Promise<boolean> }>();
 function modelReady(db: Db, k: ScanModelKey): Promise<boolean> {
@@ -429,7 +480,9 @@ export async function matchImageMulti(db: Db, image: Buffer, text: ScanText | nu
   const base = sharp(image).rotate();
   const small = await base.clone().resize({ width: 640, height: 640, fit: 'inside' }).greyscale().blur(1).raw().toBuffer({ resolveWithObject: true });
   const W = small.info.width, H = small.info.height;
-  const dets = detectAllCards({ w: W, h: H, data: small.data });
+  const gray = { w: W, h: H, data: small.data };
+  const found = detectAllCards(gray);
+  const dets = laidEdgeToEdge(found.filter((d) => !d.inferred)) ? await cardsByLook(db, image, gray) : found;
   const norm = (q: Quad) => q.map((p) => ({ x: Math.round((p.x / W) * 1000) / 1000, y: Math.round((p.y / H) * 1000) / 1000 }));
   if (dets.filter((d) => !d.inferred).length <= 1) {
     const m = await matchImage(db, image, text, { limit: o.limit, framed: false });
