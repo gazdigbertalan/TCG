@@ -125,9 +125,38 @@ export async function warmUpImageModel(): Promise<void> {
  * Cards that look like the photo, best first. When OCR text came along, it breaks ties between look-alikes
  * (the same artwork in several sets, or several cards of one Pokémon).
  */
+/**
+ * Where the card may be in the picture. A scan-frame shot is the card plus a 12% margin: just the inside.
+ * A gallery picture (a photo on a stand, a slab, a screenshot) can have the card anywhere and at any size:
+ * card-shaped windows at a few sizes and places, and the whole picture; the best-looking window wins.
+ */
+async function cardCrops(image: Buffer, framed: boolean): Promise<Buffer[]> {
+  if (framed) return [await innerCard(image)];
+  const sharp = (await import('sharp')).default;
+  const src = await sharp(image).rotate().resize({ width: 768, height: 768, fit: 'inside', withoutEnlargement: true }).toBuffer();
+  const { width: W, height: H } = await sharp(src).metadata() as { width: number; height: number };
+  const out: Buffer[] = [src];
+  const seen = new Set<string>();
+  for (const hf of [0.95, 0.8, 0.65, 0.5, 0.38]) {
+    let h = Math.round(H * hf), w = Math.round((h * 63) / 88);
+    if (w > W) { w = W; h = Math.round((w * 88) / 63); }
+    if (h > H) continue;
+    for (const px of [0, 0.5, 1]) for (const py of [0, 0.25, 0.5, 0.75, 1]) {
+      const left = Math.round((W - w) * px), top = Math.round((H - h) * py);
+      const k = `${left},${top},${w}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(await sharp(src).extract({ left, top, width: w, height: h }).toBuffer());
+    }
+  }
+  return out;
+}
+
 export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o: ImageMatchOptions = {}): Promise<ScanMatch & { similarity?: number }> {
   const limit = o.limit ?? 3;
-  const v = toVector(await embedImage(o.framed ? await innerCard(image) : image));
+  const vs: string[] = [];
+  for (const crop of await cardCrops(image, !!o.framed)) vs.push(toVector(await embedImage(crop)));
+  const qv = sql.join(vs.map((v) => sql`(${v}::vector)`), sql`, `);
   // text evidence (name, number, set size): its cards join the race even when the picture alone ranks them low
   const textScores = new Map<string, ScanCandidate>();
   if (text && (text.names.length || text.number)) {
@@ -135,15 +164,21 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
   }
   const textIds = [...textScores.keys()];
   const r = await db.execute<Record<string, unknown>>(sql`
-    with near as (
-      (select e.card_id from card_embedding e where e.model = ${EMBED_MODEL} order by e.v <=> ${v}::vector limit 40)
+    with q(v) as (values ${qv}),
+    near as (
+      (select x.card_id from q, lateral (
+        select e.card_id from card_embedding e where e.model = ${EMBED_MODEL} order by e.v <=> q.v limit ${vs.length > 1 ? 12 : 40}) x)
       ${textIds.length ? sql`union select unnest(array[${sql.join(textIds.map((id) => sql`${id}::uuid`), sql`, `)}])` : sql``}
+    ),
+    sims as (
+      select n.card_id, max(1 - (e.v <=> q.v)) as sim from (select distinct card_id from near) n
+      join card_embedding e on e.card_id = n.card_id and e.model = ${EMBED_MODEL} cross join q group by n.card_id
     )
-    select 1 - (e.v <=> ${v}::vector) as sim, c.id, c.name, c.number, c.rarity, c.image_url,
+    select sims.sim, c.id, c.name, c.number, c.rarity, c.image_url,
            s.id as set_id, s.name as set_name, s.code as set_code, s.official_count, s.release_date, s.series,
            hint.value as hint_value, hint.currency as hint_currency, hint.source as hint_source
-    from near n join card c on c.id = n.card_id join card_set s on s.id = c.set_id
-    left join card_embedding e on e.card_id = c.id and e.model = ${EMBED_MODEL}
+    from (select distinct card_id from near) n join card c on c.id = n.card_id join card_set s on s.id = c.set_id
+    left join sims on sims.card_id = c.id
     left join lateral (
       select rp.value, rp.currency, rp.source from reference_price rp
       where rp.card_id = c.id and rp.grade_key = 'raw' and rp.source = 'cardmarket' and rp.price_type = 'trend'
