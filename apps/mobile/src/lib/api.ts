@@ -310,7 +310,17 @@ export function usePriceCheck() {
 
 export function useScanMatch() {
   const api = useApi();
-  return (lines: string[], limit = 3) => api<ScanMatch>('/v1/scan/match', { method: 'POST', body: JSON.stringify({ lines, limit }) });
+  return async (lines: string[], limit = 3): Promise<ScanMatch> => {
+    const t0 = Date.now();
+    const m = await api<ScanMatch>('/v1/scan/match', { method: 'POST', body: JSON.stringify({ lines, limit }) });
+    return { ...m, via: 'text' as const, ms: Date.now() - t0 };
+  };
+}
+
+/** let the server load the image model while the user aims or picks a photo (best effort) */
+export function useScanWarmUp() {
+  const api = useApi();
+  return () => { api('/v1/scan/warm', { method: 'POST', body: '{}' }).catch(() => {}); };
 }
 
 /** Match a card photo by how it looks (OCR lines break ties); falls back to the text match if the server cannot. */
@@ -320,11 +330,14 @@ export function useImageMatch() {
     // a slow server (model still loading) must not leave the spinner going: give up after 20 s
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 20_000);
+    const t0 = Date.now();
     try {
-      return await api<ScanMatch>('/v1/scan/image', { method: 'POST', signal: ctl.signal, body: JSON.stringify({ image, lines: lines.slice(0, 120), framed, limit }) });
+      const m = await api<ScanMatch>('/v1/scan/image', { method: 'POST', signal: ctl.signal, body: JSON.stringify({ image, lines: lines.slice(0, 120), framed, limit }) });
+      return { ...m, via: m.via ?? ('image' as const), ms: Date.now() - t0 };
     } catch (e) {
       if (!lines.length) throw e;
-      return await api<ScanMatch>('/v1/scan/match', { method: 'POST', body: JSON.stringify({ lines, limit }) });
+      const m = await api<ScanMatch>('/v1/scan/match', { method: 'POST', body: JSON.stringify({ lines, limit }) });
+      return { ...m, via: 'text' as const, ms: Date.now() - t0 };
     } finally {
       clearTimeout(timer);
     }

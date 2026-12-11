@@ -5,7 +5,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardImage, lowRes } from '../components/CardImage';
 import { useT } from '../i18n';
-import { useImageMatch, useScanMatch } from '../lib/api';
+import { useImageMatch, useScanMatch, useScanWarmUp } from '../lib/api';
 import { formatMoney } from '../lib/format';
 import { addScanLog, isScanTestMode, type ScanVerdict } from '../lib/scanlog';
 import { canMatchImage, canReadPictures, canScan, cameraModule, cardPhoto, ocrModule, pickAndReadPicture } from '../lib/scanner';
@@ -47,6 +47,9 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
   const [read, setRead] = useState('');
   const rawMatch = useScanMatch();
   const imageMatch = useImageMatch();
+  const warmUp = useScanWarmUp();
+  // the server unloads the image model when idle; ask it to load now, while the user aims or picks a photo
+  useEffect(() => { if (canMatchImage) warmUp(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // scanner test mode: never open by itself, ask how the scan did and log it
   const [testMode, setTestMode] = useState(false);
   useEffect(() => { isScanTestMode().then(setTestMode).catch(() => {}); }, []);
@@ -56,7 +59,7 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
     if (!pending) return;
     await addScanLog({
       at: new Date().toISOString(), source: pending.source, read: pending.read, confident: pending.m.confident,
-      similarity: pending.m.similarity ?? null, verdict,
+      similarity: pending.m.similarity ?? null, via: pending.m.via, ms: pending.m.ms, verdict,
       candidates: pending.m.candidates.slice(0, 3).map((x) => `${x.name} | ${x.set.name} ${x.number}`),
     }).catch(() => {});
     setLogged((n) => n + 1);

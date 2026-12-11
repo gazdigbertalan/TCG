@@ -14,6 +14,9 @@ export interface ScanLogEntry {
   read: string;
   confident: boolean;
   similarity: number | null;
+  /** answered by the picture or by the text only (picture match failed or timed out) */
+  via?: 'image' | 'text';
+  ms?: number;
   candidates: string[];
   verdict: ScanVerdict;
   note?: string;
@@ -52,10 +55,11 @@ const VERDICT: Record<ScanVerdict, string> = { first: 'jo elsore', second: '2. t
 /** One row per scan; semicolons so Excel opens it directly. */
 export function scanLogCsv(all: ScanLogEntry[]): string {
   const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = 'sorszam;ido;forras;kiolvasott;eredmeny;magabiztos;rossz_lapot_nyitott_volna;hasonlosag;tipp1;tipp2;tipp3;megjegyzes';
+  const head = 'sorszam;ido;forras;kiolvasott;eredmeny;magabiztos;rossz_lapot_nyitott_volna;hasonlosag;mi_alapjan;ido_mp;tipp1;tipp2;tipp3;megjegyzes';
   const rows = all.map((e, i) => [
     i + 1, q(e.at), e.source === 'camera' ? 'kamera' : 'galeria', q(e.read), VERDICT[e.verdict], e.confident ? 'igen' : 'nem',
     e.confident && e.verdict !== 'first' ? 'IGEN' : 'nem', e.similarity?.toFixed(3) ?? '',
+    e.via === 'image' ? 'kep' : e.via === 'text' ? 'csak szoveg' : '', e.ms != null ? (e.ms / 1000).toFixed(1).replace('.', ',') : '',
     q(e.candidates[0]), q(e.candidates[1]), q(e.candidates[2]), q(e.note),
   ].join(';'));
   return [head, ...rows].join('\n');
@@ -67,7 +71,9 @@ export function scanLogSummary(all: ScanLogEntry[]) {
   const top3 = all.filter((e) => e.verdict !== 'none').length;
   const wrongOpen = all.filter((e) => e.confident && e.verdict !== 'first').length;
   const pct = (x: number) => (n ? `${Math.round((100 * x) / n)}%` : '—');
-  return `${n} beolvasás · elsőre jó: ${first} (${pct(first)}) · top 3: ${top3} (${pct(top3)}) · rossz lapot nyitott volna: ${wrongOpen}`;
+  const textOnly = all.filter((e) => e.via === 'text').length;
+  return `${n} beolvasás · elsőre jó: ${first} (${pct(first)}) · top 3: ${top3} (${pct(top3)}) · rossz lapot nyitott volna: ${wrongOpen}`
+    + (textOnly ? ` · csak szöveg alapján (a képes felismerés nem válaszolt időben): ${textOnly}` : '');
 }
 
 export async function shareScanLog() {

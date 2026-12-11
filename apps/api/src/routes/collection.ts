@@ -1,7 +1,7 @@
 import { DISPLAY_CURRENCIES, parseScanText } from '@tcg/core';
 import { sql, type Db } from '@tcg/db';
 import {
-  addToCollection, collectionCount, FREE_COLLECTION_LIMIT, getCollection, getLatestRates, matchImage, matchScan,
+  addToCollection, collectionCount, FREE_COLLECTION_LIMIT, getCollection, getLatestRates, matchImage, warmUpImageModel, matchScan,
 } from '@tcg/services';
 import type { FastifyInstance, preHandlerHookHandler } from 'fastify';
 import { z } from 'zod';
@@ -51,14 +51,25 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
     }).parse(req.body);
     const image = Buffer.from(b.image, 'base64');
     const parsed = b.lines.length ? parseScanText(b.lines) : null;
+    const t0 = Date.now();
     try {
-      return { parsed, ...(await matchImage(db, image, parsed, { limit: b.limit, framed: b.framed })) };
+      const m = await matchImage(db, image, parsed, { limit: b.limit, framed: b.framed });
+      const ms = Date.now() - t0;
+      req.log.info({ ms, framed: b.framed, bytes: image.length, similarity: m.similarity }, 'image scan');
+      // via: which matcher answered (the app logs it, so a text-only fallback is visible in tests)
+      return { parsed, ...m, via: 'image' as const, ms };
     } catch (e) {
-      req.log.warn({ err: e instanceof Error ? e.message : String(e) }, 'image scan failed');
+      req.log.warn({ err: e instanceof Error ? e.message : String(e), ms: Date.now() - t0 }, 'image scan failed');
       // the model could not run: the text match is the fallback
-      if (parsed) return { parsed, ...(await matchScan(db, parsed, b.limit)) };
+      if (parsed) return { parsed, ...(await matchScan(db, parsed, b.limit)), via: 'text' as const, ms: Date.now() - t0 };
       return reply.status(503).send({ error: 'image_scan_unavailable' });
     }
+  });
+
+  /** The scanner screen calls this when it opens: the image model loads while the user aims or picks a photo. */
+  app.post('/scan/warm', async () => {
+    void warmUpImageModel().catch((err) => app.log.warn({ err: String(err) }, 'image model warm-up failed'));
+    return { ok: true };
   });
 
   app.get('/collection', { preHandler: auth }, async (req) => {

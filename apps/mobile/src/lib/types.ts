@@ -228,6 +228,10 @@ export interface ScanMatch {
   confident: boolean;
   /** best picture similarity (image match only) */
   similarity?: number;
+  /** which matcher answered: by the picture, or by the text only (the picture match failed or took too long) */
+  via?: 'image' | 'text';
+  /** how long the answer took, ms (measured on the phone) */
+  ms?: number;
 }
 
 export type ProductKind = 'booster_box' | 'etb' | 'booster_bundle' | 'booster_pack';

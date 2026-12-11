@@ -6,6 +6,17 @@ import type { Logger } from 'pino';
 const GAME_NAMES: Record<string, string> = { pokemon: 'Pokémon TCG' };
 const key = (source: CatalogSource, id: string) => `${source.id}:${id}`;
 
+/**
+ * Pictures for cards the catalog source has none for (TCGdex ids). They matter for the image scanner: a card
+ * without a picture can only be found by its text.
+ */
+export const IMAGE_FALLBACKS: Record<string, string> = {
+  // Victini, SVP Black Star Promos 208 (Limitless TCG card image)
+  'svp-208': 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/SVP/SVP_208_R_EN_LG.png',
+  // Mew VMAX, 30th Classic Collection 026: the same artwork as Fusion Strike 114
+  '30th-c-026': 'https://assets.tcgdex.net/en/swsh/swsh8/114/high.webp',
+};
+
 export interface SyncSetsResult { sets: number; skippedDigital: number; cards: number; failedSets: string[] }
 
 /**
@@ -58,7 +69,7 @@ export async function syncSets(db: Db, source: CatalogSource, log: Logger, opts:
           nameNormalized: normalizeName(c.name),
           number: c.number,
           numberNormalized: normalizeNumber(c.number),
-          imageUrl: c.imageUrl ?? null,
+          imageUrl: c.imageUrl ?? IMAGE_FALLBACKS[c.sourceId] ?? null,
           externalIds: { [source.id]: c.sourceId },
         }));
         if (!chunk.length) continue;

@@ -18,8 +18,8 @@ const IMAGE_GAP = 0.015;
 type Extractor = (img: unknown, opts?: object) => Promise<{ data: Float32Array | number[] }>;
 let extractor: Promise<Extractor> | null = null;
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
-/** the model is unloaded after this long without a scan, to keep the server's memory low */
-const IDLE_MS = 10 * 60 * 1000;
+/** the model is unloaded after this long without a scan, to keep the server's memory low (a reload can take longer than the app waits) */
+const IDLE_MS = 60 * 60 * 1000;
 
 async function loadExtractor(): Promise<Extractor> {
   const t = await import('@huggingface/transformers');
