@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { createDb } from '@tcg/db';
 import { detectAllCards, matchImageMulti } from '@tcg/services';
 import { readFileSync, writeFileSync } from 'node:fs';
-const S = new URL('../../../docs/scan-tests/binder8', import.meta.url).pathname;
+const S = new URL(`../../../docs/scan-tests/${process.env.SET ?? 'binder8'}`, import.meta.url).pathname;
 const W = Number(process.env.W ?? 768);
 const OUT = process.env.OUT;
 const { db, pool } = createDb(process.env.DATABASE_URL!);

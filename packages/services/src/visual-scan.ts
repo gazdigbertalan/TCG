@@ -413,8 +413,9 @@ export async function matchBoth(db: Db, image: Buffer, crops: Buffer[], limit: n
   return { ...a, candidates: ranked.slice(0, limit), confident: a.confident && a.candidates[0]?.id === ranked[0]?.id };
 }
 
-/** a card the grid suggested (none found by its edges there) counts only when it looks this much like a card */
-const INFERRED_MIN = 0.8;
+/** a card the grid suggested (none found by its edges there) counts only when it looks this much like a card
+ * (0.8 let an empty binder pocket through; 0.85: binder8 unchanged, binder10 the empty pocket stays empty) */
+const INFERRED_MIN = 0.85;
 /** a found card that looks less like any catalog card than this is not a card (a page edge, a label) */
 const MULTI_MIN = 0.75;
 

@@ -34,3 +34,7 @@ Valódi mappafotók (`binder8/`, Berci 8 fotója, 124 lap, `truth.json` a `teszt
 A többlapos út középre igazított hasonlítást használ (a katalógus átlagképe kivonva), az egylapos út változatlan.
 
 Tükröződés (6. fotó, 8/16): képszűrők (normalise, CLAHE, gamma, telítettség), „hub”-büntetés (CSLS), szerver oldali névolvasás (tesseract.js 1024 px-en) és laponkénti kivágás + szöveg nem javított. Próba: CLIP ViT-B/16 (finomabb képfelbontás) ugyanazokon a jelölteken sima koszinusszal 89 → 97/124, a 6. fotón 5 → 11/16 – ehhez a teljes katalógust újra kellene ágyazni.
+
+Második, független mappakészlet (`binder10/`, Berci 10 új fotója, 95 lap: 9 mappaoldal + 1 asztal, `SET=binder10`), a beállítások nem rajta készültek:
+2026-12-11: 69/95 (73%) elsőre jó; a 9 mappaoldal 61/80 körül, az asztali (szorosan egymás mellé tett lapok, hézag nélkül) 8/15 – ott a lapkereső fél lapokat vág ki. Az üres zsebbe a rácsból kitalált lap 0,85-ös küszöbbel már nem kerül be.
+A listában két lapot a fotó alapján javítottam: 5. fotó N's Zoroark ex (nem Hisuian Zoroark ex), 9. fotó Mewtwo EX (nem Hawlucha ex).
