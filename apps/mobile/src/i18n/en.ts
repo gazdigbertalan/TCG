@@ -165,6 +165,8 @@ export const en = {
     batchWatch: "Alert",
     batchTotal: "≈ {total}",
     batchCancel: "Cancel",
+    tips: "Tip: use good light, shoot from straight above without glare, and fill the frame with the card. Keep the card number readable.",
+    batchTips: "Tip: use good light and shoot from straight above, without glare. Take binder pages whole and straight, and tilt cased cards so the light does not shine on them. The sharper the photo, the better the name and number are read.",
     batchTapToPick: "Tap the right card if it is not the first one.",
     title: 'Scan a card',
     hint: 'Hold the card flat inside the frame',

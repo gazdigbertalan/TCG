@@ -170,6 +170,7 @@ export default function ScanBatchScreen() {
         {testMode && <Text style={{ color: '#B8860B', fontWeight: '800', fontSize: 12 }}>TESZTMÓD</Text>}
       </View>
       {!testMode && items.length > 0 && <Text style={[tx.caption, { color: c.muted, paddingHorizontal: space.lg, paddingTop: space.sm }]}>{t('scan.batchTapToPick')}</Text>}
+      <Text style={[tx.caption, { color: c.muted, paddingHorizontal: space.lg, paddingTop: space.sm }]}>{t('scan.batchTips')}</Text>
       <FlatList
         data={items}
         keyExtractor={(x) => x.key}

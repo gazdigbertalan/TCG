@@ -162,6 +162,8 @@ export const hu: Translation = {
     batchWatch: "Figyelés",
     batchTotal: "≈ {total}",
     batchCancel: "Mégse",
+    tips: "Tipp: jó fénynél, felülről fotózz, tükröződés nélkül, és a lap töltse ki a keretet. A lapszám legyen jól olvasható.",
+    batchTips: "Tipp: jó fénynél, felülről, tükröződés nélkül fotózz. Mappaoldalt egészben és egyenesen, a tokos lapokat úgy, hogy ne csillogjon rajtuk a fény. Minél élesebb a kép, annál jobban olvassa a nevet és a lapszámot.",
     batchTapToPick: "Ha nem az első a jó lap, koppints a helyesre.",
     title: 'Lap szkennelése',
     hint: 'Tartsd a lapot laposan a keretben',

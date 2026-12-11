@@ -157,6 +157,9 @@ function CameraScanner({ onOpen, onType, onClose }: { onOpen: (c: ScanCandidate)
           {status === 'reading' && <ActivityIndicator color={c.brass} size="small" />}
           <Text style={[tx.callout, { color: '#EEF1F3', fontWeight: '600', flex: 1 }]}>{statusText}</Text>
         </View>
+        {(status === 'unsure' || status === 'nothing') && (
+          <Text style={[tx.caption, { color: '#C9D1D6', marginTop: -space.sm }]}>{t('scan.tips')}</Text>
+        )}
         {(status === 'unsure' || status === 'nothing') && !!read && (
           <View style={[styles.statusRow, { marginTop: -space.sm }]}>
             <Ionicons name="eye-outline" size={14} color="#9AA4AB" />
