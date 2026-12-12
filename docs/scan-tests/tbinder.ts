@@ -7,7 +7,14 @@ const S = new URL(`../../../docs/scan-tests/${process.env.SET ?? 'binder8'}`, im
 const W = Number(process.env.W ?? 768);
 const OUT = process.env.OUT;
 const { db, pool } = createDb(process.env.DATABASE_URL!);
-const truth: Record<string, string[]> = JSON.parse(readFileSync(`${S}/truth.json`, 'utf8'));
+const truthRaw: Record<string, string[]> = JSON.parse(readFileSync(`${S}/truth.json`, 'utf8'));
+// an entry may name the exact printing too: "Name#setcode#number" (binder-fb); then the printing is scored as well
+const exactOf: Record<string, ([string, string] | null)[]> = {};
+const truth: Record<string, string[]> = Object.fromEntries(Object.entries(truthRaw).map(([f, list]) => {
+  exactOf[f] = list.map((e) => { const p = e.split('#'); return p.length === 3 ? [p[1]!, p[2]!] as [string, string] : null; });
+  return [f, list.map((e) => e.split('#')[0]!)];
+}));
+let exact1 = 0, exact3 = 0, exactAll = 0;
 // Japanese cards (places in truth.json, 0-based): the catalog is English, so they are reported apart, not in the main result
 const jp: Record<string, number[]> = existsSync(`${S}/japanese.json`) ? JSON.parse(readFileSync(`${S}/japanese.json`, 'utf8')) : {};
 let jpRight = 0, jpAll = 0, jpTop3 = 0;
@@ -45,11 +52,14 @@ for (const [f, want] of Object.entries(truth)) {
     if (japanese) { jpAll++; jpRight += +ok; }
     else if (ok) hit++;
     const in3 = !ok && !!want1 && c.candidates.slice(1).some((x) => norm(x.name) === norm(want1));
+    const ex = pair[idx]! >= 0 ? exactOf[f]?.[pair[idx]!] : null;
+    const isExact = (x: { set: { code: string }; number: string }) => !!ex && x.set.code === ex[0] && x.number === ex[1];
+    if (ex && !japanese) { exact1 += +(ok && isExact(top)); exact3 += +c.candidates.slice(0, 3).some((x) => norm(x.name) === norm(want1!) && isExact(x)); }
     if (japanese && (ok || c.candidates.slice(1).some((x) => norm(x.name) === norm(want1!)))) jpTop3++;
     return { japanese, name: `${top.name} – ${top.set.name} ${top.number}`, want: want1, sim: c.similarity, ok, in3, sure: c.confident, lead: c.candidates[1] ? top.score - c.candidates[1].score : 1, alt: c.candidates.slice(1, 3).map((x) => `${x.name} – ${x.set.name} ${x.number}`) };
   });
   const left = want.filter((_, j) => !pair.includes(j));
-  right += hit; all += want.length - (jp[f]?.length ?? 0); wrong += got.filter((g) => !g.ok && !g.japanese).length;
+  right += hit; all += want.length - (jp[f]?.length ?? 0); exactAll += (exactOf[f] ?? []).filter((e, j) => e && !(jp[f] ?? []).includes(j)).length; wrong += got.filter((g) => !g.ok && !g.japanese).length;
   rows.push({ f, want, got, missed: left, ms });
   console.log(`${f}: cards ${want.length}, found ${cards.length}, right ${hit}, wrong ${got.filter((g) => !g.ok).length}, ${ms} ms`);
   if (process.env.V) for (const g of got) console.log(`   ${g.ok ? 'OK ' : g.in3 ? '#23' : 'NO '} ${(g.sim ?? 0).toFixed(3)} lead ${g.lead.toFixed(3)} ${g.sure ? 'SURE' : ''} ${g.name}   (helyes: ${g.want ?? '-'})`);
@@ -64,5 +74,6 @@ const gs = rows.flatMap((r) => r.got);
 console.log(`top3 ${gs.filter((g: any) => !g.japanese && (g.ok || g.in3)).length}`);
 if (jpAll) console.log(`Japanese cards (apart): ${jpRight}/${jpAll} right, ${jpTop3}/${jpAll} in the top 3`); console.log(`sure ${gs.filter((g: any) => g.sure).length}, sure but wrong ${gs.filter((g: any) => g.sure && !g.ok).length}`);
 console.log(`TOTAL right ${right}/${all} (${Math.round((100 * right) / all)}%), wrong guesses ${wrong}`);
+if (exactAll) console.log(`EXACT printing: first ${exact1}/${exactAll} (${Math.round((100 * exact1) / exactAll)}%), top3 ${exact3}/${exactAll}`);
 if (OUT) writeFileSync(`${OUT}/binder-results.json`, JSON.stringify(rows, null, 1));
 await pool.end();

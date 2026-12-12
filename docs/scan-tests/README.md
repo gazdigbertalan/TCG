@@ -75,3 +75,8 @@ is csak a 23. tipp (tokos, csillogó).
   Mappakészletek név szerint: 3. 69→70/84, 2. 73→74/92, 1. 115→114/124; rossz „biztos” 0.
 - Szövegalapú kiegészítés: ha a lap szövege egy olyan Pokémont nevez meg, ami nincs a képes tippek között, az
   ilyen nevű lapok közül a kivágott kép választ (NAMED_SLACK 0,08). Tesseract-szimulációval: javított 1, rontott 0.
+
+Facebook-minőségű készlet (`binder-fb/`, 5 kép, 49 lap, Facebookról mentett hirdetésképek; `SET=binder-fb W=1024`).
+A truth.json a pontos kiadást is tartalmazza („Név#szettkód#szám”), a teszt ezt is pontozza.
+Kiinduló mérés (2026-12-12, szerveren, szöveg nélkül): név elsőre 43/49 (88%), név top 3 45/49,
+pontos kiadás elsőre 36/49 (73%), pontos top 3 40/49; biztos 7, ebből rossz 0.
