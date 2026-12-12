@@ -2,7 +2,7 @@
  * Privacy notice and terms of use, served at /privacy and /terms (?lang=en). Kept here so the app, the store
  * listing and Clerk can link one public URL. Update EFFECTIVE when the text changes.
  */
-export const EFFECTIVE = '2026-12-09';
+export const EFFECTIVE = '2026-12-12';
 /** the app's public name: one place to change it */
 export const APP_NAME = 'Holo Hunter';
 const CONTROLLER = 'Gazdig Bertalan';
@@ -20,7 +20,7 @@ const privacyHu = `
 <h2>2. Milyen adatokat kezelünk és miért?</h2>
 <table>
 <tr><th>Adat</th><th>Cél</th><th>Jogalap</th><th>Meddig</th></tr>
-<tr><td>E-mail-cím és bejelentkezési azonosító</td><td>Fiók létrehozása, bejelentkezés</td><td>Szerződés teljesítése (GDPR 6. cikk (1) b))</td><td>A fiók törléséig</td></tr>
+<tr><td>E-mail-cím, név és profilkép (a Google- vagy Apple-fiókodból, a bejelentkezés-szolgáltatónál tárolva), bejelentkezési azonosító</td><td>Fiók létrehozása, bejelentkezés</td><td>Szerződés teljesítése (GDPR 6. cikk (1) b))</td><td>A fiók törléséig</td></tr>
 <tr><td>Beállítások (pénznem, ország, nyelv)</td><td>Árak és szállítási költség megjelenítése</td><td>Szerződés teljesítése</td><td>A fiók törléséig</td></tr>
 <tr><td>Figyelőlista, célárak, gyűjtemény</td><td>A funkciók működése</td><td>Szerződés teljesítése</td><td>A fiók törléséig, vagy amíg törlöd</td></tr>
 <tr><td>Értesítések (riasztások)</td><td>Értesítés a feltételeidnek megfelelő hirdetésekről</td><td>Szerződés teljesítése</td><td>Amíg a hirdetés elérhető, legfeljebb a fiók törléséig</td></tr>
@@ -79,7 +79,7 @@ Privacy contact: <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
 <h2>2. What we process and why</h2>
 <table>
 <tr><th>Data</th><th>Purpose</th><th>Legal basis</th><th>Kept</th></tr>
-<tr><td>Email address and sign-in ID</td><td>Creating your account, signing in</td><td>Contract (GDPR Art. 6(1)(b))</td><td>Until the account is deleted</td></tr>
+<tr><td>Email address, name and profile picture (from your Google or Apple account, kept by the sign-in provider), sign-in ID</td><td>Creating your account, signing in</td><td>Contract (GDPR Art. 6(1)(b))</td><td>Until the account is deleted</td></tr>
 <tr><td>Settings (currency, country, language)</td><td>Showing prices and delivery costs</td><td>Contract</td><td>Until the account is deleted</td></tr>
 <tr><td>Watchlist, target prices, collection</td><td>Running these features</td><td>Contract</td><td>Until you delete them or the account</td></tr>
 <tr><td>Notifications (alerts)</td><td>Telling you about listings that match your conditions</td><td>Contract</td><td>While the listing is available, at most until the account is deleted</td></tr>
