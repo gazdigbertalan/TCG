@@ -20,7 +20,7 @@ export async function fetchJson<T>(url: string, opts: FetchJsonOptions = {}): Pr
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const res = await fetchImpl(url, {
-        headers: { accept: 'application/json', 'user-agent': 'tcg-radar/0.1', ...headers },
+        headers: { accept: 'application/json', 'user-agent': 'holo-hunter/1.0 (+https://holohunter.eu)', ...headers },
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (res.status === 404) return null;
