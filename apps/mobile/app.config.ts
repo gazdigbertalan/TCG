@@ -13,7 +13,7 @@ const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? ((require('fs') a
 const projectIdOf = (config: Partial<ExpoConfig>) => (config.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId
   ?? process.env.EAS_PROJECT_ID ?? process.env.EAS_BUILD_PROJECT_ID ?? EAS_PROJECT_ID;
 /** The Holo Hunter project on expo.dev (not a secret: it is in every app bundle). */
-const EAS_PROJECT_ID = '';
+const EAS_PROJECT_ID = 'ee841268-8834-4406-a4d9-ed91288147ca';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
