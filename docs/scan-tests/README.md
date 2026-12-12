@@ -68,3 +68,10 @@ Trainer Gallery, promók stb.), pontos keresés egylapos képnél, azonos rajzú
 volt; a túl kicsi kivágás most a sora többi lapjához igazodik (fitToNeighbours). A három mappakészleten nem
 változtat (115/124, 73/92, 69/84, rossz „biztos” 0), a telefonos fotón a Jirachi kivágása helyes lesz, de a lap így
 is csak a 23. tipp (tokos, csillogó).
+
+2026-12-12 este (Muse listája alapján):
+- Megtalált, de gyengén hasonlító lap nem esik ki (KEEP_SCORE 0,5 / KEEP_MIN 0,6): az Articuno visszakerült.
+- Túl nagy keret (szomszéd zsebbel) visszavágva a tipikus lapméretre (SHRINK).
+  Mappakészletek név szerint: 3. 69→70/84, 2. 73→74/92, 1. 115→114/124; rossz „biztos” 0.
+- Szövegalapú kiegészítés: ha a lap szövege egy olyan Pokémont nevez meg, ami nincs a képes tippek között, az
+  ilyen nevű lapok közül a kivágott kép választ (NAMED_SLACK 0,08). Tesseract-szimulációval: javított 1, rontott 0.

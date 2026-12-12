@@ -72,7 +72,7 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
 }
 
 /** how much less (sum of both models' cosine) the named card may look like the cut-out than the first guess */
-const NAMED_SLACK = Number(process.env.NAMED_SLACK ?? 0.05);
+const NAMED_SLACK = Number(process.env.NAMED_SLACK ?? 0.08);
 
 /** the read text holds the word, or (6+ letters) the word with one letter misread: "manectrit" for manectric */
 function readContains(text: string, w: string): boolean {
