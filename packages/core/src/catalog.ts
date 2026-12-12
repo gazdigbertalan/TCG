@@ -34,6 +34,10 @@ export interface CatalogCardDetail extends CatalogCardBrief {
   rarity?: string | null;
   category?: string | null;
   illustrator?: string | null;
+  /** printed HP (Pokémon cards) */
+  hp?: number | null;
+  /** ability and attack names, as printed: the scanner matches the text read off a card against them */
+  moves?: string[] | null;
   variants?: Record<string, boolean> | null;
   externalIds: Record<string, string | number>;
   prices: CatalogPricePoint[];

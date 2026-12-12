@@ -25,6 +25,9 @@ export interface TcgdexCard {
   category?: string;
   illustrator?: string;
   rarity?: string;
+  hp?: number | string;
+  attacks?: { name?: string }[];
+  abilities?: { name?: string }[];
   set: { id: string; name: string };
   variants?: Record<string, boolean>;
   pricing?: { cardmarket?: CmPricing | null; tcgplayer?: TpPricing | null };
@@ -132,6 +135,8 @@ export function mapCard(c: TcgdexCard): CatalogCardDetail {
     rarity: c.rarity && c.rarity !== 'None' ? c.rarity : null,
     category: c.category ?? null,
     illustrator: c.illustrator ?? null,
+    hp: c.hp != null && Number.isFinite(Number(c.hp)) ? Number(c.hp) : null,
+    moves: [...(c.abilities ?? []), ...(c.attacks ?? [])].map((m) => m.name?.trim()).filter((n): n is string => !!n),
     variants: c.variants ?? null,
     externalIds,
     prices: mapPrices(c),

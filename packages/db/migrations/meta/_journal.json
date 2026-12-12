@@ -99,6 +99,13 @@
       "when": 1797101938732,
       "tag": "0013_scan_debug",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797114640612,
+      "tag": "0014_card_hp_moves",
+      "breakpoints": true
     }
   ]
 }

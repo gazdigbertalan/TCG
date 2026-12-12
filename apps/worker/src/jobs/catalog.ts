@@ -122,6 +122,8 @@ export async function saveCardDetail(db: Db, source: CatalogSource, cardId: stri
     rarity: d.rarity ?? null,
     category: d.category ?? null,
     illustrator: d.illustrator ?? null,
+    hp: d.hp ?? null,
+    moves: d.moves?.length ? d.moves : null,
     variants: d.variants ?? null,
     externalIds: sql`${card.externalIds} || ${JSON.stringify(d.externalIds)}::jsonb`,
     imageUrl: d.imageUrl ?? sql`${card.imageUrl}`,

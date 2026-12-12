@@ -53,6 +53,9 @@ export const card = pgTable('card', {
   language: char('language', { length: 2 }).notNull().default('en'),
   category: text('category'), // Pokemon / Trainer / Energy
   illustrator: text('illustrator'),
+  /** printed HP; ability and attack names (TCGdex): text the scanner reads off a card is matched against them */
+  hp: integer('hp'),
+  moves: text('moves').array(),
   /** { normal, holo, reverse, firstEdition } as reported by the catalog */
   variants: jsonb('variants').$type<Record<string, boolean>>(),
   imageUrl: text('image_url'),
