@@ -53,3 +53,13 @@ MEP-promóképek (Limitless, 117 lap) után, 2026-12-11:
 - t28 (Tesseract): 23/28 (Victini már jó)
 - t100: szöveggel 96–97/97, rossz magabiztos 0; szöveg nélkül 89/76/56, a fotószerűben 1 rossz magabiztos
   (Base Set 2 Pikachu a Base Set helyett) — ez a promóképek nélkül is ugyanígy van, nem ettől jött.
+
+2026-12-12: 754 ellenőrzött pokemontcg.io-kép (Shiny Vault, Dragon Majesty, Shining Legends, Galarian Gallery,
+Trainer Gallery, promók stb.), pontos keresés egylapos képnél, azonos rajzú lapokra „biztos” tiltás (0,03):
+- t28 (Tesseract): 23/28
+- t100: szöveggel 96–97/97, rossz magabiztos 0; szöveg nélkül 89/76/58 (top 3: 97/94/87), rossz magabiztos 0
+- 1. készlet 115/124 (93%), 2. készlet 73/92 (79%), 3. készlet 69/84 (82%); rossz „biztos” mindenhol 0
+  A mappakészletek 1–3 lapot vesztettek: több lap van a katalógusban, ami hasonlíthat (Salamence GX a Dragon
+  Majestyből, Galarian Zapdos V a Trainer Galleryből). Cserébe 754 lap egyáltalán felismerhetővé vált.
+- Ok, amiért az egylapos képnél pontos keresés kell: a közelítő index a Victini SVP 208-at (0,901, a legközelebbi
+  lap) nem adta vissza, miután 750 lap bekerült.

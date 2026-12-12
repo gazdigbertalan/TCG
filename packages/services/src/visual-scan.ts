@@ -140,7 +140,7 @@ export interface ImageMatchOptions {
 }
 
 const PER_CROP = Number(process.env.PER_CROP ?? 12);
-const EXACT = process.env.EXACT === '1';
+const EXACT = process.env.EXACT !== '0';
 /** a same-named card this close in look is the same artwork reprinted: no "sure" without a read number */
 const TWIN_GAP = 0.03;
 /** centred ranking: "sure" when the plain similarity is at least this and the centred lead at least that */
@@ -297,9 +297,10 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
     ) hint on true`;
   // centred ranking looks further down the plain-cosine list: the index returns at most ef_search rows per crop
   // exact nearest neighbours: the approximate index can pass over the best match (it lost Victini SVP 208, the
-  // closest card by far, once 750 cards were added); ~20 000 vectors are quick to scan in full
+  // closest card by far, once 750 cards were added); ~20 000 vectors are quick to scan in full. The multi-card
+  // (centred) search already looks 100 deep and gains nothing from it, but it would cost 3-4 s per binder page
   const r = await db.transaction(async (tx) => {
-    if (EXACT) await tx.execute(sql`set local enable_indexscan = off`);
+    if (EXACT && !o.centred) await tx.execute(sql`set local enable_indexscan = off`);
     else await tx.execute(sql`set local hnsw.ef_search = ${sql.raw(String(o.centred ? CENTRED_NEAR : Math.max(40, PER_CROP)))}`);
     return tx.execute<Record<string, unknown>>(query);
   });
