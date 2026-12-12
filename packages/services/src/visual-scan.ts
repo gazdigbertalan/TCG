@@ -140,6 +140,7 @@ export interface ImageMatchOptions {
 }
 
 const PER_CROP = Number(process.env.PER_CROP ?? 12);
+const EXACT = process.env.EXACT === '1';
 /** a same-named card this close in look is the same artwork reprinted: no "sure" without a read number */
 const TWIN_GAP = 0.03;
 /** centred ranking: "sure" when the plain similarity is at least this and the centred lead at least that */
@@ -295,12 +296,13 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
       order by rp.as_of_date desc, (rp.variant = 'normal' or rp.variant = 'holo') desc limit 1
     ) hint on true`;
   // centred ranking looks further down the plain-cosine list: the index returns at most ef_search rows per crop
-  const r = o.centred || PER_CROP > 40
-    ? await db.transaction(async (tx) => {
-      await tx.execute(sql`set local hnsw.ef_search = ${sql.raw(String(o.centred ? CENTRED_NEAR : PER_CROP))}`);
-      return tx.execute<Record<string, unknown>>(query);
-    })
-    : await db.execute<Record<string, unknown>>(query);
+  // exact nearest neighbours: the approximate index can pass over the best match (it lost Victini SVP 208, the
+  // closest card by far, once 750 cards were added); ~20 000 vectors are quick to scan in full
+  const r = await db.transaction(async (tx) => {
+    if (EXACT) await tx.execute(sql`set local enable_indexscan = off`);
+    else await tx.execute(sql`set local hnsw.ef_search = ${sql.raw(String(o.centred ? CENTRED_NEAR : Math.max(40, PER_CROP)))}`);
+    return tx.execute<Record<string, unknown>>(query);
+  });
   if (!r.rows.length) return text ? matchScan(db, text, limit) : { candidates: [], confident: false };
 
   // a card with no picture (so no embedding) found by its text: a little below the best look, so the text decides
