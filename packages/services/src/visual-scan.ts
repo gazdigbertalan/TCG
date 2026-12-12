@@ -139,6 +139,7 @@ export interface ImageMatchOptions {
   model?: ScanModelKey;
 }
 
+const PER_CROP = Number(process.env.PER_CROP ?? 12);
 /** a same-named card this close in look is the same artwork reprinted: no "sure" without a read number */
 const TWIN_GAP = 0.03;
 /** centred ranking: "sure" when the plain similarity is at least this and the centred lead at least that */
@@ -273,7 +274,7 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
     with q(v, qmu) as (values ${qv}),
     near as (
       (select x.card_id from q, lateral (
-        select e.card_id from ${modelRows(k)} order by e.v <=> q.v limit ${o.centred ? CENTRED_NEAR : vs.length > 1 ? 12 : 40}) x)
+        select e.card_id from ${modelRows(k)} order by e.v <=> q.v limit ${o.centred ? CENTRED_NEAR : vs.length > 1 ? PER_CROP : 40}) x)
       ${textIds.length ? sql`union select unnest(array[${sql.join(textIds.map((id) => sql`${id}::uuid`), sql`, `)}])` : sql``}
     ),
     sims as (
@@ -294,9 +295,9 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
       order by rp.as_of_date desc, (rp.variant = 'normal' or rp.variant = 'holo') desc limit 1
     ) hint on true`;
   // centred ranking looks further down the plain-cosine list: the index returns at most ef_search rows per crop
-  const r = o.centred
+  const r = o.centred || PER_CROP > 40
     ? await db.transaction(async (tx) => {
-      await tx.execute(sql`set local hnsw.ef_search = ${sql.raw(String(CENTRED_NEAR))}`);
+      await tx.execute(sql`set local hnsw.ef_search = ${sql.raw(String(o.centred ? CENTRED_NEAR : PER_CROP))}`);
       return tx.execute<Record<string, unknown>>(query);
     })
     : await db.execute<Record<string, unknown>>(query);
