@@ -19,14 +19,16 @@
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.holohunter.eu"
       },
-      "environment": "preview"
+      "environment": "preview",
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.holohunter.eu"
       },
-      "environment": "production"
+      "environment": "production",
+      "channel": "production"
     }
   }
 }

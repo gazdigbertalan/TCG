@@ -1,6 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
+import * as Updates from 'expo-updates';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -133,7 +134,7 @@ export default function ProfileScreen() {
             <Row label={t('profile.walkthrough')} value={<Ionicons name="chevron-forward" size={16} color={c.muted} />} />
           </Pressable>
           <Pressable onPress={tapVersion}>
-            <Row label={t('profile.version')} value={Constants.expoConfig?.version ?? '—'} />
+            <Row label={t('profile.version')} value={`${Constants.expoConfig?.version ?? '—'}${Updates.updateId && !Updates.isEmbeddedLaunch ? ` · ${Updates.updateId.slice(0, 8)}` : ''}`} />
           </Pressable>
           <Row label={t('profile.data')} value="TCGdex · eBay · ECB" />
           <Pressable onPress={() => openLegal('terms', lang)}>

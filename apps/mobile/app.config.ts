@@ -8,8 +8,21 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 // set on expo.dev; a local copy next to this file works too. Without it the app builds, just without push.
 const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? ((require('fs') as { existsSync(p: string): boolean }).existsSync('./google-services.json') ? './google-services.json' : undefined);
 
+// Over-the-air updates (expo-updates): JS-only changes reach installed apps without a new build. The EAS
+// project id comes from app.json (`eas init`), the EAS_PROJECT_ID variable, or the EAS build itself.
+const projectIdOf = (config: Partial<ExpoConfig>) => (config.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId
+  ?? process.env.EAS_PROJECT_ID ?? process.env.EAS_BUILD_PROJECT_ID ?? EAS_PROJECT_ID;
+/** The Holo Hunter project on expo.dev (not a secret: it is in every app bundle). */
+const EAS_PROJECT_ID = '';
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
+  ...(projectIdOf(config) ? {
+    extra: { ...config.extra, eas: { ...(config.extra as { eas?: object } | undefined)?.eas, projectId: projectIdOf(config) } },
+    updates: { url: `https://u.expo.dev/${projectIdOf(config)}`, checkAutomatically: 'ON_LOAD' as const, fallbackToCacheTimeout: 0 },
+  } : {}),
+  // an update only reaches builds with the same native code: the fingerprint changes whenever native code does
+  runtimeVersion: { policy: 'fingerprint' },
   // the public name ('TCG Radar' is another company's app); slug, scheme and package id stay, so the EAS project,
   // Firebase, sign-in redirects and installed copies keep working
   name: 'Holo Hunter',
