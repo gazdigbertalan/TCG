@@ -9,6 +9,7 @@ import { AuthProvider, useAppAuth } from '../lib/auth';
 import { PrefsProvider, usePrefs } from '../lib/prefs';
 import { usePushNotifications } from '../lib/push';
 import { useColors } from '../lib/theme';
+import { hasSeenWelcome } from '../lib/welcome';
 
 /**
  * A text or screenshot shared to Holo Hunter from another app opens card identification. Kept until the user
@@ -28,6 +29,18 @@ function useSharedPosts(signedIn: boolean) {
   }, [hasShareIntent, signedIn, nav?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+/** The first-run walkthrough, once per device, after signing in. */
+function useWelcome(signedIn: boolean) {
+  const router = useRouter();
+  const nav = useRootNavigationState();
+  useEffect(() => {
+    if (!signedIn || !nav?.key) return;
+    let live = true;
+    void hasSeenWelcome().then((seen) => { if (live && !seen) router.push('/welcome'); });
+    return () => { live = false; };
+  }, [signedIn, nav?.key]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function RootNavigator() {
   const { isLoaded, isSignedIn } = useAppAuth();
   const c = useColors();
@@ -36,6 +49,7 @@ function RootNavigator() {
   const { currency, country } = usePrefs();
   usePushNotifications();
   useSharedPosts(!!isSignedIn);
+  useWelcome(!!isSignedIn);
   // the server writes push notifications in the user's language and currency, and prices delivery to their country
   useEffect(() => {
     if (isSignedIn) api('/v1/me', { method: 'PATCH', body: JSON.stringify({ locale: lang, displayCurrency: currency, country }) }).catch(() => {});
@@ -52,6 +66,7 @@ function RootNavigator() {
         <Stack.Screen name="check" options={{ title: t('check.title') }} />
         <Stack.Screen name="scan" options={{ presentation: 'fullScreenModal', headerShown: false, animation: 'slide_from_bottom' }} />
         <Stack.Screen name="scan-batch" options={{ title: t('scan.batchTitle') }} />
+        <Stack.Screen name="welcome" options={{ presentation: 'fullScreenModal', headerShown: false, animation: 'fade' }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

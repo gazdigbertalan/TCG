@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { useCallback, useRef, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chips } from '../../components/Chips';
 import { deviceLocale, getFormatLocale, LANGUAGES, pickLang, useI18n, type Lang } from '../../i18n';
@@ -20,6 +20,7 @@ interface Me { user: { email: string | null; plan: string; country?: string } }
 
 export default function ProfileScreen() {
   const c = useColors();
+  const router = useRouter();
   // hidden scanner test mode: 7 taps on the version
   const [scanTest, setScanTest] = useState(false);
   const [logInfo, setLogInfo] = useState('');
@@ -128,6 +129,9 @@ export default function ProfileScreen() {
         )}
 
         <Section title={t('profile.about')}>
+          <Pressable onPress={() => router.push('/welcome')}>
+            <Row label={t('profile.walkthrough')} value={<Ionicons name="chevron-forward" size={16} color={c.muted} />} />
+          </Pressable>
           <Pressable onPress={tapVersion}>
             <Row label={t('profile.version')} value={Constants.expoConfig?.version ?? '—'} />
           </Pressable>
