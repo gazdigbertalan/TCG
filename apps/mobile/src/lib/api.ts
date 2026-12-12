@@ -349,7 +349,7 @@ export function useScanRerank() {
   const api = useApi();
   return (ids: string[], lines: string[], image?: string | null) =>
     api<{ order: string[]; read: string; changed: boolean; added?: ScanCandidate[] }>('/v1/scan/rerank', {
-      method: 'POST', body: JSON.stringify({ ids: ids.slice(0, 20), lines: lines.slice(0, 120), ...(image ? { image } : {}) }),
+      method: 'POST', body: JSON.stringify({ ids: ids.slice(0, 50), lines: lines.slice(0, 120), ...(image ? { image } : {}) }),
     });
 }
 

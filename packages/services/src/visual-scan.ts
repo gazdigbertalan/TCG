@@ -429,7 +429,7 @@ async function withMissedCards(db: Db, image: Buffer, g: Gray, found: Detection[
     && !found.some((d) => quadOverlap(d.quad, c.quad) > 0.3));
   if (!cands.length) return found;
   const sharp = (await import('sharp')).default;
-  const big = await sharp(image).rotate().resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const big = await sharp(image).rotate().resize({ width: MULTI_PX, height: MULTI_PX, fit: 'inside', withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const s = big.info.width / g.w;
   const rgb = { w: big.info.width, h: big.info.height, data: big.data };
   const scored: { d: Detection; sim: number }[] = [];
@@ -460,7 +460,7 @@ async function cardsByLook(db: Db, image: Buffer, g: Gray): Promise<Detection[]>
   const sharp = (await import('sharp')).default;
   const cands = cardCandidates(g, 60);
   if (!cands.length) return [];
-  const big = await sharp(image).rotate().resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const big = await sharp(image).rotate().resize({ width: MULTI_PX, height: MULTI_PX, fit: 'inside', withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const s = big.info.width / g.w;
   const rgb = { w: big.info.width, h: big.info.height, data: big.data };
   const scored: { d: Detection; sim: number }[] = [];
@@ -544,6 +544,8 @@ export async function matchBoth(db: Db, image: Buffer, crops: Buffer[], limit: n
 const INFERRED_MIN = 0.85;
 /** a found card that looks less like any catalog card than this is not a card (a page edge, a label) */
 const MULTI_MIN = 0.75;
+/** binder pages: the cards are cut out of the picture at up to this many pixels (the app sends 1024 px) */
+const MULTI_PX = Number(process.env.MULTI_PX ?? 1024);
 /** a card found by clear edges (detection score at least this) stays in the list down to this similarity */
 const KEEP_SCORE = Number(process.env.KEEP_SCORE ?? 0.5);
 const KEEP_MIN = Number(process.env.KEEP_MIN ?? 0.6);
@@ -567,7 +569,7 @@ export async function matchImageMulti(db: Db, image: Buffer, text: ScanText | nu
     const m = await matchImage(db, image, text, { limit: o.limit, framed: false });
     return [{ ...m, quad: dets[0] ? norm(dets[0].quad) : [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }] }];
   }
-  const big = await base.clone().resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const big = await base.clone().resize({ width: MULTI_PX, height: MULTI_PX, fit: 'inside', withoutEnlargement: true }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const s = big.info.width / W;
   const rgb = { w: big.info.width, h: big.info.height, data: big.data };
   // reading order: rows (centres within half a card height) top to bottom, left to right in a row

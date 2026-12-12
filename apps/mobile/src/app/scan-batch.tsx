@@ -39,6 +39,9 @@ type Item = {
   batchMs?: number;
 };
 
+/** picture guesses per card the card's own text may choose from (only the first 3 are shown) */
+const GUESSES = 50;
+
 /** test mode: the exact printing (name, set, number) at that place; or only the name right; or nothing */
 const VERDICTS: [ScanVerdict, string][] = [
   ['first', '1. pontos'], ['second', '2. pontos'], ['third', '3. pontos'],
@@ -100,8 +103,7 @@ export default function ScanBatchScreen() {
           return [p?.names?.[0], p?.number ? `${p.number}${p.setTotal ? `/${p.setTotal}` : ''}` : ''].filter(Boolean).join(' · ');
         };
         // every card in the picture; an older server without it: the single match
-        // 10 guesses per card: the text read off each card may pick a lower one (only the first 3 are shown)
-        const found = image ? await multiMatch(image, lines, 10, debug).catch(async () => [await imageMatch(image, lines, false)]) : [await textMatch(lines)];
+        const found = image ? await multiMatch(image, lines, GUESSES, debug).catch(async () => [await imageMatch(image, lines, false)]) : [await textMatch(lines)];
         const cards = found.filter((m) => m.candidates.length);
         if (!cards.length) { patch(key, { state: 'failed' }); continue; }
         const reqMs = cards[0]?.ms;
@@ -121,7 +123,7 @@ export default function ScanBatchScreen() {
             try {
               const cardLines = await readPicture(cuts[j]!);
               if (!cardLines.length) continue;
-              const r = await rerank(m.candidates.slice(0, 10).map((c) => c.id), cardLines, await smallCardPhoto(cuts[j]!));
+              const r = await rerank(m.candidates.slice(0, GUESSES).map((c) => c.id), cardLines, await smallCardPhoto(cuts[j]!));
               // cards the text named that the picture had missed come with the answer
               const byId = new Map([...(r.added ?? []), ...m.candidates].map((c) => [c.id, c]));
               const ordered = r.changed ? r.order.map((id) => byId.get(id)!).filter(Boolean) : m.candidates;

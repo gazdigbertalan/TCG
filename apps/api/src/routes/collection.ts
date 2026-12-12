@@ -74,7 +74,7 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
     const b = z.object({
       image: z.string().min(100).max(1_900_000),
       lines: z.array(z.string().max(300)).max(120).default([]),
-      limit: z.number().int().min(1).max(10).default(3),
+      limit: z.number().int().min(1).max(50).default(3),
       /** the app's test mode: keep the picture 7 days to look into a wrong recognition (see scan_debug) */
       debug: z.boolean().default(false),
     }).parse(req.body);
@@ -100,7 +100,7 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
    */
   app.post('/scan/rerank', async (req) => {
     const b = z.object({
-      ids: z.array(z.uuid()).min(1).max(20),
+      ids: z.array(z.uuid()).min(1).max(50),
       lines: z.array(z.string().max(300)).max(120).default([]),
       /** the card cut out of the page (JPEG, base64): picks the printing when the text names a card the guesses miss */
       image: z.string().min(100).max(400_000).optional(),
