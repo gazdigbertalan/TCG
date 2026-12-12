@@ -23,8 +23,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   } : {}),
   // an update only reaches builds with the same native code: the fingerprint changes whenever native code does
   runtimeVersion: { policy: 'fingerprint' },
-  // the public name ('TCG Radar' is another company's app); slug, scheme and package id stay, so the EAS project,
-  // Firebase, sign-in redirects and installed copies keep working
+  // the public name ('TCG Radar' is another company's app). The package id is eu.holohunter.app (app.json), set
+  // before the first Google Play upload, after which it can never change; slug and scheme stay, so the EAS project
+  // and sign-in redirects keep working. Firebase needs a google-services.json for eu.holohunter.app.
   name: 'Holo Hunter',
   android: {
     ...config.android,
