@@ -21,8 +21,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     extra: { ...config.extra, eas: { ...(config.extra as { eas?: object } | undefined)?.eas, projectId: projectIdOf(config) } },
     updates: { url: `https://u.expo.dev/${projectIdOf(config)}`, checkAutomatically: 'ON_LOAD' as const, fallbackToCacheTimeout: 0 },
   } : {}),
-  // an update only reaches builds with the same native code: the fingerprint changes whenever native code does
-  runtimeVersion: { policy: 'fingerprint' },
+  // an update only reaches builds of the same app version (app.json "version"). Raise the version whenever a native
+  // package or permission changes, so frissites.bat never sends new JS to an older native build. (The fingerprint
+  // policy cannot be used: the Firebase file exists only on EAS, so its fingerprint never matches the local one.)
+  runtimeVersion: { policy: 'appVersion' },
   // the public name ('TCG Radar' is another company's app). The package id is eu.holohunter.app (app.json), set
   // before the first Google Play upload, after which it can never change; slug and scheme stay, so the EAS project
   // and sign-in redirects keep working. Firebase needs a google-services.json for eu.holohunter.app.
