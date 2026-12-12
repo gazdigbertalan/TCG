@@ -6,7 +6,7 @@
 import { sql, type Db } from '@tcg/db';
 import type { ScanText } from '@tcg/core';
 import { matchScan, type ScanCandidate, type ScanMatch } from './scan.js';
-import { cardCandidates, detectAllCards, detectCards, quadOverlap, scaleQuad, underLabel, warpQuad, withGridGaps, type Detection, type Gray, type Quad } from './card-detect.js';
+import { cardCandidates, detectAllCards, detectCards, fitToNeighbours, quadOverlap, scaleQuad, underLabel, warpQuad, withGridGaps, type Detection, type Gray, type Quad } from './card-detect.js';
 
 export const EMBED_MODEL = 'Xenova/clip-vit-base-patch32';
 
@@ -141,6 +141,7 @@ export interface ImageMatchOptions {
 
 const PER_CROP = Number(process.env.PER_CROP ?? 12);
 const EXACT = process.env.EXACT !== '0';
+const FIT = process.env.FIT === '1';
 /** a same-named card this close in look is the same artwork reprinted: no "sure" without a read number */
 const TWIN_GAP = 0.03;
 /** centred ranking: "sure" when the plain similarity is at least this and the centred lead at least that */
@@ -497,9 +498,18 @@ function modelReady(db: Db, k: ScanModelKey): Promise<boolean> {
  * photos, 124 cards: B/32 81%, B/16 73%, both 92%). Without the B/16 catalog, the B/32 match alone.
  * "Sure" stays the B/32 rule, and only when both agree on the card.
  */
+/** Counts behind the picture matching, for a health check: catalog cards with a picture, and each model's rows. */
+export async function scanModelStatus(db: Db) {
+  const r = (await db.execute<{ pictures: string; b32: string; b16: string }>(sql`
+    select (select count(*) from card where image_url is not null)::text as pictures,
+           (select count(*) from card_embedding)::text as b32, (select count(*) from card_embedding_b16)::text as b16`)).rows[0]!;
+  const pictures = Number(r.pictures), b32 = Number(r.b32), b16 = Number(r.b16);
+  return { pictures, b32, b16, b16Used: b16 >= pictures * 0.9 };
+}
+
 export async function matchBoth(db: Db, image: Buffer, crops: Buffer[], limit: number) {
   const a = await matchImage(db, image, null, { limit: 60, crops, centred: true, model: 'b32' });
-  if (!(await modelReady(db, 'b16'))) return { ...a, candidates: a.candidates.slice(0, limit) };
+  if (process.env.NO_B16 === '1' || !(await modelReady(db, 'b16'))) return { ...a, candidates: a.candidates.slice(0, limit) };
   const b = await matchImage(db, image, null, { limit: 60, crops, centred: true, model: 'b16' });
   const sa = new Map(a.candidates.map((c) => [c.id, c.score])), sb = new Map(b.candidates.map((c) => [c.id, c.score]));
   // a card only one model put in its list gets the other model's lowest listed score
@@ -529,7 +539,8 @@ export async function matchImageMulti(db: Db, image: Buffer, text: ScanText | nu
   const W = small.info.width, H = small.info.height;
   const gray = { w: W, h: H, data: small.data };
   const found = detectAllCards(gray);
-  const dets = laidEdgeToEdge(found.filter((d) => !d.inferred)) ? await cardsByLook(db, image, gray) : await withMissedCards(db, image, gray, found);
+  const dets = laidEdgeToEdge(found.filter((d) => !d.inferred)) ? await cardsByLook(db, image, gray)
+    : FIT ? fitToNeighbours(await withMissedCards(db, image, gray, found)) : await withMissedCards(db, image, gray, found);
   const norm = (q: Quad) => q.map((p) => ({ x: Math.round((p.x / W) * 1000) / 1000, y: Math.round((p.y / H) * 1000) / 1000 }));
   if (dets.filter((d) => !d.inferred).length <= 1) {
     const m = await matchImage(db, image, text, { limit: o.limit, framed: false });

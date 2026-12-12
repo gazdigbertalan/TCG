@@ -380,3 +380,36 @@ export function underLabel(outer: Quad, inner: Quad): boolean {
   const top = i.t - o.t, side = Math.max(i.l - o.l, o.r - i.r, 0), bottom = Math.max(o.b - i.b, 0);
   return top >= 0.12 * oh && top >= 2 * bottom && top >= 1.5 * side && (i.r - i.l) >= 0.5 * ow;
 }
+
+/**
+ * A card found too small next to its neighbours on a page or a table is an inner frame of the card (the artwork and
+ * text box), not the card: its name and an edge are cut off and it cannot be matched. Its box is widened to the
+ * edges its row and column share (the median edges of the other cards there), or to the typical card size around
+ * its centre. Cards of normal size, and pages of fewer than four cards, are left alone.
+ */
+export function fitToNeighbours(dets: Detection[]): Detection[] {
+  if (dets.length < 4) return dets;
+  const box = (q: Quad) => ({
+    l: (q[0].x + q[3].x) / 2, r: (q[1].x + q[2].x) / 2, t: (q[0].y + q[1].y) / 2, b: (q[2].y + q[3].y) / 2,
+  });
+  const boxes = dets.map((d) => box(d.quad));
+  const med = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]!; };
+  const W = med(boxes.map((b) => b.r - b.l)), H = med(boxes.map((b) => b.b - b.t));
+  return dets.map((d, i) => {
+    const b = boxes[i]!;
+    const cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2;
+    // the cards of its row share its size and its top and bottom edges (columns do not: in a photo taken at a slight
+    // angle a near row is wider and shifted sideways)
+    const row = boxes.filter((o, k) => k !== i && Math.abs((o.t + o.b) / 2 - cy) < H / 2);
+    if (row.length < 2) return d;
+    // the row's typical card, itself included (so one card cut wide, with its case, does not set the size)
+    const rw = med([...row, b].map((o) => o.r - o.l)), rh = med([...row, b].map((o) => o.b - o.t));
+    if (b.r - b.l >= 0.8 * rw && b.b - b.t >= 0.8 * rh) return d;
+    // the inner frame sits about centred across the card: widen around its centre, top and bottom from the row
+    const t = Math.min(med(row.map((o) => o.t)), b.t), bt = Math.max(med(row.map((o) => o.b)), b.b);
+    const l = Math.min(cx - rw / 2, b.l), r = Math.max(cx + rw / 2, b.r);
+    if (bt - t > 1.15 * rh || r - l > 1.15 * rw) return d;
+    const quad: Quad = [{ x: l, y: t }, { x: r, y: t }, { x: r, y: bt }, { x: l, y: bt }];
+    return { ...d, quad, aspect: (r - l) / (bt - t) };
+  });
+}

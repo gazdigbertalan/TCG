@@ -6,7 +6,7 @@ import { cardRoutes } from './routes/cards.js';
 import { reportRoutes } from './routes/reports.js';
 import { waitlistRoutes } from './routes/waitlist.js';
 import { listingRoutes } from './routes/listings.js';
-import { listingsConfigFromEnv, type ListingsConfig } from '@tcg/services';
+import { listingsConfigFromEnv, scanModelStatus, type ListingsConfig } from '@tcg/services';
 import { authConfigFromEnv, requireUser, type AuthConfig } from './auth.js';
 import { meRoutes } from './routes/me.js';
 import { watchRoutes } from './routes/watches.js';
@@ -34,6 +34,8 @@ export async function buildApp(db: Db, opts: { logger?: boolean; listings?: List
 
   if (authCfg.devUser) app.log.warn('auth: no CLERK_PUBLISHABLE_KEY, every request acts as the dev user');
   app.get('/health', async () => ({ ok: true }));
+  // picture matching: how much of the catalog each model covers (no user data)
+  app.get('/health/scan', async () => scanModelStatus(db));
   await ebayDeletionRoutes(app);
   await legalRoutes(app);
   await siteRoutes(app);
