@@ -17,14 +17,14 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://tcgapi-production-305b6363.up.railway.app"
+        "EXPO_PUBLIC_API_URL": "https://api.holohunter.eu"
       },
       "environment": "preview"
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://tcgapi-production-305b6363.up.railway.app"
+        "EXPO_PUBLIC_API_URL": "https://api.holohunter.eu"
       },
       "environment": "production"
     }

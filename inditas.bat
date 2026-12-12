@@ -25,7 +25,7 @@ call pnpm install
 if errorlevel 1 goto hiba
 echo.
 echo [3/3] Az app a felhoben futo szervert hasznalja...
-powershell -NoProfile -Command "$f='apps\mobile\.env'; $u='EXPO_PUBLIC_API_URL=https://tcgapi-production-305b6363.up.railway.app'; if (Test-Path $f) { $c = Get-Content $f | Where-Object { $_ -notmatch '^EXPO_PUBLIC_API_URL=' } } else { $c = @() }; Set-Content $f (@($u) + $c)"
+powershell -NoProfile -Command "$f='apps\mobile\.env'; $u='EXPO_PUBLIC_API_URL=https://api.holohunter.eu'; if (Test-Path $f) { $c = Get-Content $f | Where-Object { $_ -notmatch '^EXPO_PUBLIC_API_URL=' } } else { $c = @() }; Set-Content $f (@($u) + $c)"
 if errorlevel 1 goto hiba
 echo.
 echo Inditas: az app (a szerver es a worker a felhoben fut)...
