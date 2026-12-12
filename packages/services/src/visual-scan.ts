@@ -544,8 +544,8 @@ export async function matchBoth(db: Db, image: Buffer, crops: Buffer[], limit: n
 const INFERRED_MIN = 0.85;
 /** a found card that looks less like any catalog card than this is not a card (a page edge, a label) */
 const MULTI_MIN = 0.75;
-/** binder pages: the cards are cut out of the picture at up to this many pixels (the app sends 1024 px) */
-const MULTI_PX = Number(process.env.MULTI_PX ?? 1024);
+/** binder pages: the cards are cut out at up to this many pixels (2048: binder sets 80→88%, 83→89%, 92→95%, twice the sure ones, none wrong; the app sends 2048 px) */
+const MULTI_PX = Number(process.env.MULTI_PX ?? 2048);
 /** a card found by clear edges (detection score at least this) stays in the list down to this similarity */
 const KEEP_SCORE = Number(process.env.KEEP_SCORE ?? 0.5);
 const KEEP_MIN = Number(process.env.KEEP_MIN ?? 0.6);

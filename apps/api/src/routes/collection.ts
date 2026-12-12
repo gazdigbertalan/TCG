@@ -70,9 +70,9 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
    * Every card in a gallery picture (a binder page, cards laid out on a table), each matched by how it looks.
    * A picture of one card gets the single gallery match (with the text). The photo is never stored.
    */
-  app.post('/scan/image-multi', { bodyLimit: 2 * 1024 * 1024 }, async (req, reply) => {
+  app.post('/scan/image-multi', { bodyLimit: 5 * 1024 * 1024 }, async (req, reply) => {
     const b = z.object({
-      image: z.string().min(100).max(1_900_000),
+      image: z.string().min(100).max(4_800_000),
       lines: z.array(z.string().max(300)).max(120).default([]),
       limit: z.number().int().min(1).max(50).default(3),
       /** the app's test mode: keep the picture 7 days to look into a wrong recognition (see scan_debug) */

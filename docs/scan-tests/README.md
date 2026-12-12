@@ -80,3 +80,11 @@ Facebook-minőségű készlet (`binder-fb/`, 5 kép, 49 lap, Facebookról mentet
 A truth.json a pontos kiadást is tartalmazza („Név#szettkód#szám”), a teszt ezt is pontozza.
 Kiinduló mérés (2026-12-12, szerveren, szöveg nélkül): név elsőre 43/49 (88%), név top 3 45/49,
 pontos kiadás elsőre 36/49 (73%), pontos top 3 40/49; biztos 7, ebből rossz 0.
+
+2026-12-13: mappaoldal 2048 px-en (MULTI_PX 2048, az app 2048 px-es képet küld). Név szerint, rossz „biztos” mindenhol 0:
+| készlet | 1024 px | 2048 px | biztos |
+|---|---|---|---|
+| binder10 (független) | 74/92 | 81/92 | 13 → 20 |
+| binder-set3 | 70/84 | 75/84 | 6 → 17 |
+| binder8 | 114/124 | 118/124 | 22 → 42 |
+| binder-fb (név / pontos) | 52 / 45 (top3 49) /58 | 53 / 45 (top3 51) /58 | 9 → 18 |
