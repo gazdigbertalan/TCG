@@ -1,7 +1,72 @@
 {
- "foto1.jpg": ["Gengar ex#30th#154", "Sylveon ex#30th#153", "Mewtwo ex#30th#151", "Jirachi ex#30th#155", "Salamence ex#30th#156", "Galarian Meowth#30th#141", "Hisuian Zorua#30th#145", "Canari#me02.5#291", "Iono's Wattrel#me02.5#231", "Aarune#me06#139", "Mega Golisopod ex#me06#135", "Kecleon#me06#117"],
- "foto2.jpg": ["Tinkaton#svp#020", "Gouging Fire#svp#151", "Drifblim#svp#135", "Ledian#svp#133", "Crabominable#svp#134", "Cleffa#svp#037", "Feraligatr#svp#089", "Metang#svp#090", "Koraidon#svp#091", "Miraidon#svp#092"],
- "foto3.jpg": ["Espeon ex#30th#070", "Espeon ex#30th#070", "Gengar ex#30th#090", "Mega Golisopod ex#me06#135", "Mismagius ex#me02#036", "Mega Venusaur ex#me01#003", "N's Zoroark ex#sv09#098", "Mega Lucario ex#me01#077", "Blaziken ex#sv09#024"],
- "foto4.jpg": ["Mega Manectric ex#me01#158", "Yanma#sv10#183", "Arboliva ex#sv10#207", "Scream Tail ex#sv06#094", "Bruxish#sv08#200", "Mega Lopunny ex#me02#128", "Eevee ex#sv08.5#167", "Dewgong#me02#097", "Articuno#sv09#161"],
- "foto5.jpg": ["Salamence ex#sv09#177", "Iron Thorns ex#sv06#077", "Teal Mask Ogerpon ex#sv06#025", "Mega Rayquaza ex#me06#084", "Wishiwashi ex#me06#029", "Heat Rotom ex#me06#023", "Mega Starmie ex#me03#021", "Decidueye ex#me03#012", "Giacomo#sv02#252"]
+ "foto1.jpg": [
+  "Gengar ex#30th#154",
+  "Sylveon ex#30th#153",
+  "Mewtwo ex#30th#151",
+  "Jirachi ex#30th#155",
+  "Salamence ex#30th#156",
+  "Galarian Meowth#30th#141",
+  "Hisuian Zorua#30th#145",
+  "Canari#me02.5#291",
+  "Iono's Wattrel#me02.5#231",
+  "Aarune#me06#139",
+  "Mega Golisopod ex#me06#135",
+  "Kecleon#me06#117"
+ ],
+ "foto2.jpg": [
+  "Tinkaton#svp#020",
+  "Gouging Fire#svp#151",
+  "Drifblim#svp#135",
+  "Ledian#svp#133",
+  "Crabominable#svp#134",
+  "Cleffa#svp#037",
+  "Feraligatr#svp#089",
+  "Metang#svp#090",
+  "Koraidon#svp#091",
+  "Miraidon#svp#092"
+ ],
+ "foto3.jpg": [
+  "Espeon ex#30th#070",
+  "Espeon ex#30th#070",
+  "Gengar ex#30th#090",
+  "Mega Golisopod ex#me06#135",
+  "Mismagius ex#me02#036",
+  "Mega Venusaur ex#me01#003",
+  "N's Zoroark ex#sv09#098",
+  "Mega Lucario ex#me01#077",
+  "Blaziken ex#sv09#024"
+ ],
+ "foto4.jpg": [
+  "Mega Manectric ex#me01#158",
+  "Yanma#sv10#183",
+  "Arboliva ex#sv10#207",
+  "Scream Tail ex#sv06#094",
+  "Bruxish#sv08#200",
+  "Mega Lopunny ex#me02#128",
+  "Eevee ex#sv08.5#167",
+  "Dewgong#me02#097",
+  "Articuno#sv09#161"
+ ],
+ "foto5.jpg": [
+  "Salamence ex#sv09#177",
+  "Iron Thorns ex#sv06#077",
+  "Teal Mask Ogerpon ex#sv06#025",
+  "Mega Rayquaza ex#me06#084",
+  "Wishiwashi ex#me06#029",
+  "Heat Rotom ex#me06#023",
+  "Mega Starmie ex#me03#021",
+  "Decidueye ex#me03#012",
+  "Giacomo#sv02#252"
+ ],
+ "foto6.jpg": [
+  "M Rayquaza EX#xy7#98",
+  "Dragonite EX#xy12#106",
+  "Mightyena ex#ex13#101",
+  "M Latios EX#xy6#102",
+  "M Tyranitar EX#xy7#43",
+  "M Gardevoir EX#g1#RC31",
+  "Dragonite EX#xy3#108",
+  "M Salamence-EX#xyp#XY171",
+  "Garchomp C LV.X#pl3#145"
+ ]
 }
