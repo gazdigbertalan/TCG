@@ -6,7 +6,7 @@ export const EFFECTIVE = '2026-12-09';
 /** the app's public name: one place to change it */
 export const APP_NAME = 'Holo Hunter';
 const CONTROLLER = 'Gazdig Bertalan';
-const CONTACT = 'gazdigbertalan@gmail.com';
+const CONTACT = 'info@holohunter.eu';
 
 export type LegalLang = 'hu' | 'en';
 export interface LegalDoc { title: string; html: string }
