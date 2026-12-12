@@ -28,9 +28,21 @@ type Item = {
   verdict?: ScanVerdict;
   /** the card's own text moved another guess to the top */
   reranked?: boolean;
+  /** the first guess before the text moved one (test log) */
+  before?: string;
+  /** the text named the card, the picture picked its printing */
+  named?: boolean;
+  /** this card's own time (its share of the request plus its reading), and the whole picture's, ms */
+  ms?: number;
+  batchMs?: number;
 };
 
-const VERDICTS: [ScanVerdict, string][] = [['first', '1. jó'], ['second', '2. jó'], ['third', '3. jó'], ['none', 'Nincs köztük']];
+/** test mode: the exact printing (name, set, number) at that place; or only the name right; or nothing */
+const VERDICTS: [ScanVerdict, string][] = [
+  ['first', '1. pontos'], ['second', '2. pontos'], ['third', '3. pontos'],
+  ['name1', 'Név jó (1.), kiadás nincs'], ['name', 'Név a 3 között, kiadás nincs'], ['none', 'Nincs köztük'],
+];
+const label = (x: { name: string; set: { name: string }; number: string }) => `${x.name} | ${x.set.name} ${x.number}`;
 
 /**
  * Several gallery pictures at once: the user picks up to 30, they are recognised one after the other, and the list
@@ -88,8 +100,10 @@ export default function ScanBatchScreen() {
         const found = image ? await multiMatch(image, lines, 10, testMode).catch(async () => [await imageMatch(image, lines, false)]) : [await textMatch(lines)];
         const cards = found.filter((m) => m.candidates.length);
         if (!cards.length) { patch(key, { state: 'failed' }); continue; }
+        const reqMs = cards[0]?.ms;
         replace(key, cards.map((m, j) => ({
           ...pic, key: `${key}:${j}`, state: 'done' as const, m, pick: 0,
+          before: m.candidates[0] ? label(m.candidates[0]) : undefined, batchMs: reqMs, ms: reqMs != null ? Math.round(reqMs / cards.length) : undefined,
           read: cards.length > 1 ? '' : readOf(m), ...(cards.length > 1 ? { k: j + 1, n: cards.length } : {}),
         })));
         // a binder page: the picture's text cannot be split by card, so each unsure card is cut out of the full
@@ -99,6 +113,7 @@ export default function ScanBatchScreen() {
           for (const [j, m] of cards.entries()) {
             if (!alive.current) break;
             if (m.confident || !cuts[j]) continue;
+            const t1 = Date.now();
             try {
               const cardLines = await readPicture(cuts[j]!);
               if (!cardLines.length) continue;
@@ -106,7 +121,10 @@ export default function ScanBatchScreen() {
               // cards the text named that the picture had missed come with the answer
               const byId = new Map([...(r.added ?? []), ...m.candidates].map((c) => [c.id, c]));
               const ordered = r.changed ? r.order.map((id) => byId.get(id)!).filter(Boolean) : m.candidates;
-              patch(`${key}:${j}`, { m: { ...m, candidates: ordered }, read: r.read, reranked: r.changed });
+              patch(`${key}:${j}`, {
+                m: { ...m, candidates: ordered }, read: r.read, reranked: r.changed, named: !!r.added?.length,
+                ms: reqMs != null ? Math.round(reqMs / cards.length + Date.now() - t1) : undefined,
+              });
             } catch { /* keep the picture's order */ }
           }
         }
@@ -146,17 +164,30 @@ export default function ScanBatchScreen() {
     if (!it?.m || it.verdict) return;
     await addScanLog({
       at: new Date().toISOString(), source: 'gallery', read: it.read ?? '', confident: it.m.confident,
-      similarity: it.m.similarity ?? null, via: it.m.via, ms: it.m.ms, verdict,
-      candidates: it.m.candidates.slice(0, 3).map((x) => `${x.name} | ${x.set.name} ${x.number}`), note: [it.name, it.n ? `${it.k}/${it.n}. lap` : '', it.reranked ? 'a lap szövege átrendezte' : '', it.m?.debugId ? `kép: ${it.m.debugId}` : ''].filter(Boolean).join(' · '),
+      similarity: it.m.similarity ?? null, via: it.m.via, ms: it.ms ?? it.m.ms, batchMs: it.batchMs, before: it.before, verdict,
+      basis: it.m.via === 'text' ? 'csak szoveg' : it.named ? 'szoveg (nev) + kep (kiadas)' : it.reranked ? 'kep+szoveg' : 'kep',
+      candidates: it.m.candidates.slice(0, 3).map(label), note: [it.name, it.n ? `${it.k}/${it.n}. lap` : '', it.reranked ? 'a lap szövege átrendezte' : '', it.m?.debugId ? `kép: ${it.m.debugId}` : ''].filter(Boolean).join(' · '),
     }).catch(() => {});
     patch(key, { verdict });
   };
 
+  /** test mode: a card in the picture that got no row (the scanner did not find it) still counts */
+  const [missed, setMissed] = useState(0);
+  const addMissed = async () => {
+    const last = [...items].reverse().find((x) => x.state === 'done');
+    await addScanLog({ at: new Date().toISOString(), source: 'gallery', read: '', confident: false, similarity: null, verdict: 'missed', candidates: [], note: [last?.name, 'kimaradt lap'].filter(Boolean).join(' · ') }).catch(() => {});
+    setMissed((x) => x + 1);
+  };
+
   const done = items.filter((x) => x.state === 'done' || x.state === 'failed').length;
   // what the recognised cards are worth together (market trend of the highlighted card), when all in one currency
-  const hints = items.flatMap((x) => (x.state === 'done' && x.m?.candidates[x.pick]?.priceHint ? [x.m.candidates[x.pick]!.priceHint!] : []));
-  const total = hints.length && hints.every((h) => h.currency === hints[0]!.currency)
-    ? formatMoney(hints.reduce((sum, h) => sum + h.value, 0), hints[0]!.currency) : null;
+  // cards still to check are counted apart, so one wrong expensive guess cannot hide in the total
+  const priced = items.flatMap((x) => (x.state === 'done' && x.m?.candidates[x.pick]?.priceHint ? [{ h: x.m.candidates[x.pick]!.priceHint!, sure: x.m.confident || x.pick > 0 }] : []));
+  const cur = priced[0]?.h.currency;
+  const oneCurrency = priced.length > 0 && priced.every((p) => p.h.currency === cur);
+  const sum = (sure: boolean) => priced.filter((p) => p.sure === sure).reduce((a, p) => a + p.h.value, 0);
+  const total = oneCurrency ? formatMoney(sum(true) + sum(false), cur!) : null;
+  const toCheck = oneCurrency && priced.some((p) => !p.sure) ? formatMoney(sum(false), cur!) : null;
   const busy = done < items.length;
 
   return (
@@ -167,8 +198,17 @@ export default function ScanBatchScreen() {
         <Text style={[tx.callout, { color: c.text, fontWeight: '700', flex: 1 }]}>
           {items.length ? t('scan.batchProgress', { done, total: items.length }) : t('scan.reading')}
         </Text>
-        {!testMode && total && <Text style={{ color: c.text, fontWeight: '700' }}>{t('scan.batchTotal', { total })}</Text>}
-        {testMode && <Text style={{ color: '#B8860B', fontWeight: '800', fontSize: 12 }}>TESZTMÓD</Text>}
+        {!testMode && total && (
+          <View style={{ alignItems: 'flex-end' }}>
+            <Text style={{ color: c.text, fontWeight: '700' }}>{t('scan.batchTotal', { total })}</Text>
+            {toCheck && <Text style={[tx.caption, { color: c.muted }]}>{t('scan.batchTotalCheck', { total: toCheck })}</Text>}
+          </View>
+        )}
+        {testMode && (
+          <Pressable onPress={addMissed} hitSlop={8} disabled={busy}>
+            <Text style={{ color: '#B8860B', fontWeight: '800', fontSize: 12 }}>TESZTMÓD · + kimaradt lap{missed ? ` (${missed})` : ''}</Text>
+          </Pressable>
+        )}
       </View>
       {!testMode && items.length > 0 && <Text style={[tx.caption, { color: c.muted, paddingHorizontal: space.lg, paddingTop: space.sm }]}>{t('scan.batchTapToPick')}</Text>}
       <Text style={[tx.caption, { color: c.muted, paddingHorizontal: space.lg, paddingTop: space.sm }]}>{t('scan.batchTips')}</Text>
@@ -221,7 +261,7 @@ export default function ScanBatchScreen() {
               )}
               {it.state === 'done' && testMode && (
                 <View style={[styles.inline, { flexWrap: 'wrap' }]}>
-                  {VERDICTS.filter(([v], k) => v === 'none' || k < (it.m?.candidates.length ?? 0)).map(([v, label]) => (
+                  {VERDICTS.filter(([v], k) => k >= 3 || k < (it.m?.candidates.length ?? 0)).map(([v, label]) => (
                     <Pressable key={v} disabled={!!it.verdict} onPress={() => judge(it.key, v)}
                       style={[styles.btn, { backgroundColor: it.verdict === v ? '#2A4A35' : it.verdict ? c.border : v === 'none' ? '#5A2A2A' : '#2A4A35', opacity: it.verdict && it.verdict !== v ? 0.5 : 1 }]}>
                       <Text style={{ color: '#fff', fontWeight: '700' }}>{it.verdict === v ? `✓ ${label}` : label}</Text>

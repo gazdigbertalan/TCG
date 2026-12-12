@@ -160,6 +160,7 @@ export const hu: Translation = {
     batchOpen: "Árak, ajánlatok",
     batchNth: "{k}. lap a {n} közül a képen",
     batchWatch: "Figyelés",
+    batchTotalCheck: "ebből ellenőrizendő: {total}",
     batchTotal: "≈ {total}",
     batchCancel: "Mégse",
     tips: "Tipp: jó fénynél, felülről fotózz, tükröződés nélkül, és a lap töltse ki a keretet. A lapszám legyen jól olvasható.",

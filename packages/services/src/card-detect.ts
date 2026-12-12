@@ -387,6 +387,8 @@ export function underLabel(outer: Quad, inner: Quad): boolean {
  * edges its row and column share (the median edges of the other cards there), or to the typical card size around
  * its centre. Cards of normal size, and pages of fewer than four cards, are left alone.
  */
+const SHRINK = process.env.SHRINK !== '0';
+
 export function fitToNeighbours(dets: Detection[]): Detection[] {
   if (dets.length < 4) return dets;
   const box = (q: Quad) => ({
@@ -398,6 +400,12 @@ export function fitToNeighbours(dets: Detection[]): Detection[] {
   return dets.map((d, i) => {
     const b = boxes[i]!;
     const cx = (b.l + b.r) / 2, cy = (b.t + b.b) / 2;
+    // a box much larger than the typical card both ways took in its pocket or a neighbour's edge: cut it back to the
+    // typical card around its centre
+    if (SHRINK && b.r - b.l > 1.18 * W && b.b - b.t > 1.12 * H) {
+      const quad: Quad = [{ x: cx - W / 2, y: cy - H / 2 }, { x: cx + W / 2, y: cy - H / 2 }, { x: cx + W / 2, y: cy + H / 2 }, { x: cx - W / 2, y: cy + H / 2 }];
+      return { ...d, quad, aspect: W / H };
+    }
     // the cards of its row share its size and its top and bottom edges (columns do not: in a photo taken at a slight
     // angle a near row is wider and shifted sideways)
     const row = boxes.filter((o, k) => k !== i && Math.abs((o.t + o.b) / 2 - cy) < H / 2);

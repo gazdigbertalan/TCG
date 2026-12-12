@@ -163,6 +163,7 @@ export const en = {
     batchOpen: "Prices & listings",
     batchNth: "card {k} of {n} in the picture",
     batchWatch: "Alert",
+    batchTotalCheck: "to check: {total}",
     batchTotal: "≈ {total}",
     batchCancel: "Cancel",
     tips: "Tip: use good light, shoot from straight above without glare, and fill the frame with the card. Keep the card number readable.",

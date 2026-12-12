@@ -544,6 +544,9 @@ export async function matchBoth(db: Db, image: Buffer, crops: Buffer[], limit: n
 const INFERRED_MIN = 0.85;
 /** a found card that looks less like any catalog card than this is not a card (a page edge, a label) */
 const MULTI_MIN = 0.75;
+/** a card found by clear edges (detection score at least this) stays in the list down to this similarity */
+const KEEP_SCORE = Number(process.env.KEEP_SCORE ?? 0.5);
+const KEEP_MIN = Number(process.env.KEEP_MIN ?? 0.6);
 
 /**
  * Every card in a picture of several (a binder page, cards laid out on a table), in reading order, each matched by
@@ -578,7 +581,10 @@ export async function matchImageMulti(db: Db, image: Buffer, text: ScanText | nu
       return sharp(warpQuad(rgb, px, 252, 352), { raw: { width: 252, height: 352, channels: 3 } }).png().toBuffer();
     }));
     const m = await matchBoth(db, image, crops, o.limit ?? 3);
-    if ((m.similarity ?? 0) < (d.inferred ? INFERRED_MIN : MULTI_MIN)) continue;
+    // a card the edges found clearly is kept even when glare makes it look unlike every catalog card (an Articuno
+    // in a shiny sleeve was dropped): it is listed to check, never "sure". Only weak finds must look like a card.
+    const sim = m.similarity ?? 0;
+    if (d.inferred ? sim < INFERRED_MIN : sim < MULTI_MIN && !(d.score >= KEEP_SCORE && sim >= KEEP_MIN)) continue;
     out.push({ ...m, quad: norm(d.quad) });
   }
   return out;
