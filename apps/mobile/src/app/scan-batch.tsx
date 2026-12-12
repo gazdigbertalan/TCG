@@ -77,6 +77,8 @@ export default function ScanBatchScreen() {
     const pics = await pickPictures(30).catch(() => []);
     setPicking(false);
     if (!pics.length) { if (!items.length) router.back(); return; }
+    // read the switch here: the first pick starts before the screen's own test-mode state has loaded
+    const debug = await isScanTestMode().catch(() => false);
     const b = ++batch.current;
     const keys = pics.map((_, k) => `${b}:${k}`);
     setItems((all) => [...all, ...pics.map((p, k) => ({ ...p, key: keys[k]!, state: 'waiting' as const, pick: 0 }))]);
@@ -97,7 +99,7 @@ export default function ScanBatchScreen() {
         };
         // every card in the picture; an older server without it: the single match
         // 10 guesses per card: the text read off each card may pick a lower one (only the first 3 are shown)
-        const found = image ? await multiMatch(image, lines, 10, testMode).catch(async () => [await imageMatch(image, lines, false)]) : [await textMatch(lines)];
+        const found = image ? await multiMatch(image, lines, 10, debug).catch(async () => [await imageMatch(image, lines, false)]) : [await textMatch(lines)];
         const cards = found.filter((m) => m.candidates.length);
         if (!cards.length) { patch(key, { state: 'failed' }); continue; }
         const reqMs = cards[0]?.ms;
