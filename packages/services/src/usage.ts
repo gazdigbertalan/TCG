@@ -37,6 +37,8 @@ export async function cleanup(db: Db, o: { listingDays?: number; askDays?: numbe
     listings += r.rowCount ?? 0;
     if ((r.rowCount ?? 0) < 2000) break;
   }
+  // test-mode scanner pictures (scan_debug) are kept 7 days
+  await db.execute(sql`delete from scan_debug where created_at < now() - interval '7 days'`);
   // a deleted listing leaves its notification with listing_id null: the snapshot (price, photo, link) goes too
   const notifications = (await db.execute(sql`
     delete from notification where listing_id is null and kind in ('watch', 'hot_deal')`)).rowCount ?? 0;

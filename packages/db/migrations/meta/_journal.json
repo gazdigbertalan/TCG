@@ -92,6 +92,13 @@
       "when": 1797009927769,
       "tag": "0012_card_embedding_b16",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797101938732,
+      "tag": "0013_scan_debug",
+      "breakpoints": true
     }
   ]
 }

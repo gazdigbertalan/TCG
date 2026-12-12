@@ -30,7 +30,7 @@ const privacyHu = `
 </table>
 <p><b>Kártyafelismerés:</b> a kamerával vagy képernyőképből kiolvasott szöveget, illetve a beírt szöveget csak a kártya
 azonosításához küldjük el a szerverünkre, és <b>nem tároljuk</b>. A kamerás felismeréskor a lapról készült, kivágott és
-lekicsinyített fotót is elküldjük a szerverünkre: csak a lap képi összehasonlítására használjuk, és <b>nem tároljuk</b>.</p>
+lekicsinyített fotót is elküldjük a szerverünkre: csak a lap képi összehasonlítására használjuk, és <b>nem tároljuk</b>. Kivétel: ha a bétateszt rejtett tesztmódját bekapcsolod, a több lapot tartalmazó képet hibakeresés céljából 7 napig megőrizzük, utána automatikusan töröljük.</p>
 <p>Nem használunk hirdetési vagy követő sütiket, nem adjuk el és nem adjuk tovább hirdetési célra az adataidat,
 és nem végzünk automatizált döntéshozatalt vagy profilalkotást.</p>
 
@@ -89,7 +89,7 @@ Privacy contact: <a href="mailto:${CONTACT}">${CONTACT}</a>.</p>
 </table>
 <p><b>Card recognition:</b> text read by the camera or from a screenshot, and text you type, is sent to our server
 only to identify the card and is <b>not stored</b>. For camera recognition the photo of the card, cropped and scaled down,
-is also sent to our server: it is used only to compare the card's picture and is <b>not stored</b>.</p>
+is also sent to our server: it is used only to compare the card's picture and is <b>not stored</b>. The one exception: if you turn on the beta's hidden test mode, a picture of several cards is kept for 7 days to look into recognition errors, then deleted automatically.</p>
 <p>We use no advertising or tracking cookies, do not sell your data or share it for advertising, and do no automated
 decision-making or profiling.</p>
 

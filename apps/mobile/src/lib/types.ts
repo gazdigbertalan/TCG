@@ -232,6 +232,8 @@ export interface ScanMatch {
   via?: 'image' | 'text';
   /** how long the answer took, ms (measured on the phone) */
   ms?: number;
+  /** test mode: id of the picture the server kept for diagnosis (7 days) */
+  debugId?: string;
   /** a card of a picture of several: where it is (corners as 0–1 of the picture) */
   quad?: { x: number; y: number }[];
 }

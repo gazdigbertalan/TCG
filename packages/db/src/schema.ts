@@ -408,6 +408,19 @@ export const cardEmbeddingB16 = pgTable('card_embedding_b16', {
   index('card_embedding_b16_v_idx').using('hnsw', t.v.op('vector_cosine_ops')),
 ]);
 
+// ───────────────────────── Scanner diagnostics ─────────────────────────
+
+/**
+ * A picture a tester sent from the app's hidden test mode, kept 7 days so a wrong recognition can be looked at
+ * with exactly the picture the phone sent. Never stored outside test mode.
+ */
+export const scanDebug = pgTable('scan_debug', {
+  id: id(),
+  /** the JPEG as sent, base64 */
+  image: text('image').notNull(),
+  createdAt: createdAt(),
+});
+
 // ───────────────────────── Marketing ─────────────────────────
 
 export const waitlist = pgTable('waitlist', {

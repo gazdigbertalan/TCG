@@ -85,7 +85,7 @@ export default function ScanBatchScreen() {
         };
         // every card in the picture; an older server without it: the single match
         // 10 guesses per card: the text read off each card may pick a lower one (only the first 3 are shown)
-        const found = image ? await multiMatch(image, lines, 10).catch(async () => [await imageMatch(image, lines, false)]) : [await textMatch(lines)];
+        const found = image ? await multiMatch(image, lines, 10, testMode).catch(async () => [await imageMatch(image, lines, false)]) : [await textMatch(lines)];
         const cards = found.filter((m) => m.candidates.length);
         if (!cards.length) { patch(key, { state: 'failed' }); continue; }
         replace(key, cards.map((m, j) => ({
@@ -146,7 +146,7 @@ export default function ScanBatchScreen() {
     await addScanLog({
       at: new Date().toISOString(), source: 'gallery', read: it.read ?? '', confident: it.m.confident,
       similarity: it.m.similarity ?? null, via: it.m.via, ms: it.m.ms, verdict,
-      candidates: it.m.candidates.slice(0, 3).map((x) => `${x.name} | ${x.set.name} ${x.number}`), note: [it.name, it.n ? `${it.k}/${it.n}. lap` : '', it.reranked ? 'a lap szövege átrendezte' : ''].filter(Boolean).join(' · '),
+      candidates: it.m.candidates.slice(0, 3).map((x) => `${x.name} | ${x.set.name} ${x.number}`), note: [it.name, it.n ? `${it.k}/${it.n}. lap` : '', it.reranked ? 'a lap szövege átrendezte' : '', it.m?.debugId ? `kép: ${it.m.debugId}` : ''].filter(Boolean).join(' · '),
     }).catch(() => {});
     patch(key, { verdict });
   };

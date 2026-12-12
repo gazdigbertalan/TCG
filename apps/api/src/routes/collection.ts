@@ -1,5 +1,5 @@
 import { DISPLAY_CURRENCIES, parseScanText } from '@tcg/core';
-import { sql, type Db } from '@tcg/db';
+import { scanDebug, sql, type Db } from '@tcg/db';
 import {
   addToCollection, collectionCount, FREE_COLLECTION_LIMIT, getCollection, getLatestRates, matchImage, matchImageMulti, warmUpImageModel, matchScan, rerankByText,
 } from '@tcg/services';
@@ -75,15 +75,18 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
       image: z.string().min(100).max(1_900_000),
       lines: z.array(z.string().max(300)).max(120).default([]),
       limit: z.number().int().min(1).max(10).default(3),
+      /** the app's test mode: keep the picture 7 days to look into a wrong recognition (see scan_debug) */
+      debug: z.boolean().default(false),
     }).parse(req.body);
     const image = Buffer.from(b.image, 'base64');
     const parsed = b.lines.length ? parseScanText(b.lines) : null;
+    const debugId = b.debug ? (await db.insert(scanDebug).values({ image: b.image }).returning({ id: scanDebug.id }))[0]!.id : undefined;
     const t0 = Date.now();
     try {
       const cards = await matchImageMulti(db, image, parsed, { limit: b.limit });
       const ms = Date.now() - t0;
-      req.log.info({ ms, cards: cards.length, bytes: image.length }, 'multi-card image scan');
-      return { parsed, cards, via: 'image' as const, ms };
+      req.log.info({ ms, cards: cards.length, bytes: image.length, debugId }, 'multi-card image scan');
+      return { parsed, cards, via: 'image' as const, ms, debugId };
     } catch (e) {
       req.log.warn({ err: e instanceof Error ? e.message : String(e), ms: Date.now() - t0 }, 'multi-card image scan failed');
       if (parsed) return { parsed, cards: [{ ...(await matchScan(db, parsed, b.limit)), quad: [] }], via: 'text' as const, ms: Date.now() - t0 };

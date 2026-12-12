@@ -1,5 +1,5 @@
 import cors from '@fastify/cors';
-import type { Db } from '@tcg/db';
+import { sql, type Db } from '@tcg/db';
 import Fastify from 'fastify';
 import { ZodError } from 'zod';
 import { cardRoutes } from './routes/cards.js';
@@ -36,6 +36,13 @@ export async function buildApp(db: Db, opts: { logger?: boolean; listings?: List
   app.get('/health', async () => ({ ok: true }));
   // picture matching: how much of the catalog each model covers (no user data)
   app.get('/health/scan', async () => scanModelStatus(db));
+  // a test-mode picture by its id (a random uuid shown only in the tester's log), kept 7 days
+  app.get<{ Params: { id: string } }>('/health/scan-debug/:id', async (req, reply) => {
+    if (!/^[0-9a-f-]{36}$/.test(req.params.id)) return reply.status(404).send();
+    const r = await db.execute<{ image: string }>(sql`select image from scan_debug where id = ${req.params.id}::uuid and created_at > now() - interval '7 days'`);
+    if (!r.rows[0]) return reply.status(404).send();
+    return reply.header('content-type', 'image/jpeg').send(Buffer.from(r.rows[0].image, 'base64'));
+  });
   await ebayDeletionRoutes(app);
   await legalRoutes(app);
   await siteRoutes(app);
