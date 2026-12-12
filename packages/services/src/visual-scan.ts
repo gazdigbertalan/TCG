@@ -141,7 +141,7 @@ export interface ImageMatchOptions {
 
 const PER_CROP = Number(process.env.PER_CROP ?? 12);
 const EXACT = process.env.EXACT !== '0';
-const FIT = process.env.FIT === '1';
+const FIT = process.env.FIT !== '0';
 /** a same-named card this close in look is the same artwork reprinted: no "sure" without a read number */
 const TWIN_GAP = 0.03;
 /** centred ranking: "sure" when the plain similarity is at least this and the centred lead at least that */

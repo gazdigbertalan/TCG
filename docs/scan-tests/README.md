@@ -63,3 +63,8 @@ Trainer Gallery, promók stb.), pontos keresés egylapos képnél, azonos rajzú
   Majestyből, Galarian Zapdos V a Trainer Galleryből). Cserébe 754 lap egyáltalán felismerhetővé vált.
 - Ok, amiért az egylapos képnél pontos keresés kell: a közelítő index a Victini SVP 208-at (0,901, a legközelebbi
   lap) nem adta vissza, miután 750 lap bekerült.
+
+2026-12-12: telefonos mappafotó (binder-phone/foto1.jpg, 12 tokos lap). A Jirachi ex kivágása csak a lap belső kerete
+volt; a túl kicsi kivágás most a sora többi lapjához igazodik (fitToNeighbours). A három mappakészleten nem
+változtat (115/124, 73/92, 69/84, rossz „biztos” 0), a telefonos fotón a Jirachi kivágása helyes lesz, de a lap így
+is csak a 23. tipp (tokos, csillogó).
