@@ -139,6 +139,8 @@ export interface ImageMatchOptions {
   model?: ScanModelKey;
 }
 
+/** a same-named card this close in look is the same artwork reprinted: no "sure" without a read number */
+const TWIN_GAP = Number(process.env.TWIN_GAP ?? 0.05);
 /** centred ranking: "sure" when the plain similarity is at least this and the centred lead at least that */
 const CENTRED_SURE_RAW = 0.88;
 const CENTRED_SURE_GAP = 0.1;
@@ -363,7 +365,11 @@ export async function matchImage(db: Db, image: Buffer, text: ScanText | null, o
   // confident: the photo clearly looks like one card, or it looks like it and the text agrees
   const gap = b ? a!.cand.score - b.cand.score : 1;
   // never for a card without a picture: its "similarity" is only a stand-in, nothing was compared
-  const confident = !!a && a.seen && ((a.sim >= 0.9 && gap >= 0.02) || (a.sim >= 0.8 && numberFits(a.cand) && gap >= 0.015));
+  // nor when another printing of the same card looks nearly the same (a reprint of the same artwork: Base Set and
+  // Base Set 2 Pikachu), unless the read number tells them apart
+  const twin = !!a && scored.some((x) => x !== a && x.seen && simple(x.cand.name) === simple(a.cand.name) && a.sim - x.sim < TWIN_GAP
+    && !(numberFits(a.cand) && !numberFits(x.cand)));
+  const confident = !!a && a.seen && !twin && ((a.sim >= 0.9 && gap >= 0.02) || (a.sim >= 0.8 && numberFits(a.cand) && gap >= 0.015));
   return { candidates: scored.slice(0, limit).map((s) => s.cand), confident, similarity: a?.sim };
 }
 
