@@ -18,8 +18,8 @@ export interface ScanCandidate {
   nameScore?: number;
 }
 
-/** HP and ability / attack names as evidence (off until measured) */
-const TEXT_EXTRA = process.env.TEXT_EXTRA === '1';
+/** HP and ability / attack names as evidence (measured: 28 photos 23 -> 24, nothing worse, no wrong sure) */
+const TEXT_EXTRA = process.env.TEXT_EXTRA !== '0';
 
 export interface ScanMatch {
   candidates: ScanCandidate[];

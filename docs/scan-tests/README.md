@@ -88,3 +88,7 @@ pontos kiadás elsőre 36/49 (73%), pontos top 3 40/49; biztos 7, ebből rossz 0
 | binder-set3 | 70/84 | 75/84 | 6 → 17 |
 | binder8 | 114/124 | 118/124 | 22 → 42 |
 | binder-fb (név / pontos) | 52 / 45 (top3 49) /58 | 53 / 45 (top3 51) /58 | 9 → 18 |
+
+2026-12-13: HP és képesség/támadásnevek a szöveges keresésben (TEXT_EXTRA). t28 (Tesseract) 23 → 24/28 (Lugia Aquapolis
+149 a Facebook-képernyőképen), t100 szöveggel változatlan, mappák (szöveggel, K=50) változatlan, rossz „biztos” 0.
+Top 50 tipp a lap szövegének (K=10 vs 50): Tesseract-szimulációval nincs különbség, rontás 0.
