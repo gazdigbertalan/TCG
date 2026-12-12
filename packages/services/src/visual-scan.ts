@@ -498,6 +498,24 @@ function modelReady(db: Db, k: ScanModelKey): Promise<boolean> {
  * photos, 124 cards: B/32 81%, B/16 73%, both 92%). Without the B/16 catalog, the B/32 match alone.
  * "Sure" stays the B/32 rule, and only when both agree on the card.
  */
+/**
+ * How much one cut-out card looks like each of the given catalog cards: plain cosine of each model, added (the B/16
+ * only when its catalog is complete). Used when the card's own text names it and the picture only picks the printing.
+ */
+export async function similarityTo(db: Db, image: Buffer, ids: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (!ids.length) return out;
+  const models: ScanModelKey[] = (await modelReady(db, 'b16')) ? ['b32', 'b16'] : ['b32'];
+  for (const k of models) {
+    const v = toVector(await embedImage(image, k));
+    const r = await db.execute<{ id: string; sim: number }>(sql`
+      select e.card_id as id, 1 - (e.v <=> ${v}::vector) as sim from ${sql.raw(SCAN_MODELS[k].table)} e
+      where e.card_id in (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)}) ${k === 'b32' ? sql`and e.model = ${EMBED_MODEL}` : sql``}`);
+    for (const x of r.rows) out.set(x.id, (out.get(x.id) ?? 0) + Number(x.sim));
+  }
+  return out;
+}
+
 /** Counts behind the picture matching, for a health check: catalog cards with a picture, and each model's rows. */
 export async function scanModelStatus(db: Db) {
   const r = (await db.execute<{ pictures: string; b32: string; b16: string }>(sql`

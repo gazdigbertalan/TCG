@@ -8,7 +8,7 @@ import { useT } from '../i18n';
 import { ApiError, useImageMatch, useImageMatchMulti, useSaveCollectionItem, useScanMatch, useScanRerank, useScanWarmUp } from '../lib/api';
 import { formatMoney } from '../lib/format';
 import { addScanLog, isScanTestMode, type ScanVerdict } from '../lib/scanlog';
-import { canMatchImage, cardCutouts, cardPhoto, pickPictures, readPicture } from '../lib/scanner';
+import { canMatchImage, cardCutouts, cardPhoto, pickPictures, readPicture, smallCardPhoto } from '../lib/scanner';
 import { radius, space, type as tx, useColors } from '../lib/theme';
 import type { ScanMatch } from '../lib/types';
 
@@ -102,8 +102,9 @@ export default function ScanBatchScreen() {
             try {
               const cardLines = await readPicture(cuts[j]!);
               if (!cardLines.length) continue;
-              const r = await rerank(m.candidates.slice(0, 10).map((c) => c.id), cardLines);
-              const byId = new Map(m.candidates.map((c) => [c.id, c]));
+              const r = await rerank(m.candidates.slice(0, 10).map((c) => c.id), cardLines, await smallCardPhoto(cuts[j]!));
+              // cards the text named that the picture had missed come with the answer
+              const byId = new Map([...(r.added ?? []), ...m.candidates].map((c) => [c.id, c]));
               const ordered = r.changed ? r.order.map((id) => byId.get(id)!).filter(Boolean) : m.candidates;
               patch(`${key}:${j}`, { m: { ...m, candidates: ordered }, read: r.read, reranked: r.changed });
             } catch { /* keep the picture's order */ }

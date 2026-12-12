@@ -80,6 +80,17 @@ export async function cardCutouts(uri: string, quads: ({ x: number; y: number }[
   }
 }
 
+/** A cut-out card as a small JPEG (base64), for the server to compare with the printings its text names. */
+export async function smallCardPhoto(uri: string): Promise<string | null> {
+  if (!manipulator) return null;
+  try {
+    const r = await manipulator.manipulateAsync(uri, [{ resize: { width: 320 } }], { compress: 0.8, format: manipulator.SaveFormat.JPEG, base64: true });
+    return r.base64 ?? null;
+  } catch {
+    return null;
+  }
+}
+
 type ManipulatorModule = typeof import('expo-image-manipulator');
 let manipulator: ManipulatorModule | null = null;
 if (Platform.OS !== 'web') {

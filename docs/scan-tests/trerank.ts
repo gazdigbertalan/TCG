@@ -6,7 +6,7 @@ import { createDb } from '@tcg/db';
 import { matchImageMulti, rerankByText } from '@tcg/services';
 const norm = (n: string) => n.toLowerCase().replace(/\(.*?\)/g, '').replace(/\blv\.?\s*\d+\b/, '').replace(/[^a-z0-9]+/g, '');
 const { db, pool } = createDb(process.env.DATABASE_URL!);
-for (const set of ['binder8', 'binder10']) {
+for (const set of ['binder8', 'binder10', 'binder-set3']) {
   const S = `/home/user/TCG/docs/scan-tests/${set}`;
   const truth: Record<string, string[]> = JSON.parse(readFileSync(`${S}/truth.json`, 'utf8'));
   let a = 0, b = 0, n = 0, changed = 0, fixed = 0, broke = 0;
@@ -27,8 +27,8 @@ for (const set of ['binder8', 'binder10']) {
         const height = Math.min(meta.height! - topY, Math.ceil(Math.max(...ys) - Math.min(...ys) + 2 * pad));
         writeFileSync('/tmp/claude-0/s/470993665810/rr.jpg', await sharp(orig).extract({ left, top: topY, width, height }).jpeg().toBuffer());
         const lines = execFileSync('tesseract', ['/tmp/claude-0/s/470993665810/rr.jpg', '-', '--psm', '11'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').map((l) => l.trim()).filter((l) => l.length >= 2);
-        const r = await rerankByText(db, c.candidates.slice(0, 10).map((x) => x.id), lines);
-        if (r.changed) { changed++; top = c.candidates.find((x) => x.id === r.order[0])!; }
+        const r = await rerankByText(db, c.candidates.slice(0, 10).map((x) => x.id), lines, readFileSync('/tmp/claude-0/s/470993665810/rr.jpg'));
+        if (r.changed) { changed++; top = [...(r.added ?? []), ...c.candidates].find((x) => x.id === r.order[0])!; }
       }
       const okA = norm(c.candidates[0]!.name) === w, okB = norm(top.name) === w;
       a += +okA; b += +okB; n++;

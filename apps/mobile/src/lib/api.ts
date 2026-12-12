@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAppAuth } from './auth';
 import { API_URL } from './config';
 import { usePrefs } from './prefs';
-import type { AlertsResponse, CardDetail, CardHistory, CollectionInput, CollectionResponse, ScanMatch, CardSummary, HotDealsResponse, Listing, ListingFilter, ListingsResponse, Me, PriceCheckInput, PriceCheckResult, Product, ProductKind, ProductsResponse, WatchesResponse, WatchInput } from './types';
+import type { AlertsResponse, CardDetail, CardHistory, CollectionInput, CollectionResponse, ScanMatch, ScanCandidate, CardSummary, HotDealsResponse, Listing, ListingFilter, ListingsResponse, Me, PriceCheckInput, PriceCheckResult, Product, ProductKind, ProductsResponse, WatchesResponse, WatchInput } from './types';
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -347,8 +347,10 @@ export function useImageMatch() {
 /** The text read off one card of a binder page decides among its picture guesses (ids only go out). */
 export function useScanRerank() {
   const api = useApi();
-  return (ids: string[], lines: string[]) =>
-    api<{ order: string[]; read: string; changed: boolean }>('/v1/scan/rerank', { method: 'POST', body: JSON.stringify({ ids: ids.slice(0, 20), lines: lines.slice(0, 120) }) });
+  return (ids: string[], lines: string[], image?: string | null) =>
+    api<{ order: string[]; read: string; changed: boolean; added?: ScanCandidate[] }>('/v1/scan/rerank', {
+      method: 'POST', body: JSON.stringify({ ids: ids.slice(0, 20), lines: lines.slice(0, 120), ...(image ? { image } : {}) }),
+    });
 }
 
 /** Every card in a gallery picture (a binder page, cards on a table), in reading order; one card = the single match. */

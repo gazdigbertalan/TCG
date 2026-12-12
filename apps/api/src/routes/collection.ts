@@ -102,8 +102,10 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
     const b = z.object({
       ids: z.array(z.uuid()).min(1).max(20),
       lines: z.array(z.string().max(300)).max(120).default([]),
+      /** the card cut out of the page (JPEG, base64): picks the printing when the text names a card the guesses miss */
+      image: z.string().min(100).max(400_000).optional(),
     }).parse(req.body);
-    return rerankByText(db, b.ids, b.lines);
+    return rerankByText(db, b.ids, b.lines, b.image ? Buffer.from(b.image, 'base64') : undefined);
   });
 
   /** The scanner screen calls this when it opens: the image model loads while the user aims or picks a photo. */

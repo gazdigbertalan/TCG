@@ -4,7 +4,9 @@
  */
 import { parseScanText } from '@tcg/core';
 import { sql, type Db } from '@tcg/db';
-import { matchScan } from './scan.js';
+import { matchScan, type ScanCandidate } from './scan.js';
+import { similarityTo } from './visual-scan.js';
+
 
 export interface TextEvidence { numberMatch: boolean; totalMatch?: boolean; nameScore?: number }
 
@@ -33,13 +35,55 @@ export function rerankOrder(ids: string[], evidence: Map<string, TextEvidence>, 
   return [ids[i]!, ...ids.filter((_, k) => k !== i)];
 }
 
-export async function rerankByText(db: Db, ids: string[], lines: string[]) {
+export async function rerankByText(db: Db, ids: string[], lines: string[], image?: Buffer): Promise<{ order: string[]; read: string; changed: boolean; added?: ScanCandidate[] }> {
   const parsed = parseScanText(lines);
   const read = [parsed.names[0], parsed.number ? `${parsed.number}${parsed.setTotal ? `/${parsed.setTotal}` : ''}` : ''].filter(Boolean).join(' · ');
   if (!ids.length || (!parsed.names.length && !parsed.number)) return { order: ids, read, changed: false };
-  const evidence = new Map((await matchScan(db, parsed, 60)).candidates.map((c) => [c.id, c] as const));
-  const order = rerankOrder(ids, evidence, !!parsed.setTotal, await firstGuessFits(db, ids[0]!, parsed.names));
-  return { order, read, changed: order[0] !== ids[0] };
+  const found = (await matchScan(db, parsed, 60)).candidates;
+  const evidence = new Map(found.map((c) => [c.id, c] as const));
+  const firstFits = await firstGuessFits(db, ids[0]!, parsed.names);
+  const order = rerankOrder(ids, evidence, !!parsed.setTotal, firstFits);
+  if (order[0] !== ids[0]) return { order, read, changed: true };
+  // The text names a card none of the picture's guesses is ("gldewgong" when glare in the sleeve hid it from the
+  // picture match): the printings of that name come in, and the cut-out picture decides among them. Only cards
+  // of the read name can come in, so the text never brings in an unrelated card.
+  const anyFits = ids.some((id) => textStrength(evidence.get(id), !!parsed.setTotal) > 0);
+  if (!image || firstFits || anyFits) return { order, read, changed: false };
+  // the Pokémon (or trainer) the text names: a 4+ letter word of the best text match's name that the read text
+  // contains, OCR noise and all ("gldewgong" → dewgong, "salamencex" → salamence); every card with it in its name
+  // is a candidate (Salamence, Salamence ex, Mega Salamence ex…), and the picture picks among them
+  const best = found[0];
+  if (!best || (best.nameScore ?? 0) < 0.5) return { order, read, changed: false };
+  const readText = parsed.names.join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const core = tokens(best.name).filter((w) => w.length >= 4 && !SUFFIX.has(w) && readContains(readText, w)).sort((x, y) => y.length - x.length)[0];
+  if (!core) return { order, read, changed: false };
+  const all = (await matchScan(db, { names: [core] }, 80)).candidates.filter((c) => c.imageUrl && tokens(c.name).includes(core));
+  // card-kind words read with it ("mega", "ex", "vmax") narrow the family when some cards carry them all
+  const kinds = tokens(parsed.names.join(' ')).filter((w) => SUFFIX.has(w));
+  const narrowed = all.filter((c) => kinds.every((k) => tokens(c.name).includes(k)));
+  const family = narrowed.length ? narrowed : all;
+  if (!family.length) return { order, read, changed: false };
+  const sim = await similarityTo(db, image, [ids[0]!, ...family.map((c) => c.id)]);
+  const added = family.filter((c) => sim.has(c.id)).sort((x, y) => sim.get(y.id)! - sim.get(x.id)!).slice(0, 3);
+  // the named card must also look about as much like the cut-out as the picture's first guess does: a word read
+  // off an attack ("aura jab") must not replace a card the picture found
+  if (!added.length || sim.get(added[0]!.id)! < (sim.get(ids[0]!) ?? 0) - NAMED_SLACK) return { order, read, changed: false };
+  return { order: [...added.map((c) => c.id), ...ids.filter((id) => !added.some((c) => c.id === id))], read, changed: true, added };
+}
+
+/** how much less (sum of both models' cosine) the named card may look like the cut-out than the first guess */
+const NAMED_SLACK = Number(process.env.NAMED_SLACK ?? 0.05);
+
+/** the read text holds the word, or (6+ letters) the word with one letter misread: "manectrit" for manectric */
+function readContains(text: string, w: string): boolean {
+  if (text.includes(w)) return true;
+  if (w.length < 6) return false;
+  for (let i = 0; i + w.length <= text.length; i++) {
+    let miss = 0;
+    for (let j = 0; j < w.length && miss <= 1; j++) if (text[i + j] !== w[j]) miss++;
+    if (miss <= 1) return true;
+  }
+  return false;
 }
 
 const tokens = (n: string) => n.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
