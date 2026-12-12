@@ -113,7 +113,7 @@ ${form('top', t)}
 <h2>${esc(t.stepsTitle)}</h2>
 <ol>${t.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
 <section class="beta" id="beta"><h2>${esc(t.betaTitle)}</h2><p>${esc(t.betaText)}</p>${form('bottom', t)}</section>
-<footer><div class="links"><a href="/privacy?lang=${lang}">${esc(t.privacy)}</a><a href="/terms?lang=${lang}">${esc(t.terms)}</a>
+<footer><div class="links"><a href="/privacy?lang=${lang}">${esc(t.privacy)}</a><a href="/terms?lang=${lang}">${esc(t.terms)}</a><a href="/delete-account?lang=${lang}">${lang === 'hu' ? 'Fiók törlése' : 'Delete account'}</a>
 <span>${esc(t.contact)}: <a href="mailto:${CONTACT}">${CONTACT}</a></span></div>${esc(t.disclaimer)}</footer>
 </main><script>
 document.querySelectorAll('form').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
@@ -131,6 +131,49 @@ function form(id: string, t: (typeof T)[Lang]): string {
     + `<button type="submit">${esc(t.cta)}</button></form><p class="msg" role="status"></p>`;
 }
 
+const DELETE = {
+  hu: {
+    title: 'Fiók törlése – Holo Hunter',
+    h1: 'A Holo Hunter-fiók és az adatok törlése',
+    body: `<p>A fiókodat és minden hozzá tartozó adatot (e-mail-cím, beállítások, gyűjtemény, figyelőlista, célárak,
+riasztások, push-azonosító, hibabejelentések) bármikor törölheted.</p>
+<h2>Az appban</h2><ol><li>Nyisd meg a Holo Hunter appot, és jelentkezz be.</li><li>Menj a <b>Profil</b> fülre.</li>
+<li>Koppints a <b>Fiók törlése</b> gombra, és erősítsd meg.</li></ol>
+<p>A törlés azonnali és végleges.</p>
+<h2>Ha már nincs meg az app</h2><p>Írj a <a href="mailto:${CONTACT}?subject=Fi%C3%B3k%20t%C3%B6rl%C3%A9se">${CONTACT}</a> címre arról az
+e-mail-címről, amellyel regisztráltál, „Fiók törlése” tárggyal. 30 napon belül töröljük a fiókot és minden adatát,
+és visszaigazoljuk.</p>
+<h2>Mi marad meg?</h2><p>Semmi, ami hozzád köthető. A szerver technikai naplói (IP-cím, időpont) néhány hét után
+maguktól törlődnek.</p>`,
+    back: 'Vissza a főoldalra', privacy: 'Adatvédelmi tájékoztató', other: 'English',
+  },
+  en: {
+    title: 'Delete account – Holo Hunter',
+    h1: 'Deleting your Holo Hunter account and data',
+    body: `<p>You can delete your account and all its data (e-mail address, settings, collection, watchlist, target
+prices, alerts, push token, match reports) at any time.</p>
+<h2>In the app</h2><ol><li>Open the Holo Hunter app and sign in.</li><li>Go to the <b>Profile</b> tab.</li>
+<li>Tap <b>Delete account</b> and confirm.</li></ol>
+<p>Deletion is immediate and permanent.</p>
+<h2>If you no longer have the app</h2><p>Write to <a href="mailto:${CONTACT}?subject=Delete%20account">${CONTACT}</a> from the
+e-mail address you signed up with, with the subject “Delete account”. We delete the account and all its data within
+30 days and confirm it.</p>
+<h2>What is kept?</h2><p>Nothing linked to you. The server's technical logs (IP address, time) expire on their own after
+a few weeks.</p>`,
+    back: 'Back to the home page', privacy: 'Privacy notice', other: 'Magyar',
+  },
+} as const;
+
+export function deletePage(lang: Lang): string {
+  const d = DELETE[lang];
+  const other: Lang = lang === 'hu' ? 'en' : 'hu';
+  return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${d.title}</title><link rel="icon" href="/favicon.png"><style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px 16px;
+background:#0E1215;color:#EEF1F3}a{color:#F0B04F}h1{font-size:28px;line-height:1.2}h2{font-size:19px;margin-top:28px}nav{display:flex;gap:16px;font-size:14px}</style></head>
+<body><nav><a href="/?lang=${lang}">${d.back}</a><a href="/privacy?lang=${lang}">${d.privacy}</a><a href="/delete-account?lang=${other}">${d.other}</a></nav>
+<h1>${d.h1}</h1>${d.body}</body></html>`;
+}
+
 const asset = (name: string) => readFileSync(new URL(`../../assets/${name}`, import.meta.url));
 
 export async function siteRoutes(app: FastifyInstance) {
@@ -139,6 +182,11 @@ export async function siteRoutes(app: FastifyInstance) {
     const lang: Lang = req.query.lang === 'hu' ? 'hu' : req.query.lang === 'en' ? 'en'
       : String(req.headers['accept-language'] ?? '').toLowerCase().startsWith('hu') ? 'hu' : 'en';
     return reply.header('content-type', 'text/html; charset=utf-8').header('cache-control', 'public, max-age=300').send(landingPage(lang));
+  });
+  app.get<{ Querystring: { lang?: string } }>('/delete-account', async (req, reply) => {
+    const lang: Lang = req.query.lang === 'hu' ? 'hu' : req.query.lang === 'en' ? 'en'
+      : String(req.headers['accept-language'] ?? '').toLowerCase().startsWith('hu') ? 'hu' : 'en';
+    return reply.header('content-type', 'text/html; charset=utf-8').send(deletePage(lang));
   });
   app.get('/icon.png', async (_req, reply) => reply.header('content-type', 'image/png').header('cache-control', 'public, max-age=86400').send(icon));
   app.get('/favicon.png', async (_req, reply) => reply.header('content-type', 'image/png').header('cache-control', 'public, max-age=86400').send(favicon));

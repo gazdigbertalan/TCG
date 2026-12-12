@@ -13,6 +13,8 @@ describe('landing page', () => {
     expect(hu.body).toContain('/privacy?lang=hu');
     const en = await app.inject({ url: '/?lang=en' });
     expect(en.body).toContain('Join the beta');
+    const del = await app.inject({ url: '/delete-account?lang=hu' });
+    expect(del.body).toContain('Fiók törlése');
     const icon = await app.inject({ url: '/icon.png' });
     expect(icon.headers['content-type']).toBe('image/png');
   });
