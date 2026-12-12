@@ -140,7 +140,7 @@ export interface ImageMatchOptions {
 }
 
 /** a same-named card this close in look is the same artwork reprinted: no "sure" without a read number */
-const TWIN_GAP = Number(process.env.TWIN_GAP ?? 0.05);
+const TWIN_GAP = 0.03;
 /** centred ranking: "sure" when the plain similarity is at least this and the centred lead at least that */
 const CENTRED_SURE_RAW = 0.88;
 const CENTRED_SURE_GAP = 0.1;
