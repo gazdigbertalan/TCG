@@ -16,6 +16,7 @@ import { productRoutes } from './routes/products.js';
 import { priceCheckRoutes } from './routes/pricecheck.js';
 import { ebayDeletionRoutes } from './routes/ebay-deletion.js';
 import { legalRoutes } from './routes/legal.js';
+import { siteRoutes } from './routes/site.js';
 
 export async function buildApp(db: Db, opts: { logger?: boolean; listings?: ListingsConfig; auth?: AuthConfig } = {}) {
   const authCfg = opts.auth ?? await authConfigFromEnv();
@@ -35,6 +36,7 @@ export async function buildApp(db: Db, opts: { logger?: boolean; listings?: List
   app.get('/health', async () => ({ ok: true }));
   await ebayDeletionRoutes(app);
   await legalRoutes(app);
+  await siteRoutes(app);
   await app.register(async (v1) => {
     await cardRoutes(v1, db);
     await waitlistRoutes(v1, db);

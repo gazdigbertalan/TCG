@@ -1,0 +1,145 @@
+import { readFileSync } from 'node:fs';
+import type { FastifyInstance } from 'fastify';
+
+/**
+ * The public landing page (holohunter.eu points at this server too), in Hungarian or English, with the beta
+ * sign-up form (posts to /v1/waitlist) and links to the privacy notice and terms.
+ */
+type Lang = 'hu' | 'en';
+const CONTACT = 'info@holohunter.eu';
+
+const T = {
+  hu: {
+    title: 'Holo Hunter – Pokémon-kártyák felismerése és árai',
+    desc: 'Fotózd le a Pokémon-kártyáidat vagy egy teljes mappaoldalt: a Holo Hunter felismeri őket, megmutatja a piaci árukat, és szól, ha egy kiszemelt lap jó áron bukkan fel.',
+    badge: 'Android · zárt béta hamarosan',
+    h1: 'Fotózd le a lapjaidat. A többit a Holo Hunter intézi.',
+    lead: 'Egy lap vagy egy teljes mappaoldal: az app felismeri a Pokémon-kártyáidat, megmutatja, mennyit érnek, és figyeli neked a piacot.',
+    cta: 'Jelentkezem a bétára',
+    email: 'e-mail-címed',
+    sending: 'Küldés…',
+    ok: 'Köszönjük! Írunk, amikor indul a béta.',
+    err: 'Valami hiba történt. Próbáld újra.',
+    featTitle: 'Mit tud?',
+    feats: [
+      ['Szkennelés egy fotóval', 'Fotózd le a lapot, vagy válassz képet a galériából. A felismerő a lap képét és a rajta lévő nevet, sorszámot is figyelembe veszi.'],
+      ['Egész mappaoldal egyszerre', 'Egy 9 vagy 16 zsebes oldal minden lapját külön felismeri. Ahol bizonytalan, három tippet ad, te választasz.'],
+      ['Piaci árak', 'Minden laphoz látod a becsült piaci árat, a gyűjteményed összértékét pedig egy pillantással.'],
+      ['Árfigyelés', 'Állíts be célárat egy lapra, és az app szól, ha a piacon olcsóbban felbukkan.'],
+    ],
+    stepsTitle: 'Hogyan működik?',
+    steps: ['Fotózd le a lapot vagy a mappaoldalt, jó fénynél, felülről.', 'Nézd át a találatokat: ahol kell, koppints a helyesre.', 'Egy gombbal a gyűjteményedbe kerülnek, az árukkal együtt.'],
+    betaTitle: 'Legyél bétatesztelő',
+    betaText: 'A zárt béta a Google Playen indul. Add meg az e-mail-címed, és elküldjük a meghívót. Androidos telefon kell hozzá.',
+    privacy: 'Adatvédelmi tájékoztató', terms: 'Felhasználási feltételek', contact: 'Kapcsolat',
+    disclaimer: 'Az árak harmadik féltől származó adatokon alapuló becslések, nem befektetési tanácsok. A Holo Hunter független, nem áll kapcsolatban a Nintendóval, a The Pokémon Companyvel, az eBay-jel vagy a Cardmarkettel.',
+    other: 'English',
+  },
+  en: {
+    title: 'Holo Hunter – recognise and price your Pokémon cards',
+    desc: 'Photograph your Pokémon cards or a whole binder page: Holo Hunter recognises them, shows their market prices and tells you when a card you want turns up at a good price.',
+    badge: 'Android · closed beta soon',
+    h1: 'Snap your cards. Holo Hunter does the rest.',
+    lead: 'One card or a whole binder page: the app recognises your Pokémon cards, shows what they are worth and keeps an eye on the market for you.',
+    cta: 'Join the beta',
+    email: 'your e-mail',
+    sending: 'Sending…',
+    ok: "Thanks! We'll write when the beta opens.",
+    err: 'Something went wrong. Please try again.',
+    featTitle: 'What it does',
+    feats: [
+      ['Scan with one photo', 'Take a photo of the card or pick one from your gallery. Recognition uses the artwork as well as the name and number printed on it.'],
+      ['A whole binder page at once', 'Every card on a 9 or 16 pocket page is recognised on its own. Where it is unsure, it offers three guesses and you pick.'],
+      ['Market prices', 'See an estimated market price for every card, and the value of your whole collection at a glance.'],
+      ['Price alerts', 'Set a target price for a card and the app tells you when it turns up cheaper.'],
+    ],
+    stepsTitle: 'How it works',
+    steps: ['Photograph the card or the binder page, in good light, from straight above.', 'Check the matches and tap the right card where needed.', 'Add them to your collection with one tap, prices included.'],
+    betaTitle: 'Become a beta tester',
+    betaText: "The closed beta starts on Google Play. Leave your e-mail and we'll send you an invitation. You need an Android phone.",
+    privacy: 'Privacy notice', terms: 'Terms of use', contact: 'Contact',
+    disclaimer: 'Prices are estimates based on third-party data, not financial advice. Holo Hunter is independent and not affiliated with Nintendo, The Pokémon Company, eBay or Cardmarket.',
+    other: 'Magyar',
+  },
+} as const;
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+export function landingPage(lang: Lang): string {
+  const t = T[lang];
+  const other: Lang = lang === 'hu' ? 'en' : 'hu';
+  return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(t.title)}</title><meta name="description" content="${esc(t.desc)}">
+<meta property="og:title" content="Holo Hunter"><meta property="og:description" content="${esc(t.desc)}">
+<meta property="og:image" content="/icon.png"><link rel="icon" href="/favicon.png">
+<style>
+:root{--bg:#0E1215;--card:#171C21;--line:#262D35;--text:#EEF1F3;--muted:#9AA4AB;--brass:#F0B04F;--ink:#1A1408}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--brass)}main{max-width:1040px;margin:0 auto;padding:0 16px 56px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;color:var(--text);text-decoration:none}
+.brand img{width:36px;height:36px;border-radius:9px}
+.hero{display:grid;grid-template-columns:1.25fr .75fr;gap:40px;align-items:center;padding:48px 0 56px}
+.badge{display:inline-block;font-size:13px;font-weight:700;color:var(--brass);border:1px solid var(--brass);border-radius:999px;padding:3px 12px;margin-bottom:18px}
+h1{font-size:clamp(32px,5.6vw,52px);line-height:1.08;letter-spacing:-.02em;margin:0 0 16px}
+.lead{color:var(--muted);font-size:19px;margin:0 0 26px;max-width:600px}
+.art{display:flex;justify-content:center}.art img{width:min(260px,70vw);border-radius:56px;box-shadow:0 24px 80px rgba(240,176,79,.18)}
+form{display:flex;gap:10px;flex-wrap:wrap;max-width:560px}
+input{flex:1 1 240px;min-width:0;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:0 16px;font-size:16px}
+button{height:52px;border:0;border-radius:12px;padding:0 22px;font-weight:800;font-size:16px;background:var(--brass);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.6}.msg{min-height:24px;margin:10px 0 0;font-size:15px}.ok{color:#5BD08A}.err{color:#FF7A6B}
+h2{font-size:28px;margin:0 0 18px;letter-spacing:-.01em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:56px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:16px}
+ol{counter-reset:s;list-style:none;padding:0;margin:0 0 56px;display:grid;gap:12px}
+ol li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+ol li::before{content:counter(s);flex:0 0 30px;height:30px;border-radius:50%;background:var(--brass);color:var(--ink);font-weight:800;display:grid;place-items:center}
+.beta{background:linear-gradient(135deg,#1C232A,#141A1F);border:1px solid var(--line);border-radius:20px;padding:28px;margin-bottom:56px}
+.beta p{color:var(--muted);margin:0 0 18px}
+footer{border-top:1px solid var(--line);padding-top:20px;color:var(--muted);font-size:14px}
+footer .links{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:12px}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding:24px 0 40px;gap:28px}.art{order:-1}.art img{width:140px;border-radius:32px}}
+</style></head><body><main>
+<nav><a class="brand" href="/?lang=${lang}"><img src="/icon.png" alt="">Holo Hunter</a><a href="/?lang=${other}">${t.other}</a></nav>
+<section class="hero"><div>
+<span class="badge">${esc(t.badge)}</span><h1>${esc(t.h1)}</h1><p class="lead">${esc(t.lead)}</p>
+${form('top', t)}
+</div><div class="art"><img src="/icon.png" alt="Holo Hunter"></div></section>
+<h2>${esc(t.featTitle)}</h2>
+<div class="grid">${t.feats.map(([h, p]) => `<div class="card"><h3>${esc(h)}</h3><p>${esc(p)}</p></div>`).join('')}</div>
+<h2>${esc(t.stepsTitle)}</h2>
+<ol>${t.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+<section class="beta" id="beta"><h2>${esc(t.betaTitle)}</h2><p>${esc(t.betaText)}</p>${form('bottom', t)}</section>
+<footer><div class="links"><a href="/privacy?lang=${lang}">${esc(t.privacy)}</a><a href="/terms?lang=${lang}">${esc(t.terms)}</a>
+<span>${esc(t.contact)}: <a href="mailto:${CONTACT}">${CONTACT}</a></span></div>${esc(t.disclaimer)}</footer>
+</main><script>
+document.querySelectorAll('form').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();
+var b=f.querySelector('button'),m=f.nextElementSibling;b.disabled=true;b.textContent=${JSON.stringify(t.sending)};
+var ref=new URLSearchParams(location.search).get('ref')||'landing';
+fetch('/v1/waitlist',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:f.email.value,source:ref})})
+.then(function(r){if(!r.ok)throw 0;m.className='msg ok';m.textContent=${JSON.stringify(t.ok)};f.reset();})
+.catch(function(){m.className='msg err';m.textContent=${JSON.stringify(t.err)};})
+.finally(function(){b.disabled=false;b.textContent=${JSON.stringify(t.cta)};});});});
+</script></body></html>`;
+}
+
+function form(id: string, t: (typeof T)[Lang]): string {
+  return `<form id="f-${id}"><input type="email" name="email" required autocomplete="email" placeholder="${esc(t.email)}" aria-label="${esc(t.email)}">`
+    + `<button type="submit">${esc(t.cta)}</button></form><p class="msg" role="status"></p>`;
+}
+
+const asset = (name: string) => readFileSync(new URL(`../../assets/${name}`, import.meta.url));
+
+export async function siteRoutes(app: FastifyInstance) {
+  const icon = asset('icon-256.png'), favicon = asset('favicon-64.png');
+  app.get<{ Querystring: { lang?: string } }>('/', async (req, reply) => {
+    const lang: Lang = req.query.lang === 'hu' ? 'hu' : req.query.lang === 'en' ? 'en'
+      : String(req.headers['accept-language'] ?? '').toLowerCase().startsWith('hu') ? 'hu' : 'en';
+    return reply.header('content-type', 'text/html; charset=utf-8').header('cache-control', 'public, max-age=300').send(landingPage(lang));
+  });
+  app.get('/icon.png', async (_req, reply) => reply.header('content-type', 'image/png').header('cache-control', 'public, max-age=86400').send(icon));
+  app.get('/favicon.png', async (_req, reply) => reply.header('content-type', 'image/png').header('cache-control', 'public, max-age=86400').send(favicon));
+}
