@@ -12,6 +12,10 @@ export interface ScanText {
   names: string[];
   /** illustrator from "Illus. takuyoo" at the bottom: tells printings of the same name apart */
   illustrator?: string;
+  /** printed HP ("HP 320", "320 HP"): tells cards of the same Pokémon apart (Salamence ex 320, Salamence GX 250) */
+  hp?: number;
+  /** every line read, normalised (up to 40): ability and attack names are looked for in them */
+  lines?: string[];
 }
 
 // words on a card that are never its name
@@ -71,6 +75,15 @@ export function parseScanText(lines: string[]): ScanText {
       out.setCode = code ? code.toUpperCase() : undefined;
     }
   }
+
+  // "HP 320", "320 HP", "hp320": a Pokémon's HP is a round number between 30 and 400
+  for (const l of clean) {
+    const m = l.match(/\bhp\s*([0-9oqdil|sbzg]{2,3})\b|\b([0-9oqdil|sbzg]{2,3})\s*hp\b/);
+    const v = m ? Number(fixDigits(m[1] ?? m[2]!)) : NaN;
+    if (Number.isFinite(v) && v >= 30 && v <= 400 && v % 10 === 0) { out.hp = v; break; }
+  }
+  const readable = clean.filter((l) => /[a-z0-9]/.test(l));
+  if (readable.length) out.lines = readable.slice(0, 40);
 
   // "Illus. takuyoo": the artist, a strong clue when the number is too small to read
   for (const l of clean) {

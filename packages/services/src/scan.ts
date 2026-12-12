@@ -18,6 +18,9 @@ export interface ScanCandidate {
   nameScore?: number;
 }
 
+/** HP and ability / attack names as evidence (off until measured) */
+const TEXT_EXTRA = process.env.TEXT_EXTRA === '1';
+
 export interface ScanMatch {
   candidates: ScanCandidate[];
   /** the top candidate is safe to open without asking */
@@ -41,6 +44,13 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
   // a small digit lost at the front ("125" read as "25") is the most common misread on the tiny number
   const near = t.number && /^\d{1,3}$/.test(t.number) ? `_${t.number}` : null;
   const numberFilter = t.number ? sql`c.number_normalized = ${t.number}` : sql`false`;
+  // ability and attack names read off the card ("Wide Blast", "Dragon Impact"): they name the card even when its own
+  // stylised name was not read; compared letters and digits only
+  const flat = (v: string) => v.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim();
+  const lines = [...new Set((TEXT_EXTRA ? t.lines ?? [] : []).map(flat).filter((l) => l.length >= 5 && l.length <= 40))].slice(0, 40);
+  const linesSql = lines.length ? sql`array[${sql.join(lines.map((l) => sql`${l}`), sql`, `)}]::text[]` : null;
+  const moveFlat = sql`trim(regexp_replace(lower(m), '[^a-z0-9]+', ' ', 'g'))`;
+  const moveFilter = linesSql ? sql`exists (select 1 from unnest(c.moves) m where ${moveFlat} = any(${linesSql}))` : sql`false`;
 
   const r = await db.execute<Record<string, unknown>>(sql`
     with scored as (
@@ -52,9 +62,12 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
              ${t.setTotal ? sql`(s.official_count = ${t.setTotal})` : sql`false`} as total_match,
              ${t.setTotal ? sql`(s.official_count <> ${t.setTotal} and s.official_count::text like ${`${t.setTotal}%`})` : sql`false`} as total_near,
              ${t.setCode ? sql`(upper(s.ptcgo_code) = ${t.setCode})` : sql`false`} as code_match,
-             ${t.illustrator ? sql`(similarity(lower(coalesce(c.illustrator, '')), ${t.illustrator}) > 0.5)` : sql`false`} as illus_match
+             ${t.illustrator ? sql`(similarity(lower(coalesce(c.illustrator, '')), ${t.illustrator}) > 0.5)` : sql`false`} as illus_match,
+             ${TEXT_EXTRA && t.hp ? sql`(c.hp = ${t.hp})` : sql`false`} as hp_match,
+             ${TEXT_EXTRA && t.hp ? sql`(c.hp is not null and c.hp <> ${t.hp})` : sql`false`} as hp_other,
+             ${linesSql ? sql`(select count(*) from unnest(c.moves) m where exists (select 1 from unnest(${linesSql}) l where similarity(${moveFlat}, l) >= 0.75))` : sql`0`}::int as move_hits
       from card c join card_set s on s.id = c.set_id
-      where ${numberFilter} or ${nameFilter}
+      where ${numberFilter} or ${nameFilter} or ${moveFilter}
     )
     select sc.*, hint.value as hint_value, hint.currency as hint_currency, hint.source as hint_source,
            (name_score
@@ -62,6 +75,9 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
               + case when number_match then ${t.setTotal ? sql`case when total_match or total_near then 2 else 1 end` : sql`2`} else 0 end + case when total_match then 1 else 0 end
               + case when number_near and name_score >= 0.6 then 1.2 else 0 end + case when total_near then 0.3 else 0 end
               + case when code_match then 1 else 0 end + case when illus_match then 0.8 else 0 end
+              -- the printed HP and the ability / attack names read off the card: the same Pokémon's other cards
+              -- (Salamence GX 250 HP for a Salamence ex 320 HP) fall behind, and a card whose name was not read is found
+              + case when hp_match then 0.6 when hp_other then -0.3 else 0 end + least(move_hits, 2) * 0.5
               -- a name read clearly is worth more than a small number that is easy to misread
               + case when name_score >= 0.8 then 1.5 else 0 end) as score
     from scored sc

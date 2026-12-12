@@ -45,3 +45,15 @@ describe('OCR misreads of card furniture', () => {
     expect(parseScanText(['Basculin']).names).toEqual(['basculin']);
   });
 });
+
+describe('parseScanText HP and lines', () => {
+  it('reads the HP in its usual spellings', () => {
+    expect(parseScanText(['Salamence ex', 'HP320', 'Wide Blast']).hp).toBe(320);
+    expect(parseScanText(['Pikachu', '60 HP']).hp).toBe(60);
+    expect(parseScanText(['Pikachu', 'HP 6O']).hp).toBe(60);
+    expect(parseScanText(['Pikachu', 'HP 65']).hp).toBeUndefined();
+  });
+  it('keeps the lines for move names', () => {
+    expect(parseScanText(['Salamence ex', 'Wide Blast']).lines).toContain('wide blast');
+  });
+});
