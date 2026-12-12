@@ -66,6 +66,7 @@ describe('imageFallback', () => {
     expect(imageFallback('mep-024')).toBe('https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/tpci/MEP/MEP_024_R_EN_LG.png');
     expect(imageFallback('mep-093')).toBeNull();
     expect(imageFallback('mep-Museum')).toBeNull();
+    expect(imageFallback('sm7.5-21')).toBe('https://images.pokemontcg.io/sm75/21_hires.png');
     expect(imageFallback('sv08-057')).toBeNull();
   });
 });

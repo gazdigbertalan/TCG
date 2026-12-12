@@ -2,6 +2,7 @@ import { normalizeName, normalizeNumber, type CatalogCardDetail } from '@tcg/cor
 import { mapLimit, type CatalogSource } from '@tcg/connectors';
 import { card, cardSet, game, referencePrice, sql, type Db } from '@tcg/db';
 import type { Logger } from 'pino';
+import { POKEMONTCG_PICTURES } from './image-fallbacks.js';
 
 const GAME_NAMES: Record<string, string> = { pokemon: 'Pokémon TCG' };
 const key = (source: CatalogSource, id: string) => `${source.id}:${id}`;
@@ -25,10 +26,12 @@ const MEP_MISSING = new Set(['093']);
 
 /**
  * The picture to use when the catalog source has none: a fixed one above, or, for the Mega Evolution Black Star
- * Promos (TCGdex has no pictures for any of them), the Limitless TCG card image of the same number.
+ * Promos (TCGdex has no pictures for any of them), the Limitless TCG card image of the same number, or a checked
+ * pokemontcg.io picture.
  */
 export function imageFallback(sourceId: string): string | null {
   if (IMAGE_FALLBACKS[sourceId]) return IMAGE_FALLBACKS[sourceId]!;
+  if (POKEMONTCG_PICTURES[sourceId]) return POKEMONTCG_PICTURES[sourceId]!;
   const mep = /^mep-(\d{3})$/.exec(sourceId);
   if (mep && !MEP_MISSING.has(mep[1]!)) return `${LIMITLESS}/MEP/MEP_${mep[1]}_R_EN_LG.png`;
   return null;
