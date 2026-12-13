@@ -4,5 +4,19 @@
     "startCommand": "node scripts/cloud.mjs",
     "healthcheckPath": "/health",
     "restartPolicyType": "ON_FAILURE"
+  },
+  "build": {
+    "watchPatterns": [
+      "apps/api/**",
+      "apps/worker/**",
+      "packages/**",
+      "scripts/**",
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "tsconfig*.json",
+      "railway.json",
+      ".npmrc"
+    ]
   }
 }
