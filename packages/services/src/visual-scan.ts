@@ -517,6 +517,14 @@ export async function similarityTo(db: Db, image: Buffer, ids: string[]): Promis
 }
 
 /** Counts behind the picture matching, for a health check: catalog cards with a picture, and each model's rows. */
+/** the largest tables (with their indexes and dead rows), MB */
+async function largestTables(db: Db): Promise<Record<string, number>> {
+  const r = await db.execute<{ name: string; bytes: string }>(sql`
+    select c.relname as name, pg_total_relation_size(c.oid)::text as bytes from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind = 'r' order by pg_total_relation_size(c.oid) desc limit 8`);
+  return Object.fromEntries(r.rows.map((x) => [x.name, Math.round(Number(x.bytes) / 1e6)]));
+}
+
 export async function scanModelStatus(db: Db) {
   const r = (await db.execute<{ pictures: string; b32: string; b16: string; cards: string; attacks: string; cm_fixed: string; db_bytes: string; debug_bytes: string }>(sql`
     select (select count(*) from card where image_url is not null)::text as pictures,
@@ -530,7 +538,8 @@ export async function scanModelStatus(db: Db) {
   // cards whose HP and attack names are loaded (the detail fetched since they are saved), of all cards
   return { pictures, b32, b16, b16Used: b16 >= pictures * 0.9, attacksLoaded: Number(r.attacks), cards: Number(r.cards), cardmarketFixed: Number(r.cm_fixed),
     // the database's size and the test pictures' share, MB (a plan with little storage can fill up)
-    dbMb: Math.round(Number(r.db_bytes) / 1e6), debugPicturesMb: Math.round(Number(r.debug_bytes) / 1e6) };
+    dbMb: Math.round(Number(r.db_bytes) / 1e6), debugPicturesMb: Math.round(Number(r.debug_bytes) / 1e6),
+    largestTablesMb: await largestTables(db) };
 }
 
 export async function matchBoth(db: Db, image: Buffer, crops: Buffer[], limit: number) {
