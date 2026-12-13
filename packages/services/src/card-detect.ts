@@ -421,3 +421,61 @@ export function fitToNeighbours(dets: Detection[]): Detection[] {
     return { ...d, quad, aspect: (r - l) / (bt - t) };
   });
 }
+
+const SNAP = process.env.SNAP === '1';
+
+/**
+ * Each found card's sides moved onto the strongest edges near them, keeping the card's shape: a box that stopped
+ * at the artwork frame (the name above it lost), or ran on into the next card in the binder (its name read as this
+ * card's), lands on the card's own border. Top and bottom move together, then left and right, each pair only to
+ * a card-shaped size, and only when the new sides lie clearly better on edges than the old ones.
+ */
+export function snapToEdges(dets: Detection[], g: Gray): Detection[] {
+  if (!SNAP || !dets.length) return dets;
+  const e = sobel(g);
+  return dets.map((d) => (d.inferred ? d : snapOne(d, e)));
+}
+
+function snapOne(d: Detection, e: Edges): Detection {
+  const [tl, tr, br, bl] = d.quad;
+  const unit = (x: number, y: number) => { const l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; };
+  const add = (p: Pt, v: Pt, k: number): Pt => ({ x: p.x + v.x * k, y: p.y + v.y * k });
+  const w0 = (dist(tl, tr) + dist(bl, br)) / 2, h0 = (dist(tl, bl) + dist(tr, br)) / 2;
+  type Side = { k1: number; k2: number; s: number };
+  // the best placements of one side: each end moved on its own along the card's axis (so a leaning side can
+  // straighten), at most a tenth of the side's length apart
+  const places = (a: Pt, b: Pt, v: Pt, span: number, len: number): Side[] => {
+    const R = Math.round(0.15 * span), tilt = Math.max(2, Math.round(0.1 * len));
+    const all: Side[] = [];
+    for (let k1 = -R; k1 <= R; k1 += 1) for (let k2 = Math.max(-R, k1 - tilt); k2 <= Math.min(R, k1 + tilt); k2 += 1) {
+      all.push({ k1, k2, s: sideSupport(e, add(a, v, k1), add(b, v, k2)) - 0.002 * (Math.abs(k1) + Math.abs(k2)) / 2 });
+    }
+    all.sort((x, y) => y.s - x.s);
+    const out: Side[] = [{ k1: 0, k2: 0, s: sideSupport(e, a, b) }];
+    for (const c of all) { if (out.length >= 8) break; if (!out.some((o) => Math.abs(o.k1 - c.k1) + Math.abs(o.k2 - c.k2) <= 2)) out.push(c); }
+    return out;
+  };
+  // a pair of opposite sides: the best two placements whose distance is card-like (near `want`)
+  const pair = (A: Side[], B: Side[], span: number, want: number) => {
+    const now = A[0]!.s + B[0]!.s;
+    const ok: { a: Side; b: Side; s: number; len: number }[] = [];
+    for (const a of A) for (const b of B) {
+      const len = span + (b.k1 + b.k2) / 2 - (a.k1 + a.k2) / 2;
+      if (Math.abs(len - want) <= 0.08 * want) ok.push({ a, b, s: a.s + b.s, len });
+    }
+    const top = Math.max(-1, ...ok.map((o) => o.s));
+    if (top < now + 0.15) return null;
+    // the card's own border is the outermost strong pair: the artwork frame inside it is just as straight
+    return ok.filter((o) => o.s >= top - 0.1).sort((x, y) => y.len - x.len)[0]!;
+  };
+  const down = unit((bl.x - tl.x + br.x - tr.x) / 2, (bl.y - tl.y + br.y - tr.y) / 2);
+  const right = unit((tr.x - tl.x + br.x - bl.x) / 2, (tr.y - tl.y + br.y - bl.y) / 2);
+  let q: Quad = [tl, tr, br, bl];
+  const v = pair(places(tl, tr, down, h0, w0), places(bl, br, down, h0, w0), h0, w0 / CARD_ASPECT);
+  if (v) q = [add(q[0], down, v.a.k1), add(q[1], down, v.a.k2), add(q[2], down, v.b.k2), add(q[3], down, v.b.k1)];
+  const h1 = (dist(q[0], q[3]) + dist(q[1], q[2])) / 2;
+  const hz = pair(places(q[0], q[3], right, w0, h1), places(q[1], q[2], right, w0, h1), w0, h1 * CARD_ASPECT);
+  if (hz) q = [add(q[0], right, hz.a.k1), add(q[1], right, hz.b.k1), add(q[2], right, hz.b.k2), add(q[3], right, hz.a.k2)];
+  if (!v && !hz) return d;
+  return { ...d, quad: q, aspect: (dist(q[0], q[1]) + dist(q[3], q[2])) / (dist(q[0], q[3]) + dist(q[1], q[2])) };
+}

@@ -6,7 +6,7 @@
 import { sql, type Db } from '@tcg/db';
 import type { ScanText } from '@tcg/core';
 import { matchScan, type ScanCandidate, type ScanMatch } from './scan.js';
-import { cardCandidates, detectAllCards, detectCards, fitToNeighbours, quadOverlap, scaleQuad, underLabel, warpQuad, withGridGaps, type Detection, type Gray, type Quad } from './card-detect.js';
+import { cardCandidates, detectAllCards, detectCards, fitToNeighbours, quadOverlap, snapToEdges, scaleQuad, underLabel, warpQuad, withGridGaps, type Detection, type Gray, type Quad } from './card-detect.js';
 
 export const EMBED_MODEL = 'Xenova/clip-vit-base-patch32';
 
@@ -563,7 +563,7 @@ export async function matchImageMulti(db: Db, image: Buffer, text: ScanText | nu
   const gray = { w: W, h: H, data: small.data };
   const found = detectAllCards(gray);
   const dets = laidEdgeToEdge(found.filter((d) => !d.inferred)) ? await cardsByLook(db, image, gray)
-    : FIT ? fitToNeighbours(await withMissedCards(db, image, gray, found)) : await withMissedCards(db, image, gray, found);
+    : snapToEdges(FIT ? fitToNeighbours(await withMissedCards(db, image, gray, found)) : await withMissedCards(db, image, gray, found), gray);
   const norm = (q: Quad) => q.map((p) => ({ x: Math.round((p.x / W) * 1000) / 1000, y: Math.round((p.y / H) * 1000) / 1000 }));
   if (dets.filter((d) => !d.inferred).length <= 1) {
     const m = await matchImage(db, image, text, { limit: o.limit, framed: false });
