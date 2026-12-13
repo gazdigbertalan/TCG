@@ -115,9 +115,9 @@ export async function cardPhoto(uri: string, frame?: ScanFrame, width?: number):
   const { manipulateAsync, SaveFormat } = manipulator;
   try {
     // never enlarged (it adds nothing), and saved as few times as possible
-    const origW = await new Promise<number>((ok) => Image.getSize(uri, (w) => ok(w), () => ok(Infinity)));
+    const orig = await new Promise<{ w: number; h: number }>((ok) => Image.getSize(uri, (w, h) => ok({ w, h }), () => ok({ w: Infinity, h: 0 })));
     const want = Math.max(1000, width ?? 0);
-    const first = await manipulateAsync(uri, origW > want ? [{ resize: { width: want } }] : [], { compress: 0.95, format: SaveFormat.JPEG });
+    const first = await manipulateAsync(uri, orig.w > want ? [{ resize: { width: want } }] : [], { compress: 0.95, format: SaveFormat.JPEG });
     const actions: import('expo-image-manipulator').Action[] = [];
     const { width: w, height: h } = first;
     // a picture turned the other way than the screen: where the frame lies is unknown, so keep it whole
@@ -130,7 +130,10 @@ export async function cardPhoto(uri: string, frame?: ScanFrame, width?: number):
     // 448 px picture loses too much (28 test photos: 18 right at 448 px, 22 at 768 px)
     // the camera's framed cut-out is brought to the size the server expects; a gallery picture is only made smaller
     const target = width ?? (frame ? 448 : 768);
-    if (actions.length || w > target) actions.push({ resize: { width: target } });
+    // a picture of several cards fits a target × target box (the server reads it no larger): a tall phone
+    // screenshot 2048 px wide was 4800 px high, too large to send, and the scan fell back to one card
+    if (width && h > w && h > target) actions.push({ resize: { height: target } });
+    else if (actions.length || w > target) actions.push({ resize: { width: target } });
     const out = await manipulateAsync(first.uri, actions, { compress: 0.8, format: SaveFormat.JPEG, base64: true });
     return out.base64 ?? null;
   } catch {
