@@ -12,7 +12,7 @@ Köszönöm, hogy jelentkeztél a **Holo Hunter** bétatesztjére! 🎉
 
 A Holo Hunter egy Pokémon-gyűjtemény és árfigyelő app európai gyűjtőknek: lefotózod a lapjaidat (akár egy teljes mappaoldalt), az app felismeri őket, és a **Cardmarket napi árain, euróban** mutatja meg, mennyit érnek.
 
-**A béta alatt minden funkció ingyenes, mindenkinek.** Nincs előfizetés, nincs kártyaadat.
+**A béta ingyenes:** mindenki az ingyenes csomagot kapja, előfizetés és kártyaadat nélkül.
 
 **Telepítés (Android):**
 1. Nyisd meg a telefonodon ezt a linket: [LETÖLTŐLINK]
@@ -44,7 +44,7 @@ Thanks for signing up for the **Holo Hunter** beta! 🎉
 
 Holo Hunter is a Pokémon collection and price tracker for European collectors: snap your cards (even a whole binder page), the app recognises them and shows what they're worth at **Cardmarket's daily prices, in euro**.
 
-**During the beta every feature is free for everyone.** No subscription, no card details.
+**The beta is free:** everyone gets the free plan, no subscription and no card details.
 
 **Install (Android):**
 1. Open this link on your phone: [DOWNLOAD LINK]
