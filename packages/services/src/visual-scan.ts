@@ -518,14 +518,15 @@ export async function similarityTo(db: Db, image: Buffer, ids: string[]): Promis
 
 /** Counts behind the picture matching, for a health check: catalog cards with a picture, and each model's rows. */
 export async function scanModelStatus(db: Db) {
-  const r = (await db.execute<{ pictures: string; b32: string; b16: string; cards: string; attacks: string }>(sql`
+  const r = (await db.execute<{ pictures: string; b32: string; b16: string; cards: string; attacks: string; cm_fixed: string }>(sql`
     select (select count(*) from card where image_url is not null)::text as pictures,
            (select count(*) from card_embedding)::text as b32, (select count(*) from card_embedding_b16)::text as b16,
            (select count(*) from card)::text as cards,
-           (select count(*) from card where enriched_at >= ${process.env.ATTACKS_SINCE ?? '2026-12-12T23:00:00Z'}::timestamptz)::text as attacks`)).rows[0]!;
+           (select count(*) from card where enriched_at >= ${process.env.ATTACKS_SINCE ?? '2026-12-12T23:00:00Z'}::timestamptz)::text as attacks,
+           (select count(*) from card where external_ids ? 'cardmarketFixed')::text as cm_fixed`)).rows[0]!;
   const pictures = Number(r.pictures), b32 = Number(r.b32), b16 = Number(r.b16);
   // cards whose HP and attack names are loaded (the detail fetched since they are saved), of all cards
-  return { pictures, b32, b16, b16Used: b16 >= pictures * 0.9, attacksLoaded: Number(r.attacks), cards: Number(r.cards) };
+  return { pictures, b32, b16, b16Used: b16 >= pictures * 0.9, attacksLoaded: Number(r.attacks), cards: Number(r.cards), cardmarketFixed: Number(r.cm_fixed) };
 }
 
 export async function matchBoth(db: Db, image: Buffer, crops: Buffer[], limit: number) {
