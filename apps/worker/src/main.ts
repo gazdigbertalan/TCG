@@ -89,6 +89,9 @@ if (await redisAvailable(env.redisUrl)) {
   await queue.upsertJobScheduler('embed', { every: 10 * 60 * 1000 }, { name: 'embed' });
   await queue.add('cleanup', {});
   await queue.add('fx', {}, { jobId: 'fx-startup' });
+  // the Cardmarket fix and a card detail run right away too, not only at their next scheduled time
+  await queue.add('cardmarket', {});
+  await queue.add('enrich', {});
 
   const worker = new Worker('catalog', async (job) => {
     const run = jobs[job.name];
