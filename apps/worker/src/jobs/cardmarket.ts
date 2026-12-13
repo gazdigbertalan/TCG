@@ -1,0 +1,85 @@
+import { referencePrice, sql, type Db } from '@tcg/db';
+import type { Logger } from 'pino';
+
+/**
+ * TCGdex sometimes gives two printings one Cardmarket product (Flareon EX RC6 and the full art RC28 both 288515):
+ * their prices are left out there. Cardmarket's own public product list tells them apart: a product is named with
+ * its attacks ("Flareon EX [Flash Fire | Blaze Ball]") in its expansion, and printings that share name and attacks
+ * were listed in card-number order. Each such card gets its own product (external id cardmarketFixed) and its
+ * prices from Cardmarket's public price guide.
+ */
+const BASE = 'https://downloads.s3.cardmarket.com/productCatalog';
+type Product = { idProduct: number; name: string; idExpansion: number };
+type Guide = Record<string, number | null> & { idProduct: number };
+
+export async function fixSharedCardmarket(db: Db, log: Logger) {
+  const get = async <T>(path: string) => {
+    const r = await fetch(`${BASE}/${path}`, { headers: { 'user-agent': 'holo-hunter/1.0 (+https://holohunter.eu)' } });
+    if (!r.ok) throw new Error(`cardmarket ${path}: ${r.status}`);
+    return (await r.json()) as T;
+  };
+  const products = (await get<{ products: Product[] }>('productList/products_singles_6.json')).products;
+  const guideFile = await get<{ createdAt: string; priceGuides: Guide[] }>('priceGuide/price_guide_6.json');
+  const guide = new Map(guideFile.priceGuides.map((g) => [g.idProduct, g]));
+  const asOf = guideFile.createdAt.slice(0, 10);
+  const byId = new Map(products.map((p) => [p.idProduct, p]));
+  const byExp = new Map<number, Product[]>();
+  for (const p of products) byExp.set(p.idExpansion, [...(byExp.get(p.idExpansion) ?? []), p]);
+
+  const rows = (await db.execute<{ id: string; name: string; number: string; moves: string[] | null; variants: Record<string, boolean> | null; cm: string }>(sql`
+    select id, name, number, moves, variants, external_ids->>'cardmarket' as cm from card
+    where external_ids->>'cardmarket' in (select external_ids->>'cardmarket' from card where external_ids ? 'cardmarket'
+      group by 1 having count(*) > 1)`)).rows;
+  const groups = new Map<string, typeof rows>();
+  for (const r of rows) groups.set(r.cm, [...(groups.get(r.cm) ?? []), r]);
+
+  const base = (n: string) => n.split(' [')[0]!.trim().toLowerCase();
+  const attacks = (n: string) => [...(n.match(/\[(.*)\]/)?.[1] ?? '').split('|').map((a) => a.trim().toLowerCase()).filter(Boolean)].sort().join('|');
+  const own = (r: (typeof rows)[number]) => [...(r.moves ?? []).map((m) => m.toLowerCase())].sort().join('|');
+  const numKey = (n: string) => { const m = n.match(/^([a-z]*)(\d+)/i); return m ? [m[1]!.toLowerCase(), Number(m[2])] as const : [n, 0] as const; };
+  const byNumber = (a: (typeof rows)[number], b: (typeof rows)[number]) => {
+    const x = numKey(a.number), y = numKey(b.number);
+    return x[0] === y[0] ? x[1] - y[1] : x[0] < y[0] ? -1 : 1;
+  };
+
+  let fixed = 0, left = 0;
+  for (const [cm, cards] of groups) {
+    const p = byId.get(Number(cm));
+    const inExp = p ? byExp.get(p.idExpansion) ?? [] : [];
+    const out = new Map<string, number>();
+    for (const key of new Set(cards.map((c) => `${c.name.toLowerCase()}#${own(c)}`))) {
+      const [name, atk] = key.split('#') as [string, string];
+      const same = cards.filter((c) => `${c.name.toLowerCase()}#${own(c)}` === key).sort(byNumber);
+      const prods = inExp.filter((q) => base(q.name) === name && (!atk || attacks(q.name) === atk)).sort((a, b) => a.idProduct - b.idProduct);
+      if (prods.length >= same.length) same.forEach((c, i) => out.set(c.id, prods[i]!.idProduct));
+    }
+    // all of the group told apart, each with a product of its own; otherwise none (a wrong price is worse than none)
+    if (out.size !== cards.length || new Set(out.values()).size !== cards.length) { left += cards.length; continue; }
+    for (const c of cards) {
+      const id = out.get(c.id)!, g = guide.get(id);
+      await db.execute(sql`update card set external_ids = external_ids || ${JSON.stringify({ cardmarketFixed: id })}::jsonb where id = ${c.id}::uuid`);
+      await db.execute(sql`delete from reference_price where card_id = ${c.id}::uuid and source = 'cardmarket'`);
+      if (!g) continue;
+      const v = c.variants ?? {};
+      const primary = v.normal === false && v.holo ? 'holo' : 'normal';
+      const points: { variant: string; priceType: string; value: number }[] = [];
+      const push = (variant: string, suffix: string) => {
+        for (const [field, priceType] of [['trend', 'trend'], ['avg30', 'avg30'], ['avg7', 'avg7'], ['low', 'low']] as const) {
+          const x = g[`${field}${suffix}`];
+          if (typeof x === 'number' && x > 0) points.push({ variant, priceType, value: x });
+        }
+      };
+      push(primary, '');
+      if (v.reverse) push('reverse', '-holo');
+      if (points.length) {
+        await db.insert(referencePrice).values(points.map((pt) => ({
+          cardId: c.id, variant: pt.variant, gradeKey: 'raw', source: 'cardmarket', priceType: pt.priceType,
+          value: pt.value.toFixed(2), currency: 'EUR', asOfDate: asOf,
+        }))).onConflictDoNothing();
+      }
+      fixed++;
+    }
+  }
+  log.info({ groups: groups.size, fixed, left }, 'cardmarket: shared products told apart');
+  return { groups: groups.size, fixed, left };
+}

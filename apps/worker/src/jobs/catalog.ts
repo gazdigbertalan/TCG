@@ -137,13 +137,17 @@ export async function saveCardDetail(db: Db, source: CatalogSource, cardId: stri
   let prices = d.prices;
   const cm = d.externalIds?.cardmarket;
   if (cm != null) {
-    const twins = await db.execute<{ id: string }>(sql`
-      select id from card where external_ids->>'cardmarket' = ${String(cm)} and id <> ${cardId}::uuid`);
-    if (twins.rows.length) {
+    // (a card the Cardmarket job told apart keeps the price of its own product: cardmarketFixed)
+    const twins = await db.execute<{ id: string; fixed: boolean }>(sql`
+      select id, external_ids ? 'cardmarketFixed' as fixed from card
+      where external_ids->>'cardmarket' = ${String(cm)} or id = ${cardId}::uuid`);
+    if (twins.rows.length > 1) {
       prices = prices.filter((p) => p.source !== 'cardmarket');
-      const ids = [cardId, ...twins.rows.map((r) => String(r.id))];
-      await db.execute(sql`delete from reference_price where source = 'cardmarket'
-        and card_id = any(array[${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)}])`);
+      const ids = twins.rows.filter((r) => !r.fixed).map((r) => String(r.id));
+      if (ids.length) {
+        await db.execute(sql`delete from reference_price where source = 'cardmarket'
+          and card_id = any(array[${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)}])`);
+      }
     }
   }
 

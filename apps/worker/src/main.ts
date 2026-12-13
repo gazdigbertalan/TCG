@@ -17,6 +17,7 @@ import { env, log } from './env.js';
 import { alertsJob } from './jobs/alerts.js';
 import { enrichCards, syncSets } from './jobs/catalog.js';
 import { fillMissingImages } from './jobs/images.js';
+import { fixSharedCardmarket } from './jobs/cardmarket.js';
 
 const { db, pool } = createDb(env.databaseUrl);
 const catalogSource = new TcgdexCatalogSource({ lang: env.tcgdexLang });
@@ -33,6 +34,7 @@ const jobs: Record<string, () => Promise<unknown>> = {
   cleanup: () => cleanup(db),
   // pictures for cards TCGdex has none for
   images: () => fillMissingImages(db, log),
+  cardmarket: () => fixSharedCardmarket(db, log),
   // image fingerprints for the camera scanner: a batch per run until every card has one, then only new cards
   // both picture models (the multi-card scan uses both); after the shipped file only new cards are left to do
   embed: async () => (env.embedBatch > 0
@@ -82,6 +84,7 @@ if (await redisAvailable(env.redisUrl)) {
   await queue.upsertJobScheduler('fx-sync', { pattern: '23 16,18 * * 1-5', tz: 'Europe/Berlin' }, { name: 'fx' });
   await queue.upsertJobScheduler('alerts', { every: env.alertsEveryMin * 60 * 1000 }, { name: 'alerts' });
   await queue.upsertJobScheduler('images', { every: 6 * 60 * 60 * 1000 }, { name: 'images' });
+  await queue.upsertJobScheduler('cardmarket', { pattern: '41 4 * * *', tz: 'Europe/Budapest' }, { name: 'cardmarket' });
   await queue.upsertJobScheduler('cleanup', { every: 3 * 60 * 60 * 1000 }, { name: 'cleanup' });
   await queue.upsertJobScheduler('embed', { every: 10 * 60 * 1000 }, { name: 'embed' });
   await queue.add('cleanup', {});
@@ -119,6 +122,10 @@ if (await redisAvailable(env.redisUrl)) {
   run('cleanup');
   run('images');
   run('alerts');
+  // the card detail and the Cardmarket fix right away too: a deploy more often than every 30 minutes must not
+  // keep putting off the card detail
+  run('enrich');
+  run('cardmarket');
   every('alerts', env.alertsEveryMin);
   every('enrich', 30);
   every('fx', 6 * 60);
@@ -126,6 +133,7 @@ if (await redisAvailable(env.redisUrl)) {
   every('cleanup', 3 * 60);
   every('images', 6 * 60);
   every('embed', 10);
+  every('cardmarket', 24 * 60);
   closers.push(() => chain);
   log.info({ alertsEveryMin: env.alertsEveryMin }, 'worker started (in-process scheduler)');
 }
