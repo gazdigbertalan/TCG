@@ -24,6 +24,8 @@ export interface ScanCandidate {
 
 /** HP and ability / attack names as evidence (measured: 28 photos 23 -> 24, nothing worse, no wrong sure) */
 const TEXT_EXTRA = process.env.TEXT_EXTRA !== '0';
+/** how closely a read line must hold an ability / attack name (pg_trgm word similarity) */
+const MOVE_SIM = Number(process.env.MOVE_SIM ?? 0.6);
 
 export interface ScanMatch {
   candidates: ScanCandidate[];
@@ -54,7 +56,15 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
   const lines = [...new Set((TEXT_EXTRA ? t.lines ?? [] : []).map(flat).filter((l) => l.length >= 5 && l.length <= 40))].slice(0, 40);
   const linesSql = lines.length ? sql`array[${sql.join(lines.map((l) => sql`${l}`), sql`, `)}]::text[]` : null;
   const moveFlat = sql`trim(regexp_replace(lower(m), '[^a-z0-9]+', ' ', 'g'))`;
-  const moveFilter = linesSql ? sql`exists (select 1 from unnest(c.moves) m where ${moveFlat} = any(${linesSql}))` : sql`false`;
+  // the catalog's ability / attack names the read lines hold, OCR noise and all: "sability initialization" holds
+  // Initialization, "volt gyclone" is Volt Cyclone (word similarity; 6+ letters, so short words do not match by chance)
+  const moves = linesSql
+    ? (await db.execute<{ m: string }>(sql`
+        with mv as (select distinct ${moveFlat} as m from card, unnest(card.moves) m)
+        select m from mv where length(m) >= 6 and exists (select 1 from unnest(${linesSql}) l where word_similarity(m, l) >= ${MOVE_SIM})`)).rows.map((x) => String(x.m))
+    : [];
+  const movesSql = moves.length ? sql`array[${sql.join(moves.map((m) => sql`${m}`), sql`, `)}]::text[]` : null;
+  const moveFilter = movesSql ? sql`exists (select 1 from unnest(c.moves) m where ${moveFlat} = any(${movesSql}))` : sql`false`;
 
   const r = await db.execute<Record<string, unknown>>(sql`
     with scored as (
@@ -69,7 +79,7 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
              ${t.illustrator ? sql`(similarity(lower(coalesce(c.illustrator, '')), ${t.illustrator}) > 0.5)` : sql`false`} as illus_match,
              ${TEXT_EXTRA && t.hp ? sql`(c.hp = ${t.hp})` : sql`false`} as hp_match,
              ${TEXT_EXTRA && t.hp ? sql`(c.hp is not null and c.hp <> ${t.hp})` : sql`false`} as hp_other,
-             ${linesSql ? sql`(select count(*) from unnest(c.moves) m where exists (select 1 from unnest(${linesSql}) l where similarity(${moveFlat}, l) >= 0.75))` : sql`0`}::int as move_hits
+             ${movesSql ? sql`(select count(*) from unnest(c.moves) m where ${moveFlat} = any(${movesSql}))` : sql`0`}::int as move_hits
       from card c join card_set s on s.id = c.set_id
       where ${numberFilter} or ${nameFilter} or ${moveFilter}
     )

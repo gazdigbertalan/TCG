@@ -52,7 +52,7 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
   if (!ids.length || (!parsed.names.length && !parsed.number)) return { order: ids, read, changed: false };
   const found = (await matchScan(db, parsed, 60)).candidates;
   const evidence = new Map(found.map((c) => [c.id, c] as const));
-  const firstFits = await firstGuessFits(db, ids[0]!, parsed.names);
+  const firstFits = await firstGuessFits(db, ids[0]!, parsed.names, lines);
   const order = rerankOrder(ids, evidence, !!parsed.setTotal, firstFits);
   // why the order changed and where the new first guess stood among the picture's guesses (beyond 10: only the
   // longer list of 50 had it)
@@ -65,6 +65,14 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
   // the Pokémon (or trainer) the text names: a 4+ letter word of the best text match's name that the read text
   // contains, OCR noise and all ("gldewgong" → dewgong, "salamencex" → salamence); every card with it in its name
   // is a candidate (Salamence, Salamence ex, Mega Salamence ex…), and the picture picks among them
+  // Two ability / attack names of one card read off the cut-out ("initialization", "volt cyclone" on Iron Thorns ex)
+  // when its name was not readable: that card's printings come in, and the picture picks among them
+  const byMoves = found.find((c) => (c.moveHits ?? 0) >= 2 && !ids.includes(c.id));
+  if (byMoves) {
+    const fam = (await matchScan(db, { names: [byMoves.name] }, 40)).candidates.filter((c) => c.imageUrl && c.name === byMoves.name);
+    const r = await bringIn(db, image, ids, fam.length ? fam : [byMoves]);
+    if (r) return { order: r.order, read, changed: true, added: r.added, why: 'moves', fromRank: ids.indexOf(r.added[0]!.id) + 1 };
+  }
   const best = found[0];
   if (!best || (best.nameScore ?? 0) < 0.5) return { order, read, changed: false };
   const readText = parsed.names.join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -76,12 +84,18 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
   const narrowed = all.filter((c) => kinds.every((k) => tokens(c.name).includes(k)));
   const family = narrowed.length ? narrowed : all;
   if (!family.length) return { order, read, changed: false };
+  const r = await bringIn(db, image, ids, family);
+  if (!r) return { order, read, changed: false };
+  return { order: r.order, read, changed: true, added: r.added, why: 'named', fromRank: ids.indexOf(r.added[0]!.id) + 1 };
+}
+
+/** the cut-out picture picks among the cards the text brought in; they must look about as much like it as the
+ *  picture's first guess does (a word read off an attack, "aura jab", must not replace a card the picture found) */
+async function bringIn(db: Db, image: Buffer, ids: string[], family: ScanCandidate[]): Promise<{ order: string[]; added: ScanCandidate[] } | null> {
   const sim = await similarityTo(db, image, [ids[0]!, ...family.map((c) => c.id)]);
   const added = family.filter((c) => sim.has(c.id)).sort((x, y) => sim.get(y.id)! - sim.get(x.id)!).slice(0, 3);
-  // the named card must also look about as much like the cut-out as the picture's first guess does: a word read
-  // off an attack ("aura jab") must not replace a card the picture found
-  if (!added.length || sim.get(added[0]!.id)! < (sim.get(ids[0]!) ?? 0) - NAMED_SLACK) return { order, read, changed: false };
-  return { order: [...added.map((c) => c.id), ...ids.filter((id) => !added.some((c) => c.id === id))], read, changed: true, added, why: 'named', fromRank: ids.indexOf(added[0]!.id) + 1 };
+  if (!added.length || sim.get(added[0]!.id)! < (sim.get(ids[0]!) ?? 0) - NAMED_SLACK) return null;
+  return { order: [...added.map((c) => c.id), ...ids.filter((id) => !added.some((c) => c.id === id))], added };
 }
 
 /** how much less (sum of both models' cosine) the named card may look like the cut-out than the first guess */
@@ -114,9 +128,18 @@ export function nameFits(read: string, cardName: string): boolean {
   return shares && got.filter((w) => SUFFIX.has(w)).every((w) => have.includes(w));
 }
 
-async function firstGuessFits(db: Db, id: string, names: string[]): Promise<boolean> {
-  if (!names.length) return false;
-  const r = await db.execute<{ name: string }>(sql`select name from card where id = ${id}::uuid`);
+/**
+ * Whether the read text confirms the first guess: its name fits, or one of its ability / attack names is on the
+ * card ("hydro splash" on Wishiwashi ex). A name that crept in from the next card in the binder ("decidueye ex")
+ * must not replace a guess whose own attack was read.
+ */
+async function firstGuessFits(db: Db, id: string, names: string[], lines: string[] = []): Promise<boolean> {
+  const r = await db.execute<{ name: string; moves: string[] | null }>(sql`select name, moves from card where id = ${id}::uuid`);
   const name = String(r.rows[0]?.name ?? '');
-  return names.some((n) => nameFits(n, name));
+  if (names.some((n) => nameFits(n, name))) return true;
+  const text = lines.join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  return (r.rows[0]?.moves ?? []).some((m) => {
+    const w = m.toLowerCase().replace(/[^a-z0-9]+/g, '');
+    return w.length >= 6 && readContains(text, w);
+  });
 }
