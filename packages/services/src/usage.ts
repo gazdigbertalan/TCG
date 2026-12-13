@@ -85,5 +85,12 @@ export async function cleanup(db: Db, o: { listingDays?: number; askDays?: numbe
       await db.execute(sql.raw(`vacuum full ${t}`)).then(() => compacted.push(t), () => undefined);
     }
   }
+  // A full database (the plan's limit) has no room left to rewrite a table: the eBay price history goes (it builds up
+  // again from the next fetches; only its price-drop watching starts over), then the listings are rewritten again
+  const size = async () => Number((await db.execute<{ b: string }>(sql`select pg_database_size(current_database())::text as b`)).rows[0]?.b ?? 0);
+  if (!compacted.includes('listing') && (await size()) > 900e6) {
+    await db.execute(sql`truncate listing_price_snapshot`).then(() => compacted.push('listing_price_snapshot (emptied)'), () => undefined);
+    await db.execute(sql`vacuum full listing`).then(() => compacted.push('listing'), () => undefined);
+  }
   return { listings, notifications, payloads, asks, fetches, usage, prices, compacted };
 }
