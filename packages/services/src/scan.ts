@@ -22,6 +22,8 @@ export interface ScanCandidate {
   moveHits?: number;
   /** an attack read off the card that only cards of this name have */
   ownMove?: boolean;
+  /** attack names read off the card exactly (not just closely) */
+  exactMoves?: number;
 }
 
 /** HP and ability / attack names as evidence (measured: 28 photos 23 -> 24, nothing worse, no wrong sure) */
@@ -61,13 +63,18 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
   // the catalog's ability / attack names the read lines hold, OCR noise and all: "sability initialization" holds
   // Initialization, "volt gyclone" is Volt Cyclone (word similarity; 6+ letters, so short words do not match by chance)
   const moveRows = linesSql
-    ? (await db.execute<{ m: string; names: number }>(sql`
+    ? (await db.execute<{ m: string; names: number; exact: boolean }>(sql`
         with mv as (select ${moveFlat} as m, count(distinct card.name)::int as names from card, unnest(card.moves) m group by 1)
-        select m, names from mv where length(m) >= 6 and exists (select 1 from unnest(${linesSql}) l where word_similarity(m, l) >= ${MOVE_SIM})`)).rows
+        select m, names, exists (select 1 from unnest(${linesSql}) l where (' ' || l || ' ') like ('% ' || m || ' %')) as exact
+        from mv where length(m) >= 6 and exists (select 1 from unnest(${linesSql}) l where word_similarity(m, l) >= ${MOVE_SIM})`)).rows
     : [];
   const moves = moveRows.map((x) => String(x.m));
-  // an attack only one card name has ("Crisis Vine": M Venusaur EX), long enough not to be read by chance
-  const ownMoves = moveRows.filter((x) => Number(x.names) === 1 && String(x.m).length >= 8).map((x) => String(x.m));
+  // read exactly (letters and digits, whole words): only these may decide on their own, so a misread, similar
+  // attack name cannot hit a one-of-a-kind attack by chance
+  const exactMoves = moveRows.filter((x) => x.exact === true).map((x) => String(x.m));
+  const exactSql = exactMoves.length ? sql`array[${sql.join(exactMoves.map((m) => sql`${m}`), sql`, `)}]::text[]` : null;
+  // an attack only one card name has ("Sky Return" is not: Shaymin, Shaymin EX, Emolga), long enough not to be read by chance
+  const ownMoves = moveRows.filter((x) => x.exact === true && Number(x.names) === 1 && String(x.m).length >= 8).map((x) => String(x.m));
   const ownSql = ownMoves.length ? sql`array[${sql.join(ownMoves.map((m) => sql`${m}`), sql`, `)}]::text[]` : null;
   const movesSql = moves.length ? sql`array[${sql.join(moves.map((m) => sql`${m}`), sql`, `)}]::text[]` : null;
   const moveFilter = movesSql ? sql`exists (select 1 from unnest(c.moves) m where ${moveFlat} = any(${movesSql}))` : sql`false`;
@@ -86,7 +93,8 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
              ${TEXT_EXTRA && t.hp ? sql`(c.hp = ${t.hp})` : sql`false`} as hp_match,
              ${TEXT_EXTRA && t.hp ? sql`(c.hp is not null and c.hp <> ${t.hp})` : sql`false`} as hp_other,
              ${movesSql ? sql`(select count(*) from unnest(c.moves) m where ${moveFlat} = any(${movesSql}))` : sql`0`}::int as move_hits,
-             ${ownSql ? sql`exists (select 1 from unnest(c.moves) m where ${moveFlat} = any(${ownSql}))` : sql`false`} as own_move
+             ${ownSql ? sql`exists (select 1 from unnest(c.moves) m where ${moveFlat} = any(${ownSql}))` : sql`false`} as own_move,
+             ${exactSql ? sql`(select count(*) from unnest(c.moves) m where ${moveFlat} = any(${exactSql}))` : sql`0`}::int as exact_moves
       from card c join card_set s on s.id = c.set_id
       where ${numberFilter} or ${nameFilter} or ${moveFilter}
     )
@@ -133,6 +141,7 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
     hpMatch: !!x.hp_match,
     moveHits: Number(x.move_hits ?? 0),
     ownMove: x.own_move === true,
+    exactMoves: Number(x.exact_moves ?? 0),
   }));
   const [a, b] = candidates;
   // confident: number + (name or set) agree, and the runner-up is clearly behind; when a name was read it must
