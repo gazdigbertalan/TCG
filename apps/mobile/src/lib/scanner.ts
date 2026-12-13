@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Image, Platform } from 'react-native';
 
 /**
  * Camera and on-device OCR are native modules that older app builds do not have: load them lazily so
@@ -114,7 +114,11 @@ export async function cardPhoto(uri: string, frame?: ScanFrame, width?: number):
   if (!manipulator) return null;
   const { manipulateAsync, SaveFormat } = manipulator;
   try {
-    const first = await manipulateAsync(uri, [{ resize: { width: Math.max(1000, width ?? 0) } }], { compress: 0.9, format: SaveFormat.JPEG });
+    // never enlarged: a 2000 px Facebook picture stretched to 2048 px and saved twice was already enough to lose a
+    // card (Shaymin EX: right on the picture as saved, wrong on the stretched copy)
+    const origW = await new Promise<number>((ok) => Image.getSize(uri, (w) => ok(w), () => ok(Infinity)));
+    const want = Math.max(1000, width ?? 0);
+    const first = await manipulateAsync(uri, origW > want ? [{ resize: { width: want } }] : [], { compress: 0.95, format: SaveFormat.JPEG });
     const actions: import('expo-image-manipulator').Action[] = [];
     const { width: w, height: h } = first;
     // a picture turned the other way than the screen: where the frame lies is unknown, so keep it whole
@@ -125,7 +129,9 @@ export async function cardPhoto(uri: string, frame?: ScanFrame, width?: number):
     }
     // a gallery picture keeps more detail: the server has to find the card in it, and a small card in a
     // 448 px picture loses too much (28 test photos: 18 right at 448 px, 22 at 768 px)
-    actions.push({ resize: { width: width ?? (frame ? 448 : 768) } });
+    // the camera's framed cut-out is brought to the size the server expects; a gallery picture is only made smaller
+    const target = width ?? (frame ? 448 : 768);
+    if (actions.length || w > target) actions.push({ resize: { width: target } });
     const out = await manipulateAsync(first.uri, actions, { compress: 0.8, format: SaveFormat.JPEG, base64: true });
     return out.base64 ?? null;
   } catch {
