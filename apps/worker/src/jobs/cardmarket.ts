@@ -62,7 +62,9 @@ export async function fixSharedCardmarket(db: Db, log: Logger) {
       const prods = inExp.filter((q) => !taken.has(q.idProduct) && base(q.name) === name && (!atk || attacks(q.name) === atk)).sort((a, b) => a.idProduct - b.idProduct);
       // as many products as cards (checked against TCGdex on the cards it maps alone: same attacks paired in number
       // order agree 98.7% this way, 96% when spare products are allowed); otherwise left out
-      if (prods.length === same.length) same.forEach((c, i) => out.set(c.id, prods[i]!.idProduct));
+      // and not across numbering styles: Skyridge's holo H19 and regular 20 Magneton were listed the other way round
+      const styles = new Set(same.map((c) => numKey(c.number)[0]));
+      if (prods.length === same.length && styles.size === 1) same.forEach((c, i) => out.set(c.id, prods[i]!.idProduct));
     }
     // all of the group told apart, each with a product of its own; otherwise none but the hand-checked ones (a wrong
     // price is worse than none)
