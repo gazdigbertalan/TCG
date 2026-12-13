@@ -518,11 +518,13 @@ export async function similarityTo(db: Db, image: Buffer, ids: string[]): Promis
 
 /** Counts behind the picture matching, for a health check: catalog cards with a picture, and each model's rows. */
 /** the largest tables (with their indexes and dead rows), MB */
-async function largestTables(db: Db): Promise<Record<string, number>> {
-  const r = await db.execute<{ name: string; bytes: string }>(sql`
-    select c.relname as name, pg_total_relation_size(c.oid)::text as bytes from pg_class c join pg_namespace n on n.oid = c.relnamespace
+async function largestTables(db: Db): Promise<Record<string, string>> {
+  const r = await db.execute<{ name: string; bytes: string; live: string | null; dead: string | null }>(sql`
+    select c.relname as name, pg_total_relation_size(c.oid)::text as bytes, st.n_live_tup::text as live, st.n_dead_tup::text as dead
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace left join pg_stat_user_tables st on st.relid = c.oid
     where n.nspname = 'public' and c.relkind = 'r' order by pg_total_relation_size(c.oid) desc limit 8`);
-  return Object.fromEntries(r.rows.map((x) => [x.name, Math.round(Number(x.bytes) / 1e6)]));
+  // MB, and the rows in use / dead (deleted or updated, waiting for VACUUM)
+  return Object.fromEntries(r.rows.map((x) => [x.name, `${Math.round(Number(x.bytes) / 1e6)} MB, ${x.live ?? '?'} live / ${x.dead ?? '?'} dead`]));
 }
 
 export async function scanModelStatus(db: Db) {
