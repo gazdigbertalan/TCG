@@ -26,6 +26,8 @@ type Item = {
   pick: number;
   added?: boolean;
   verdict?: ScanVerdict;
+  /** the page match failed and the single match stood in (why, for the test log) */
+  fellBack?: string;
   /** test mode: the tester marked the picture's own first guess (before the text moved one) as the exact card */
   beforeRight?: boolean;
   /** the card's own text moved another guess to the top */
@@ -108,14 +110,19 @@ export default function ScanBatchScreen() {
           return [p?.names?.[0], p?.number ? `${p.number}${p.setTotal ? `/${p.setTotal}` : ''}` : ''].filter(Boolean).join(' · ');
         };
         // every card in the picture; an older server without it: the single match
-        const found = image ? await multiMatch(image, lines, GUESSES, debug).catch(async () => [await imageMatch(image, lines, false)]) : [await textMatch(lines)];
+        // (the test log says when the page match failed and the single match stood in: a server restarting, …)
+        let fellBack = '';
+        const found = image ? await multiMatch(image, lines, GUESSES, debug).catch(async (e: unknown) => {
+          fellBack = `több lapos felismerés hiba (${e instanceof Error ? e.message.slice(0, 60) : 'ismeretlen'}), egy lapos tartalék`;
+          return [await imageMatch(image, lines, false)];
+        }) : [await textMatch(lines)];
         const cards = found.filter((m) => m.candidates.length);
         if (!cards.length) { patch(key, { state: 'failed' }); continue; }
         const reqMs = cards[0]?.ms;
         replace(key, cards.map((m, j) => ({
           ...pic, key: `${key}:${j}`, state: 'done' as const, m, pick: 0,
           before: m.candidates[0] ? label(m.candidates[0]) : undefined, batchMs: reqMs, ms: reqMs != null ? Math.round(reqMs / cards.length) : undefined,
-          read: cards.length > 1 ? '' : readOf(m), ...(cards.length > 1 ? { k: j + 1, n: cards.length } : {}),
+          read: cards.length > 1 ? '' : readOf(m), ...(cards.length > 1 ? { k: j + 1, n: cards.length } : {}), fellBack,
         })));
         // a binder page: the picture's text cannot be split by card, so each unsure card is cut out of the full
         // photo and read on its own; that text decides among the card's own picture guesses
@@ -181,7 +188,7 @@ export default function ScanBatchScreen() {
       fromRank: it.reranked ? it.fromRank : undefined,
       candidates: it.m.candidates.slice(0, 3).map(label),
       price1: it.m.candidates[0]?.priceHint ? `${it.m.candidates[0].priceHint.value.toFixed(2)} ${it.m.candidates[0].priceHint.currency} ${it.m.candidates[0].priceHint.source ?? ''}`.trim() : '',
-      note: [it.name, it.n ? `${it.k}/${it.n}. lap` : '', it.reranked ? 'a lap szövege átrendezte' : '', it.m?.debugId ? `kép: ${it.m.debugId}` : '', it.rawLines ? `olvasott: ${it.rawLines}` : ''].filter(Boolean).join(' · '),
+      note: [it.name, it.n ? `${it.k}/${it.n}. lap` : '', it.reranked ? 'a lap szövege átrendezte' : '', it.m?.debugId ? `kép: ${it.m.debugId}` : '', it.fellBack ?? '', it.rawLines ? `olvasott: ${it.rawLines}` : ''].filter(Boolean).join(' · '),
     }).catch(() => {});
     patch(key, { verdict });
   };
