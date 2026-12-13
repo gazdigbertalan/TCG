@@ -64,30 +64,50 @@ export async function fixSharedCardmarket(db: Db, log: Logger) {
       continue;
     }
     for (const c of cards) {
-      const id = out.get(c.id)!, g = guide.get(id);
+      const id = out.get(c.id)!;
       await db.execute(sql`update card set external_ids = external_ids || ${JSON.stringify({ cardmarketFixed: id })}::jsonb where id = ${c.id}::uuid`);
       await db.execute(sql`delete from reference_price where card_id = ${c.id}::uuid and source = 'cardmarket'`);
-      if (!g) continue;
-      const v = c.variants ?? {};
-      const primary = v.normal === false && v.holo ? 'holo' : 'normal';
-      const points: { variant: string; priceType: string; value: number }[] = [];
-      const push = (variant: string, suffix: string) => {
-        for (const [field, priceType] of [['trend', 'trend'], ['avg30', 'avg30'], ['avg7', 'avg7'], ['low', 'low']] as const) {
-          const x = g[`${field}${suffix}`];
-          if (typeof x === 'number' && x > 0) points.push({ variant, priceType, value: x });
-        }
-      };
-      push(primary, '');
-      if (v.reverse) push('reverse', '-holo');
-      if (points.length) {
-        await db.insert(referencePrice).values(points.map((pt) => ({
-          cardId: c.id, variant: pt.variant, gradeKey: 'raw', source: 'cardmarket', priceType: pt.priceType,
-          value: pt.value.toFixed(2), currency: 'EUR', asOfDate: asOf,
-        }))).onConflictDoNothing();
-      }
       fixed++;
     }
   }
-  log.info({ groups: groups.size, fixed, left }, 'cardmarket: shared products told apart');
-  return { groups: groups.size, fixed, left };
+
+  // every card's Cardmarket price straight from Cardmarket's price guide (a day fresher than TCGdex's copy of it):
+  // its own product, or the one told apart above; none for a product shared by printings not told apart
+  const all = (await db.execute<{ id: string; variants: Record<string, boolean> | null; cm: string }>(sql`
+    select id, variants, coalesce(external_ids->>'cardmarketFixed', external_ids->>'cardmarket') as cm from card
+    where external_ids ? 'cardmarketFixed' or (external_ids ? 'cardmarket' and external_ids->>'cardmarket' not in (
+      select external_ids->>'cardmarket' from card where external_ids ? 'cardmarket' group by 1 having count(*) > 1))`)).rows;
+  const values: (typeof referencePrice.$inferInsert)[] = [];
+  for (const c of all) {
+    const g = guide.get(Number(c.cm));
+    if (g) values.push(...pricePoints(g, c.variants).map((pt) => ({
+      cardId: c.id, variant: pt.variant, gradeKey: 'raw', source: 'cardmarket', priceType: pt.priceType,
+      value: pt.value.toFixed(2), currency: 'EUR', asOfDate: asOf,
+    })));
+  }
+  for (let i = 0; i < values.length; i += 2000) {
+    await db.insert(referencePrice).values(values.slice(i, i + 2000)).onConflictDoUpdate({
+      target: [referencePrice.cardId, referencePrice.variant, referencePrice.gradeKey, referencePrice.source, referencePrice.priceType, referencePrice.asOfDate],
+      set: { value: sql`excluded.value`, currency: sql`excluded.currency` },
+    });
+  }
+  log.info({ groups: groups.size, fixed, left, priced: all.length, prices: values.length, asOf }, 'cardmarket: price guide applied');
+  return { groups: groups.size, fixed, left, priced: all.length, asOf };
+}
+
+/** a guide row as the card's price points: its main printing (holo-only cards: holo), and reverse holo when it has one */
+function pricePoints(g: Guide, variants: Record<string, boolean> | null) {
+  const v = variants ?? {};
+  const primary = v.normal === false && v.holo ? 'holo' : 'normal';
+  const points: { variant: string; priceType: string; value: number }[] = [];
+  const push = (variant: string, suffix: string) => {
+    for (const [field, priceType] of [['trend', 'trend'], ['avg30', 'avg30'], ['avg7', 'avg7'], ['low', 'low']] as const) {
+      const x = g[`${field}${suffix}`];
+      if (typeof x === 'number' && x > 0) points.push({ variant, priceType, value: x });
+    }
+  };
+  push(primary, '');
+  // Cardmarket's "-holo" columns are the reverse-holo printing for cards that have one
+  if (v.reverse) push('reverse', '-holo');
+  return points;
 }

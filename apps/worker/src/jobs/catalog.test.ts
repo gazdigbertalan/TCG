@@ -54,7 +54,8 @@ describe('catalog sync', () => {
     const c = await db.execute<{ rarity: string; external_ids: Record<string, unknown>; n: number }>(sql`
       select c.rarity, c.external_ids, (select count(*)::int from reference_price rp where rp.card_id = c.id) as n
       from card c where c.catalog_key = 'faketest:set1-001'`);
-    expect(c.rows[0]).toMatchObject({ rarity: 'Rare', n: 2, external_ids: { faketest: 'set1-001', cardmarket: 123 } });
+    // the TCGplayer price only: Cardmarket prices come from Cardmarket's own price guide (jobs/cardmarket.ts)
+    expect(c.rows[0]).toMatchObject({ rarity: 'Rare', n: 1, external_ids: { faketest: 'set1-001', cardmarket: 123 } });
     // already enriched → nothing left to do
     expect((await enrichCards(db, fake, log, { limit: 10 })).requested).toBe(0);
   });

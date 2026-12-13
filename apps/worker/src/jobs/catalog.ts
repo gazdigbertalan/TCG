@@ -134,7 +134,8 @@ export async function saveCardDetail(db: Db, source: CatalogSource, cardId: stri
 
   // TCGdex sometimes gives two printings the same Cardmarket product (Flareon EX RC6 and the full art RC28 both
   // 288515): its price is then one of them, unknown which, so neither shows a Cardmarket price
-  let prices = d.prices;
+  // Cardmarket prices come straight from Cardmarket's price guide (jobs/cardmarket.ts), TCGPlayer's from TCGdex
+  let prices = d.prices.filter((p) => p.source !== 'cardmarket');
   const cm = d.externalIds?.cardmarket;
   if (cm != null) {
     // (a card the Cardmarket job told apart keeps the price of its own product: cardmarketFixed)
