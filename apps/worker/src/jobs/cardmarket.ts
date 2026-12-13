@@ -1,5 +1,6 @@
 import { referencePrice, sql, type Db } from '@tcg/db';
 import type { Logger } from 'pino';
+import manual from './cardmarket-manual.json' with { type: 'json' };
 
 /**
  * TCGdex sometimes gives two printings one Cardmarket product (Flareon EX RC6 and the full art RC28 both 288515):
@@ -26,8 +27,8 @@ export async function fixSharedCardmarket(db: Db, log: Logger) {
   const byExp = new Map<number, Product[]>();
   for (const p of products) byExp.set(p.idExpansion, [...(byExp.get(p.idExpansion) ?? []), p]);
 
-  const rows = (await db.execute<{ id: string; name: string; number: string; moves: string[] | null; variants: Record<string, boolean> | null; cm: string }>(sql`
-    select id, name, number, moves, variants, external_ids->>'cardmarket' as cm from card
+  const rows = (await db.execute<{ id: string; name: string; number: string; moves: string[] | null; variants: Record<string, boolean> | null; cm: string; tcgdex: string | null }>(sql`
+    select id, name, number, moves, variants, external_ids->>'cardmarket' as cm, external_ids->>'tcgdex' as tcgdex from card
     where external_ids->>'cardmarket' in (select external_ids->>'cardmarket' from card where external_ids ? 'cardmarket'
       group by 1 having count(*) > 1)`)).rows;
   const groups = new Map<string, typeof rows>();
@@ -47,23 +48,32 @@ export async function fixSharedCardmarket(db: Db, log: Logger) {
     const p = byId.get(Number(cm));
     const inExp = p ? byExp.get(p.idExpansion) ?? [] : [];
     const out = new Map<string, number>();
-    for (const key of new Set(cards.map((c) => `${c.name.toLowerCase()}#${own(c)}`))) {
+    // checked by hand first (docs/cardmarket): those cards and their products are settled
+    const hand = new Map(cards.flatMap((c) => {
+      const id = c.tcgdex ? (manual.mapping as Record<string, number>)[c.tcgdex] : undefined;
+      return id ? [[c.id, id] as const] : [];
+    }));
+    for (const [id, prod] of hand) out.set(id, prod);
+    const taken = new Set(hand.values());
+    const open = cards.filter((c) => !hand.has(c.id));
+    for (const key of new Set(open.map((c) => `${c.name.toLowerCase()}#${own(c)}`))) {
       const [name, atk] = key.split('#') as [string, string];
-      const same = cards.filter((c) => `${c.name.toLowerCase()}#${own(c)}` === key).sort(byNumber);
-      const prods = inExp.filter((q) => base(q.name) === name && (!atk || attacks(q.name) === atk)).sort((a, b) => a.idProduct - b.idProduct);
+      const same = open.filter((c) => `${c.name.toLowerCase()}#${own(c)}` === key).sort(byNumber);
+      const prods = inExp.filter((q) => !taken.has(q.idProduct) && base(q.name) === name && (!atk || attacks(q.name) === atk)).sort((a, b) => a.idProduct - b.idProduct);
       // as many products as cards (checked against TCGdex on the cards it maps alone: same attacks paired in number
       // order agree 98.7% this way, 96% when spare products are allowed); otherwise left out
       if (prods.length === same.length) same.forEach((c, i) => out.set(c.id, prods[i]!.idProduct));
     }
-    // all of the group told apart, each with a product of its own; otherwise none (a wrong price is worse than none)
+    // all of the group told apart, each with a product of its own; otherwise none but the hand-checked ones (a wrong
+    // price is worse than none)
     if (out.size !== cards.length || new Set(out.values()).size !== cards.length) {
-      left += cards.length;
-      const ids = cards.map((c) => sql`${c.id}::uuid`);
+      for (const [k, v] of [...out]) if (!hand.has(k) || [...out.values()].filter((x) => x === v).length > 1) out.delete(k);
+      left += cards.length - out.size;
+      const ids = cards.filter((c) => !out.has(c.id)).map((c) => sql`${c.id}::uuid`);
       await db.execute(sql`update card set external_ids = external_ids - 'cardmarketFixed' where id = any(array[${sql.join(ids, sql`, `)}])`);
       await db.execute(sql`delete from reference_price where source = 'cardmarket' and card_id = any(array[${sql.join(ids, sql`, `)}])`);
-      continue;
     }
-    for (const c of cards) {
+    for (const c of cards.filter((x) => out.has(x.id))) {
       const id = out.get(c.id)!;
       await db.execute(sql`update card set external_ids = external_ids || ${JSON.stringify({ cardmarketFixed: id })}::jsonb where id = ${c.id}::uuid`);
       await db.execute(sql`delete from reference_price where card_id = ${c.id}::uuid and source = 'cardmarket'`);
@@ -103,7 +113,8 @@ function pricePoints(g: Guide, variants: Record<string, boolean> | null) {
   const push = (variant: string, suffix: string) => {
     for (const [field, priceType] of [['trend', 'trend'], ['avg30', 'avg30'], ['avg7', 'avg7'], ['low', 'low']] as const) {
       const x = g[`${field}${suffix}`];
-      if (typeof x === 'number' && x > 0) points.push({ variant, priceType, value: x });
+      // a few cents is Cardmarket's placeholder for a card hardly sold (Mewtwo EX 61: 0,02 €), not a price
+      if (typeof x === 'number' && x >= 0.05) points.push({ variant, priceType, value: x });
     }
   };
   push(primary, '');
