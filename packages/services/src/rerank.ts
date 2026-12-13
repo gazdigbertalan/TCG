@@ -8,7 +8,7 @@ import { matchScan, type ScanCandidate } from './scan.js';
 import { similarityTo } from './visual-scan.js';
 
 
-export interface TextEvidence { numberMatch: boolean; totalMatch?: boolean; nameScore?: number; hpMatch?: boolean; moveHits?: number }
+export interface TextEvidence { numberMatch: boolean; totalMatch?: boolean; nameScore?: number; hpMatch?: boolean; moveHits?: number; ownMove?: boolean }
 
 /** how strongly the text points at a card: 2 = number (with the set size, if read) and a fitting name, 1 = a clear name */
 export function textStrength(t: TextEvidence | undefined, setTotalRead: boolean): number {
@@ -16,8 +16,8 @@ export function textStrength(t: TextEvidence | undefined, setTotalRead: boolean)
   const name = t.nameScore ?? 0;
   if (t.numberMatch && (!setTotalRead || t.totalMatch) && name >= 0.3) return 2;
   if (name >= 0.8) return 1;
-  // no name read, but two of its attacks, or one with the HP: that card (not the printing)
-  if ((t.moveHits ?? 0) >= 2 || ((t.moveHits ?? 0) >= 1 && t.hpMatch)) return 1;
+  // no name read, but two of its attacks, one with the HP, or one only this card name has: that card (not the printing)
+  if ((t.moveHits ?? 0) >= 2 || ((t.moveHits ?? 0) >= 1 && t.hpMatch) || t.ownMove) return 1;
   return 0;
 }
 
@@ -26,7 +26,7 @@ export function textBasis(t: TextEvidence | undefined, setTotalRead: boolean): '
   if (!t) return '';
   if (t.numberMatch && (!setTotalRead || t.totalMatch) && (t.nameScore ?? 0) >= 0.3) return 'number';
   if ((t.nameScore ?? 0) >= 0.8) return 'name';
-  if ((t.moveHits ?? 0) >= 2 || ((t.moveHits ?? 0) >= 1 && t.hpMatch)) return 'hp+moves';
+  if ((t.moveHits ?? 0) >= 2 || ((t.moveHits ?? 0) >= 1 && t.hpMatch) || t.ownMove) return 'hp+moves';
   return '';
 }
 
@@ -51,7 +51,15 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
   const read = [parsed.names[0], parsed.number ? `${parsed.number}${parsed.setTotal ? `/${parsed.setTotal}` : ''}` : ''].filter(Boolean).join(' · ');
   if (!ids.length || (!parsed.names.length && !parsed.number)) return { order: ids, read, changed: false };
   const found = (await matchScan(db, parsed, 60)).candidates;
-  const evidence = new Map(found.map((c) => [c.id, c] as const));
+  const evidence = new Map(found.map((c) => [c.id, { ...c }] as const));
+  // an attack read off the card that, among the picture's own guesses, only cards of one name have ("Sky Return":
+  // Shaymin EX, though Emolga has it too, is not among them): that card
+  // (read with at most one letter wrong: "arisis vine" for Crisis Vine, the picture's guesses being the only
+  // attacks it is compared with; and no card of another name among the guesses has a matching attack)
+  for (const id of await ownAttackAmong(db, ids, lines)) {
+    const e = evidence.get(id) ?? ({ id, numberMatch: false } as ScanCandidate);
+    evidence.set(id, { ...e, ownMove: true });
+  }
   const firstFits = await firstGuessFits(db, ids[0]!, parsed.names, lines);
   const order = rerankOrder(ids, evidence, !!parsed.setTotal, firstFits);
   // why the order changed and where the new first guess stood among the picture's guesses (beyond 10: only the
@@ -67,7 +75,7 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
   // is a candidate (Salamence, Salamence ex, Mega Salamence ex…), and the picture picks among them
   // Two ability / attack names of one card read off the cut-out ("initialization", "volt cyclone" on Iron Thorns ex)
   // when its name was not readable: that card's printings come in, and the picture picks among them
-  const byMoves = found.find((c) => (c.moveHits ?? 0) >= 2 && !ids.includes(c.id));
+  const byMoves = found.find((c) => ((c.moveHits ?? 0) >= 2 || c.ownMove) && !ids.includes(c.id));
   if (byMoves) {
     const fam = (await matchScan(db, { names: [byMoves.name] }, 40)).candidates.filter((c) => c.imageUrl && c.name === byMoves.name);
     const r = await bringIn(db, image, ids, fam.length ? fam : [byMoves]);
@@ -142,4 +150,44 @@ async function firstGuessFits(db: Db, id: string, names: string[], lines: string
     const w = m.toLowerCase().replace(/[^a-z0-9]+/g, '');
     return w.length >= 6 && readContains(text, w);
   });
+}
+
+/**
+ * The picture's guesses that an attack read off the card names: an attack of 8+ letters that one of the lines
+ * holds, at most one letter misread, when the guesses with such an attack all share one name and every other
+ * name's attacks are clearly further off (3+ letters). Only the guesses' own attacks are compared, so a misread
+ * word cannot hit one of the catalog's other cards; the rule box ("Mega Evolution rule") is not an attack line.
+ */
+async function ownAttackAmong(db: Db, ids: string[], lines: string[]): Promise<string[]> {
+  const text = lines
+    .filter((l) => !/\brule\b|knocked out|turn ends|prize/i.test(l))
+    .map((l) => ` ${l.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim()} `);
+  if (!ids.length || !text.some((t) => t.trim().length >= 8)) return [];
+  const r = await db.execute<{ id: string; name: string; moves: string[] | null }>(sql`
+    select id, name, moves from card where id = any(array[${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)}])`);
+  const off = (c: { moves: string[] | null }) => Math.min(9, ...(c.moves ?? []).map((m) => {
+    const w = m.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim();
+    return w.length >= 8 ? Math.min(9, ...text.map((t) => lettersOff(t, w))) : 9;
+  }));
+  const rows = r.rows.map((c) => ({ ...c, off: off(c) }));
+  const hit = rows.filter((c) => c.off <= 1);
+  const names = new Set(hit.map((c) => c.name));
+  if (names.size !== 1) return [];
+  // the runner-up must be clearly worse: another name's attack two letters off is too close to tell
+  if (rows.some((c) => !names.has(c.name) && c.off <= 2)) return [];
+  return hit.map((c) => c.id);
+}
+
+/** the fewest letters that differ between the words and a same-length run of whole words in the line */
+function lettersOff(line: string, w: string): number {
+  if (line.includes(` ${w} `)) return 0;
+  const L = w.length + 2;
+  let best = 9;
+  for (let i = 0; i + L <= line.length; i++) {
+    if (line[i] !== ' ' || line[i + L - 1] !== ' ') continue;
+    let miss = 0;
+    for (let j = 0; j < w.length && miss < best; j++) if (line[i + 1 + j] !== w[j]) miss++;
+    best = Math.min(best, miss);
+  }
+  return best;
 }
