@@ -80,7 +80,11 @@ export async function collectionRoutes(app: FastifyInstance, db: Db, auth: preHa
     }).parse(req.body);
     const image = Buffer.from(b.image, 'base64');
     const parsed = b.lines.length ? parseScanText(b.lines) : null;
-    const debugId = b.debug ? (await db.insert(scanDebug).values({ image: b.image }).returning({ id: scanDebug.id }))[0]!.id : undefined;
+    // keeping the test picture must not cost the scan itself (a full database, …)
+    const debugId = b.debug
+      ? await db.insert(scanDebug).values({ image: b.image }).returning({ id: scanDebug.id })
+        .then((r) => r[0]?.id, (err: unknown) => { req.log.warn({ err: String(err).slice(0, 300) }, 'scan debug picture not kept'); return undefined; })
+      : undefined;
     const t0 = Date.now();
     try {
       const cards = await matchImageMulti(db, image, parsed, { limit: b.limit });
