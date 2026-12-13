@@ -10,11 +10,11 @@ const CONTACT = 'info@holohunter.eu';
 
 const T = {
   hu: {
-    title: 'Holo Hunter – Pokémon-kártyák felismerése és árai',
-    desc: 'Fotózd le a Pokémon-kártyáidat vagy egy teljes mappaoldalt: a Holo Hunter felismeri őket, megmutatja a piaci árukat, és szól, ha egy kiszemelt lap jó áron bukkan fel.',
-    badge: 'Android · zárt béta hamarosan',
-    h1: 'Fotózd le a lapjaidat. A többit a Holo Hunter intézi.',
-    lead: 'Egy lap vagy egy teljes mappaoldal: az app felismeri a Pokémon-kártyáidat, megmutatja, mennyit érnek, és figyeli neked a piacot.',
+    title: 'Holo Hunter – Pokémon-gyűjtemény és árfigyelő európai gyűjtőknek, Cardmarket-árakkal',
+    desc: 'Pokémon-kártyák felismerése egy fotóval, Cardmarket-árak euróban, gyűjtemény és árfigyelés európai gyűjtőknek, 23 nyelven.',
+    badge: 'Európai gyűjtőknek · Android · zárt béta hamarosan',
+    h1: 'A Pokémon-gyűjteményed, európai árakon.',
+    lead: 'Fotózz le egy lapot vagy egy teljes mappaoldalt: a Holo Hunter felismeri a kártyáidat, és a Cardmarket napi árain, euróban mutatja meg, mennyit érnek. Nem amerikai árakon, dollárban: azon a piacon, ahol Európában vesznek és eladnak.',
     cta: 'Jelentkezem a bétára',
     email: 'e-mail-címed',
     sending: 'Küldés…',
@@ -24,23 +24,24 @@ const T = {
     feats: [
       ['Szkennelés egy fotóval', 'Fotózd le a lapot, vagy válassz képet a galériából. A felismerő a lap képét és a rajta lévő nevet, sorszámot is figyelembe veszi.'],
       ['Egész mappaoldal egyszerre', 'Egy 9 vagy 16 zsebes oldal minden lapját külön felismeri. Ahol bizonytalan, három tippet ad, te választasz.'],
-      ['Piaci árak', 'Minden laphoz látod a becsült piaci árat, a gyűjteményed összértékét pedig egy pillantással.'],
-      ['Árfigyelés', 'Állíts be célárat egy lapra, és az app szól, ha a piacon olcsóbban felbukkan.'],
+      ['Cardmarket-árak, lapra pontosan', 'Az árak naponta, közvetlenül a Cardmarkettől jönnek, euróban. Az azonos nevű változatokat (sima, full art, újrakiadás) külön kezeljük, hogy ne egy másik lap árát lásd.'],
+      ['Árfigyelés', 'Állíts be célárat egy lapra, és az app szól, ha az eBay-en olcsóbban felbukkan, a szállítással együtt számolva.'],
+      ['A te nyelveden', '23 európai nyelven, magyarul is. A pénznemet te választod, az árat a napi árfolyamon számoljuk át.'],
     ],
     stepsTitle: 'Hogyan működik?',
     steps: ['Fotózd le a lapot vagy a mappaoldalt, jó fénynél, felülről.', 'Nézd át a találatokat: ahol kell, koppints a helyesre.', 'Egy gombbal a gyűjteményedbe kerülnek, az árukkal együtt.'],
     betaTitle: 'Legyél bétatesztelő',
     betaText: 'A zárt béta a Google Playen indul. Add meg az e-mail-címed, és elküldjük a meghívót. Androidos telefon kell hozzá.',
     privacy: 'Adatvédelmi tájékoztató', terms: 'Felhasználási feltételek', contact: 'Kapcsolat',
-    disclaimer: 'Az árak harmadik féltől származó adatokon alapuló becslések, nem befektetési tanácsok. A Holo Hunter független, nem áll kapcsolatban a Nintendóval, a The Pokémon Companyvel, az eBay-jel vagy a Cardmarkettel.',
+    disclaimer: 'Az árak harmadik féltől származó adatokon alapuló becslések (Cardmarket árlista, eBay-ajánlatok), nem befektetési tanácsok. A Holo Hunter független, nem áll kapcsolatban a Nintendóval, a The Pokémon Companyvel, az eBay-jel vagy a Cardmarkettel.',
     other: 'English',
   },
   en: {
-    title: 'Holo Hunter – recognise and price your Pokémon cards',
-    desc: 'Photograph your Pokémon cards or a whole binder page: Holo Hunter recognises them, shows their market prices and tells you when a card you want turns up at a good price.',
-    badge: 'Android · closed beta soon',
-    h1: 'Snap your cards. Holo Hunter does the rest.',
-    lead: 'One card or a whole binder page: the app recognises your Pokémon cards, shows what they are worth and keeps an eye on the market for you.',
+    title: 'Holo Hunter – Pokémon collection and price tracker for European collectors, with Cardmarket prices',
+    desc: 'Recognise Pokémon cards with one photo, see Cardmarket prices in euro, keep your collection and price alerts. Made for European collectors, in 23 languages.',
+    badge: 'For European collectors · Android · closed beta soon',
+    h1: 'Your Pokémon collection, at European prices.',
+    lead: 'Snap one card or a whole binder page: Holo Hunter recognises your cards and shows what they are worth at Cardmarket’s daily prices, in euro. Not US prices in dollars: the market where Europe actually buys and sells.',
     cta: 'Join the beta',
     email: 'your e-mail',
     sending: 'Sending…',
@@ -50,15 +51,16 @@ const T = {
     feats: [
       ['Scan with one photo', 'Take a photo of the card or pick one from your gallery. Recognition uses the artwork as well as the name and number printed on it.'],
       ['A whole binder page at once', 'Every card on a 9 or 16 pocket page is recognised on its own. Where it is unsure, it offers three guesses and you pick.'],
-      ['Market prices', 'See an estimated market price for every card, and the value of your whole collection at a glance.'],
-      ['Price alerts', 'Set a target price for a card and the app tells you when it turns up cheaper.'],
+      ['Cardmarket prices, card by card', 'Prices come straight from Cardmarket every day, in euro. Printings with the same name (regular, full art, reprint) are kept apart, so you never see another card’s price.'],
+      ['Price alerts', 'Set a target price for a card and the app tells you when it turns up cheaper on eBay, shipping included.'],
+      ['In your language', '23 European languages. Pick your currency; prices are converted at the day’s rate.'],
     ],
     stepsTitle: 'How it works',
     steps: ['Photograph the card or the binder page, in good light, from straight above.', 'Check the matches and tap the right card where needed.', 'Add them to your collection with one tap, prices included.'],
     betaTitle: 'Become a beta tester',
     betaText: "The closed beta starts on Google Play. Leave your e-mail and we'll send you an invitation. You need an Android phone.",
     privacy: 'Privacy notice', terms: 'Terms of use', contact: 'Contact',
-    disclaimer: 'Prices are estimates based on third-party data, not financial advice. Holo Hunter is independent and not affiliated with Nintendo, The Pokémon Company, eBay or Cardmarket.',
+    disclaimer: 'Prices are estimates based on third-party data (Cardmarket price guide, eBay listings), not financial advice. Holo Hunter is independent and not affiliated with Nintendo, The Pokémon Company, eBay or Cardmarket.',
     other: 'Magyar',
   },
 } as const;
@@ -91,7 +93,7 @@ input{flex:1 1 240px;min-width:0;height:52px;border-radius:12px;border:1px solid
 button{height:52px;border:0;border-radius:12px;padding:0 22px;font-weight:800;font-size:16px;background:var(--brass);color:var(--ink);cursor:pointer}
 button:disabled{opacity:.6}.msg{min-height:24px;margin:10px 0 0;font-size:15px}.ok{color:#5BD08A}.err{color:#FF7A6B}
 h2{font-size:28px;margin:0 0 18px;letter-spacing:-.01em}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:56px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:56px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
 .card h3{margin:0 0 6px;font-size:18px}.card p{margin:0;color:var(--muted);font-size:16px}
 ol{counter-reset:s;list-style:none;padding:0;margin:0 0 56px;display:grid;gap:12px}
