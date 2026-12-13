@@ -11,7 +11,8 @@ export const env = {
   /** Empty or unreachable → the worker runs its own simple in-process scheduler */
   redisUrl: process.env.REDIS_URL ?? '',
   tcgdexLang: process.env.TCGDEX_LANG ?? 'en',
-  enrichBatch: num('CATALOG_ENRICH_BATCH', 500),
+  // each card once a day (staler than 24 h) whatever the batch: a larger batch only catches up sooner
+  enrichBatch: num('CATALOG_ENRICH_BATCH', 2000),
   /** How often the alert scanner runs, minutes */
   alertsEveryMin: num('ALERTS_EVERY_MIN', 10),
   /** eBay calls the scanner may spend per day (the app's own searches come on top) */
