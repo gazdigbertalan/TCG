@@ -33,7 +33,8 @@ export async function buildApp(db: Db, opts: { logger?: boolean; listings?: List
   });
 
   if (authCfg.devUser) app.log.warn('auth: no CLERK_PUBLISHABLE_KEY, every request acts as the dev user');
-  app.get('/health', async () => ({ ok: true }));
+  // the running version (Railway sets the commit it deployed): shows whether a push is live yet
+  app.get('/health', async () => ({ ok: true, version: process.env.RAILWAY_GIT_COMMIT_SHA?.slice(0, 7) ?? null }));
   // picture matching: how much of the catalog each model covers (no user data)
   app.get('/health/scan', async () => scanModelStatus(db));
   // a test-mode picture by its id (a random uuid shown only in the tester's log), kept 7 days
