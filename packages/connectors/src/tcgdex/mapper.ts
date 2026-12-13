@@ -26,6 +26,7 @@ export interface TcgdexCard {
   illustrator?: string;
   rarity?: string;
   hp?: number | string;
+  types?: string[];
   attacks?: { name?: string }[];
   abilities?: { name?: string }[];
   set: { id: string; name: string };
@@ -137,6 +138,7 @@ export function mapCard(c: TcgdexCard): CatalogCardDetail {
     illustrator: c.illustrator ?? null,
     hp: c.hp != null && Number.isFinite(Number(c.hp)) ? Number(c.hp) : null,
     moves: [...(c.abilities ?? []), ...(c.attacks ?? [])].map((m) => m.name?.trim()).filter((n): n is string => !!n),
+    types: (c.types ?? []).filter((t) => typeof t === 'string'),
     variants: c.variants ?? null,
     externalIds,
     prices: mapPrices(c),

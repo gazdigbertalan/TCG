@@ -56,6 +56,8 @@ export const card = pgTable('card', {
   /** printed HP; ability and attack names (TCGdex): text the scanner reads off a card is matched against them */
   hp: integer('hp'),
   moves: text('moves').array(),
+  /** energy types (TCGdex: Grass, Fire, Water, Lightning, Psychic, Fighting, Darkness, Metal, Fairy, Dragon, Colorless) */
+  types: text('types').array(),
   /** { normal, holo, reverse, firstEdition } as reported by the catalog */
   variants: jsonb('variants').$type<Record<string, boolean>>(),
   imageUrl: text('image_url'),
