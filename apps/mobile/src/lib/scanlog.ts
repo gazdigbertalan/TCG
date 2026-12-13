@@ -31,6 +31,8 @@ export interface ScanLogEntry {
   batchMs?: number;
   /** the first guess before the card's text changed the order */
   before?: string;
+  /** the tester marked that first guess as the exact card: the text spoiled it */
+  beforeRight?: boolean;
   /** what the text agreed with when it changed the order: lapszam, nev, HP+tamadas, nev (kepes tippek kozott nem volt) */
   textWhy?: string;
   /** where the new first guess stood among the picture's guesses (above 10: only the list of 50 had it; 0: not at all) */
@@ -87,6 +89,7 @@ function nameLevel(e: ScanLogEntry): { first: boolean; top3: boolean } {
 /** the text changed the first guess: fixed it (now the exact card), broke it (the old first was the exact card) */
 function textEffect(e: ScanLogEntry): 'fixed' | 'broke' | '' {
   if (!e.before || e.before === e.candidates[0]) return '';
+  if (e.beforeRight) return 'broke';
   if (e.verdict === 'first') return 'fixed';
   const r = RANK[e.verdict];
   return r != null && e.candidates[r] === e.before ? 'broke' : '';

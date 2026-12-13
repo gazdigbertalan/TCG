@@ -26,6 +26,8 @@ type Item = {
   pick: number;
   added?: boolean;
   verdict?: ScanVerdict;
+  /** test mode: the tester marked the picture's own first guess (before the text moved one) as the exact card */
+  beforeRight?: boolean;
   /** the card's own text moved another guess to the top */
   reranked?: boolean;
   /** the first guess before the text moved one (test log) */
@@ -173,7 +175,7 @@ export default function ScanBatchScreen() {
     if (!it?.m || it.verdict) return;
     await addScanLog({
       at: new Date().toISOString(), source: 'gallery', read: it.read ?? '', confident: it.m.confident,
-      similarity: it.m.similarity ?? null, via: it.m.via, ms: it.ms ?? it.m.ms, batchMs: it.batchMs, before: it.before, verdict,
+      similarity: it.m.similarity ?? null, via: it.m.via, ms: it.ms ?? it.m.ms, batchMs: it.batchMs, before: it.before, beforeRight: it.beforeRight, verdict,
       basis: it.m.via === 'text' ? 'csak szoveg' : it.named ? 'szoveg (nev) + kep (kiadas)' : it.reranked ? 'kep+szoveg' : 'kep',
       textWhy: it.reranked ? ({ number: 'lapszam', name: 'nev', 'hp+moves': 'HP+tamadas', named: 'nev (kepes tippek kozott nem volt)' } as Record<string, string>)[it.why ?? ''] ?? it.why : undefined,
       fromRank: it.reranked ? it.fromRank : undefined,
@@ -272,6 +274,14 @@ export default function ScanBatchScreen() {
               )}
               {it.state === 'done' && testMode && (
                 <View style={[styles.inline, { flexWrap: 'wrap' }]}>
+                  {/* the text moved another card first: was the picture's own first guess the exact card? (then the
+                      text spoiled it, whatever the answer below) */}
+                  {it.reranked && it.before && it.m && it.before !== label(it.m.candidates[0]!) && (
+                    <Pressable disabled={!!it.verdict} onPress={() => patch(it.key, { beforeRight: !it.beforeRight })}
+                      style={[styles.btn, { backgroundColor: it.beforeRight ? '#5A4A1A' : c.border, opacity: it.verdict && !it.beforeRight ? 0.5 : 1 }]}>
+                      <Text style={{ color: '#fff', fontWeight: '700' }}>{`${it.beforeRight ? '✓ ' : ''}Szöveg előtt ez volt, és pontos: ${it.before}`}</Text>
+                    </Pressable>
+                  )}
                   {VERDICTS.filter(([v], k) => k >= 3 || k < (it.m?.candidates.length ?? 0)).map(([v, label]) => (
                     <Pressable key={v} disabled={!!it.verdict} onPress={() => judge(it.key, v)}
                       style={[styles.btn, { backgroundColor: it.verdict === v ? '#2A4A35' : it.verdict ? c.border : v === 'none' ? '#5A2A2A' : '#2A4A35', opacity: it.verdict && it.verdict !== v ? 0.5 : 1 }]}>
