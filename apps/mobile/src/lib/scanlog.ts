@@ -38,6 +38,8 @@ export interface ScanLogEntry {
   /** where the new first guess stood among the picture's guesses (above 10: only the list of 50 had it; 0: not at all) */
   fromRank?: number;
   candidates: string[];
+  /** the first guess's price as the app shows it (e.g. "118.80 EUR cardmarket"), to check against Cardmarket */
+  price1?: string;
   verdict: ScanVerdict;
   note?: string;
 }
@@ -100,7 +102,7 @@ const sec = (ms?: number) => (ms != null ? (ms / 1000).toFixed(1).replace('.', '
 /** One row per card (missed cards too); semicolons so Excel opens it directly. */
 export function scanLogCsv(all: ScanLogEntry[]): string {
   const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = 'sorszam;ido;forras;kiolvasott;eredmeny;nev_elso;nev_top3;magabiztos;rossz_lapot_nyitott_volna;hasonlosag;mi_alapjan;ido_mp;koteg_mp;szoveg_hatasa;szoveg_alapja;kepes_helyezes;tipp1;tipp2;tipp3;szoveg_elotti_tipp1;megjegyzes';
+  const head = 'sorszam;ido;forras;kiolvasott;eredmeny;nev_elso;nev_top3;magabiztos;rossz_lapot_nyitott_volna;hasonlosag;mi_alapjan;ido_mp;koteg_mp;szoveg_hatasa;szoveg_alapja;kepes_helyezes;tipp1;tipp2;tipp3;tipp1_ar;szoveg_elotti_tipp1;megjegyzes';
   const rows = all.map((e, i) => {
     const nl = nameLevel(e), fx = textEffect(e);
     return [
@@ -108,7 +110,7 @@ export function scanLogCsv(all: ScanLogEntry[]): string {
       e.confident ? 'igen' : 'nem', e.confident && e.verdict !== 'first' ? 'IGEN' : 'nem', e.similarity?.toFixed(3) ?? '',
       e.basis ?? (e.via === 'image' ? 'kep' : e.via === 'text' ? 'csak szoveg' : ''), sec(e.ms), sec(e.batchMs),
       fx === 'fixed' ? 'javitotta' : fx === 'broke' ? 'elrontotta' : '', q(e.textWhy), e.fromRank ?? '',
-      q(e.candidates[0]), q(e.candidates[1]), q(e.candidates[2]), q(e.before !== e.candidates[0] ? e.before : ''), q(e.note),
+      q(e.candidates[0]), q(e.candidates[1]), q(e.candidates[2]), q(e.price1 ?? ''), q(e.before !== e.candidates[0] ? e.before : ''), q(e.note),
     ].join(';');
   });
   return [head, ...rows].join('\n');

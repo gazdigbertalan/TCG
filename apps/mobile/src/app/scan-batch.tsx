@@ -179,7 +179,9 @@ export default function ScanBatchScreen() {
       basis: it.m.via === 'text' ? 'csak szoveg' : it.named ? 'szoveg (nev) + kep (kiadas)' : it.reranked ? 'kep+szoveg' : 'kep',
       textWhy: it.reranked ? ({ number: 'lapszam', name: 'nev', 'hp+moves': 'HP+tamadas', named: 'nev (kepes tippek kozott nem volt)' } as Record<string, string>)[it.why ?? ''] ?? it.why : undefined,
       fromRank: it.reranked ? it.fromRank : undefined,
-      candidates: it.m.candidates.slice(0, 3).map(label), note: [it.name, it.n ? `${it.k}/${it.n}. lap` : '', it.reranked ? 'a lap szövege átrendezte' : '', it.m?.debugId ? `kép: ${it.m.debugId}` : '', it.rawLines ? `olvasott: ${it.rawLines}` : ''].filter(Boolean).join(' · '),
+      candidates: it.m.candidates.slice(0, 3).map(label),
+      price1: it.m.candidates[0]?.priceHint ? `${it.m.candidates[0].priceHint.value.toFixed(2)} ${it.m.candidates[0].priceHint.currency} ${it.m.candidates[0].priceHint.source ?? ''}`.trim() : '',
+      note: [it.name, it.n ? `${it.k}/${it.n}. lap` : '', it.reranked ? 'a lap szövege átrendezte' : '', it.m?.debugId ? `kép: ${it.m.debugId}` : '', it.rawLines ? `olvasott: ${it.rawLines}` : ''].filter(Boolean).join(' · '),
     }).catch(() => {});
     patch(key, { verdict });
   };
