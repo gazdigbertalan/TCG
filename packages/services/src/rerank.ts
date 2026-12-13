@@ -15,7 +15,9 @@ export function textStrength(t: TextEvidence | undefined, setTotalRead: boolean)
   if (!t) return 0;
   const name = t.nameScore ?? 0;
   if (t.numberMatch && (!setTotalRead || t.totalMatch) && name >= 0.3) return 2;
-  if (name >= 0.8) return 1;
+  // a clear name; its HP and two of its attacks read too tell it from another card of that name (Lugia Aquapolis
+  // 80 HP, Crystal Type, Steam Blast over Lugia-EX)
+  if (name >= 0.8) return 1 + (t.hpMatch ? 0.25 : 0) + ((t.moveHits ?? 0) >= 2 ? 0.25 : 0);
   // no name read, but two of its attacks, one with the HP, or one only this card name has: that card (not the printing)
   if ((t.moveHits ?? 0) >= 2 || ((t.moveHits ?? 0) >= 1 && t.hpMatch) || t.ownMove) return 1;
   return 0;
@@ -66,11 +68,22 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
   } else {
     for (const [id, e] of evidence) if (e.ownMove) evidence.set(id, { ...e, ownMove: false });
   }
-  const firstFits = await firstGuessFits(db, ids[0]!, parsed.names, lines);
+  const firstFits = await firstGuessFits(db, ids[0]!, parsed.names, lines, parsed.hp);
   const order = rerankOrder(ids, evidence, !!parsed.setTotal, firstFits);
   // why the order changed and where the new first guess stood among the picture's guesses (beyond 10: only the
   // longer list of 50 had it)
   if (order[0] !== ids[0]) return { order, read, changed: true, why: textBasis(evidence.get(order[0]!), !!parsed.setTotal) || 'text', fromRank: ids.indexOf(order[0]!) + 1 };
+  // Name, HP and two attacks of a card read off it ("lugia", "80 HP", "Crystal Type", "Steam Blast": Lugia
+  // Aquapolis 149 and its reprint) that none of the picture's guesses has all of: those cards come in, and the
+  // picture picks among them
+  if (image && !firstFits) {
+    const strong = (c: ScanCandidate | undefined) => !!c && (c.nameScore ?? 0) >= 0.8 && !!c.hpMatch && (c.moveHits ?? 0) >= 2;
+    const outside = found.filter((c) => strong(c) && !ids.includes(c.id) && c.imageUrl);
+    if (outside.length && !ids.some((id) => strong(evidence.get(id)))) {
+      const r = await bringIn(db, image, ids, outside);
+      if (r) return { order: r.order, read, changed: true, added: r.added, why: 'hp+moves', fromRank: ids.indexOf(r.added[0]!.id) + 1 };
+    }
+  }
   // The text names a card none of the picture's guesses is ("gldewgong" when glare in the sleeve hid it from the
   // picture match): the printings of that name come in, and the cut-out picture decides among them. Only cards
   // of the read name can come in, so the text never brings in an unrelated card.
@@ -147,15 +160,20 @@ export function nameFits(read: string, cardName: string): boolean {
  * card ("hydro splash" on Wishiwashi ex). A name that crept in from the next card in the binder ("decidueye ex")
  * must not replace a guess whose own attack was read.
  */
-async function firstGuessFits(db: Db, id: string, names: string[], lines: string[] = []): Promise<boolean> {
-  const r = await db.execute<{ name: string; moves: string[] | null }>(sql`select name, moves from card where id = ${id}::uuid`);
+async function firstGuessFits(db: Db, id: string, names: string[], lines: string[] = [], hp?: number): Promise<boolean> {
+  const r = await db.execute<{ name: string; moves: string[] | null; hp: number | null }>(sql`select name, moves, hp from card where id = ${id}::uuid`);
   const name = String(r.rows[0]?.name ?? '');
-  if (names.some((n) => nameFits(n, name))) return true;
   const text = lines.join(' ').toLowerCase().replace(/[^a-z0-9]+/g, '');
-  return (r.rows[0]?.moves ?? []).some((m) => {
+  const ownMove = (r.rows[0]?.moves ?? []).some((m) => {
     const w = m.toLowerCase().replace(/[^a-z0-9]+/g, '');
     return w.length >= 6 && readContains(text, w);
   });
+  if (ownMove) return true;
+  // the name fits ("lugia" on Lugia-EX), but the HP read is another (80, Lugia-EX has 180) and none of its attacks
+  // was read: the name alone does not confirm it
+  const firstHp = r.rows[0]?.hp;
+  if (hp && firstHp && hp !== firstHp) return false;
+  return names.some((n) => nameFits(n, name));
 }
 
 /**
