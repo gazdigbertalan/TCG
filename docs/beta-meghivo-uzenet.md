@@ -22,6 +22,8 @@ A Holo Hunter egy Pokémon-gyűjtemény és árfigyelő app európai gyűjtőkne
 
 Az app a javításokat magától letölti: ha néha újraindítod, mindig a legfrissebb változat fut.
 
+Ha az app később megjelenik a Play Áruházban, a mostani változatot töröld, és onnan telepítsd újra – a gyűjteményed és a figyeléseid megmaradnak, mert a fiókodban vannak.
+
 **Amit kipróbálnál:**
 - **Szkenner:** egy lap lefotózása, vagy a „Sok lap egyszerre” gombbal egy teljes mappaoldal.
 - **Gyűjtemény:** add hozzá a lapjaidat, és nézd meg az összértéket.
@@ -53,6 +55,8 @@ Holo Hunter is a Pokémon collection and price tracker for European collectors: 
 4. Open the app and sign in with Google or your e-mail.
 
 The app downloads fixes by itself: restart it now and then and you'll always run the latest version.
+
+When the app comes out on the Play Store later, uninstall this version and install it again from there – your collection and alerts stay, as they are kept in your account.
 
 **Things to try:**
 - **Scanner:** photograph one card, or a whole binder page with "Many cards at once".
