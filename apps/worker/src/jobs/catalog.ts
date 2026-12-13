@@ -132,8 +132,23 @@ export async function saveCardDetail(db: Db, source: CatalogSource, cardId: stri
     updatedAt: sql`now()`,
   }).where(sql`${card.id} = ${cardId}`);
 
-  if (d.prices.length) {
-    await db.insert(referencePrice).values(d.prices.map((p) => ({
+  // TCGdex sometimes gives two printings the same Cardmarket product (Flareon EX RC6 and the full art RC28 both
+  // 288515): its price is then one of them, unknown which, so neither shows a Cardmarket price
+  let prices = d.prices;
+  const cm = d.externalIds?.cardmarket;
+  if (cm != null) {
+    const twins = await db.execute<{ id: string }>(sql`
+      select id from card where external_ids->>'cardmarket' = ${String(cm)} and id <> ${cardId}::uuid`);
+    if (twins.rows.length) {
+      prices = prices.filter((p) => p.source !== 'cardmarket');
+      const ids = [cardId, ...twins.rows.map((r) => String(r.id))];
+      await db.execute(sql`delete from reference_price where source = 'cardmarket'
+        and card_id = any(array[${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)}])`);
+    }
+  }
+
+  if (prices.length) {
+    await db.insert(referencePrice).values(prices.map((p) => ({
       cardId,
       variant: p.variant,
       gradeKey: 'raw',
@@ -154,7 +169,7 @@ export async function saveCardDetail(db: Db, source: CatalogSource, cardId: stri
  * Never-enriched cards first, newest sets first; then the stalest ones (prices refresh daily).
  */
 /** when the card detail first held all it saves now (HP and attack names, then types) */
-const DETAIL_SINCE = process.env.DETAIL_SINCE ?? '2026-12-13T12:00:00Z';
+const DETAIL_SINCE = process.env.DETAIL_SINCE ?? '2026-12-13T11:15:00Z';
 
 export async function enrichCards(db: Db, source: CatalogSource, log: Logger, opts: { limit: number; staleAfterHours?: number; concurrency?: number }) {
   const stale = opts.staleAfterHours ?? 24;
