@@ -133,7 +133,7 @@ export default function ScanBatchScreen() {
               const byId = new Map([...(r.added ?? []), ...m.candidates].map((c) => [c.id, c]));
               const ordered = r.changed ? r.order.map((id) => byId.get(id)!).filter(Boolean) : m.candidates;
               patch(`${key}:${j}`, {
-                m: { ...m, candidates: ordered }, read: r.read, reranked: r.changed, named: !!r.added?.length, rawLines: cardLines.slice(0, 6).join(' / '), why: r.why, fromRank: r.fromRank,
+                m: { ...m, candidates: ordered }, read: r.read, reranked: r.changed, named: !!r.added?.length, rawLines: cardLines.slice(0, 60).join(' / '), why: r.why, fromRank: r.fromRank,
                 ms: reqMs != null ? Math.round(reqMs / cards.length + Date.now() - t1) : undefined,
               });
             } catch { /* keep the picture's order */ }
