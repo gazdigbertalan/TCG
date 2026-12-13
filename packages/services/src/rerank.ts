@@ -51,7 +51,11 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
   const read = [parsed.names[0], parsed.number ? `${parsed.number}${parsed.setTotal ? `/${parsed.setTotal}` : ''}` : ''].filter(Boolean).join(' · ');
   if (!ids.length || (!parsed.names.length && !parsed.number)) return { order: ids, read, changed: false };
   const found = (await matchScan(db, parsed, 60)).candidates;
-  const evidence = new Map(found.map((c) => [c.id, c] as const));
+  const evidence = new Map(found.map((c) => [c.id, { ...c }] as const));
+  // an attack read off the card that, among the picture's own guesses, only cards of one name have ("Sky Return":
+  // Shaymin EX, though Emolga has it too, is not among them): that card
+  const named = new Set(ids.filter((id) => (evidence.get(id)?.moveHits ?? 0) >= 1).map((id) => evidence.get(id)!.name));
+  if (named.size === 1) for (const id of ids) { const e = evidence.get(id); if (e && (e.moveHits ?? 0) >= 1) (e as { ownMove?: boolean }).ownMove = true; }
   const firstFits = await firstGuessFits(db, ids[0]!, parsed.names, lines);
   const order = rerankOrder(ids, evidence, !!parsed.setTotal, firstFits);
   // why the order changed and where the new first guess stood among the picture's guesses (beyond 10: only the
