@@ -56,9 +56,15 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
   // Shaymin EX, though Emolga has it too, is not among them): that card
   // (read with at most one letter wrong: "arisis vine" for Crisis Vine, the picture's guesses being the only
   // attacks it is compared with; and no card of another name among the guesses has a matching attack)
-  for (const id of await ownAttackAmong(db, ids, lines)) {
-    const e = evidence.get(id) ?? ({ id, numberMatch: false } as ScanCandidate);
-    evidence.set(id, { ...e, ownMove: true });
+  // Only once the whole catalog has its attack names: while some cards still lack them, "only this card has it"
+  // can be wrong (a guess without its attacks loaded looks like it has none)
+  if (await attacksLoaded(db)) {
+    for (const id of await ownAttackAmong(db, ids, lines)) {
+      const e = evidence.get(id) ?? ({ id, numberMatch: false } as ScanCandidate);
+      evidence.set(id, { ...e, ownMove: true });
+    }
+  } else {
+    for (const [id, e] of evidence) if (e.ownMove) evidence.set(id, { ...e, ownMove: false });
   }
   const firstFits = await firstGuessFits(db, ids[0]!, parsed.names, lines);
   const order = rerankOrder(ids, evidence, !!parsed.setTotal, firstFits);
@@ -190,4 +196,17 @@ function lettersOff(line: string, w: string): number {
     best = Math.min(best, miss);
   }
   return best;
+}
+
+/** attack names were first saved with the card detail then; a card fetched before has none yet */
+const ATTACKS_SINCE = process.env.ATTACKS_SINCE ?? '2026-12-12T23:00:00Z';
+let attacksCheck: { at: number; ok: boolean } | null = null;
+
+/** whether (nearly) every card's detail was fetched since attack names are saved; checked every 10 minutes */
+async function attacksLoaded(db: Db): Promise<boolean> {
+  if (attacksCheck && Date.now() - attacksCheck.at < 10 * 60_000) return attacksCheck.ok;
+  const r = await db.execute<{ share: number }>(sql`
+    select (count(*) filter (where enriched_at >= ${ATTACKS_SINCE}::timestamptz))::float / greatest(count(*), 1) as share from card`);
+  attacksCheck = { at: Date.now(), ok: Number(r.rows[0]?.share ?? 0) >= 0.97 };
+  return attacksCheck.ok;
 }
