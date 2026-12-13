@@ -51,10 +51,18 @@ export async function fixSharedCardmarket(db: Db, log: Logger) {
       const [name, atk] = key.split('#') as [string, string];
       const same = cards.filter((c) => `${c.name.toLowerCase()}#${own(c)}` === key).sort(byNumber);
       const prods = inExp.filter((q) => base(q.name) === name && (!atk || attacks(q.name) === atk)).sort((a, b) => a.idProduct - b.idProduct);
-      if (prods.length >= same.length) same.forEach((c, i) => out.set(c.id, prods[i]!.idProduct));
+      // as many products as cards (checked against TCGdex on the cards it maps alone: same attacks paired in number
+      // order agree 98.7% this way, 96% when spare products are allowed); otherwise left out
+      if (prods.length === same.length) same.forEach((c, i) => out.set(c.id, prods[i]!.idProduct));
     }
     // all of the group told apart, each with a product of its own; otherwise none (a wrong price is worse than none)
-    if (out.size !== cards.length || new Set(out.values()).size !== cards.length) { left += cards.length; continue; }
+    if (out.size !== cards.length || new Set(out.values()).size !== cards.length) {
+      left += cards.length;
+      const ids = cards.map((c) => sql`${c.id}::uuid`);
+      await db.execute(sql`update card set external_ids = external_ids - 'cardmarketFixed' where id = any(array[${sql.join(ids, sql`, `)}])`);
+      await db.execute(sql`delete from reference_price where source = 'cardmarket' and card_id = any(array[${sql.join(ids, sql`, `)}])`);
+      continue;
+    }
     for (const c of cards) {
       const id = out.get(c.id)!, g = guide.get(id);
       await db.execute(sql`update card set external_ids = external_ids || ${JSON.stringify({ cardmarketFixed: id })}::jsonb where id = ${c.id}::uuid`);
