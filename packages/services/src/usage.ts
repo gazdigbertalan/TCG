@@ -25,7 +25,7 @@ export async function callsLast24h(db: Db, source: string): Promise<number> {
  * that showed them. Stored eBay payloads are dropped, the eBay ask figures of the daily summary are kept for
  * `askDays` days only, and old fetch and usage records go. Batched, so a backlog does not hold long locks.
  */
-export async function cleanup(db: Db, o: { listingDays?: number; askDays?: number } = {}): Promise<{ listings: number; notifications: number; payloads: number; asks: number; fetches: number; usage: number }> {
+export async function cleanup(db: Db, o: { listingDays?: number; askDays?: number } = {}): Promise<{ listings: number; notifications: number; payloads: number; asks: number; fetches: number; usage: number; prices: number; compacted: string[] }> {
   const days = o.listingDays ?? 2;
   let listings = 0;
   for (;;) {
@@ -54,5 +54,36 @@ export async function cleanup(db: Db, o: { listingDays?: number; askDays?: numbe
     where date < current_date - ${o.askDays ?? 30}::int and (min_ask_eur is not null or median_ask_eur is not null or active_listings <> 0)`)).rowCount ?? 0;
   const fetches = (await db.execute(sql`delete from listing_fetch where fetched_at < now() - interval '7 days'`)).rowCount ?? 0;
   const usage = (await db.execute(sql`delete from api_usage where hour < now() - interval '30 days'`)).rowCount ?? 0;
-  return { listings, notifications, payloads, asks, fetches, usage };
+
+  // Price history: every card's newest price stays; older days only for the main price (Cardmarket trend, TCGplayer
+  // market) of cards someone collects or watches (their charts), 120 days; the rest after 14 days. Cardmarket and
+  // TCGplayer prices of 20 000 cards every day filled the database (1 GB) in a few weeks.
+  let prices = 0;
+  for (;;) {
+    const r = await db.execute(sql`
+      delete from reference_price where ctid in (
+        select rp.ctid from reference_price rp
+        where rp.as_of_date < current_date - 14
+          and exists (select 1 from reference_price n where n.card_id = rp.card_id and n.variant = rp.variant
+            and n.grade_key = rp.grade_key and n.source = rp.source and n.price_type = rp.price_type and n.as_of_date > rp.as_of_date)
+          and (rp.price_type not in ('trend', 'market') or rp.as_of_date < current_date - 120
+            or not (exists (select 1 from collection_item ci where ci.card_id = rp.card_id)
+                    or exists (select 1 from watch w where w.card_id = rp.card_id)))
+        limit 20000)`);
+    prices += r.rowCount ?? 0;
+    if ((r.rowCount ?? 0) < 20000) break;
+  }
+  // space freed by deletes is reused; a table far larger than its rows (listings whose raw payloads were dropped)
+  // is rewritten once to give it back
+  const compacted: string[] = [];
+  if (prices) await db.execute(sql`vacuum reference_price`).catch(() => undefined);
+  for (const t of ['listing', 'listing_price_snapshot']) {
+    const r = await db.execute<{ bytes: string; rows: string }>(sql`
+      select pg_total_relation_size(${t}::regclass)::text as bytes, (select count(*) from ${sql.raw(t)})::text as rows`);
+    const bytes = Number(r.rows[0]?.bytes ?? 0), rows = Number(r.rows[0]?.rows ?? 0);
+    if (bytes > 100e6 && bytes > (rows + 1000) * 4000) {
+      await db.execute(sql.raw(`vacuum full ${t}`)).then(() => compacted.push(t), () => undefined);
+    }
+  }
+  return { listings, notifications, payloads, asks, fetches, usage, prices, compacted };
 }
