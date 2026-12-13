@@ -153,6 +153,9 @@ export async function saveCardDetail(db: Db, source: CatalogSource, cardId: stri
  * Step 2 (1 request per card): fetch rarity, variants and raw reference prices.
  * Never-enriched cards first, newest sets first; then the stalest ones (prices refresh daily).
  */
+/** when the card detail first held all it saves now (HP and attack names, then types) */
+const DETAIL_SINCE = process.env.DETAIL_SINCE ?? '2026-12-13T12:00:00Z';
+
 export async function enrichCards(db: Db, source: CatalogSource, log: Logger, opts: { limit: number; staleAfterHours?: number; concurrency?: number }) {
   const stale = opts.staleAfterHours ?? 24;
   const prefix = `${source.id}:`;
@@ -160,7 +163,10 @@ export async function enrichCards(db: Db, source: CatalogSource, log: Logger, op
     select c.id, c.catalog_key
     from card c join card_set s on s.id = c.set_id
     where c.catalog_key like ${prefix + '%'}
-      and (c.enriched_at is null or c.enriched_at < now() - make_interval(hours => ${stale}))
+      and (c.enriched_at is null or c.enriched_at < now() - make_interval(hours => ${stale})
+           -- fetched before the detail held everything now saved (HP, attack names, types): fetched again, not
+           -- only once it is a day old
+           or c.enriched_at < ${DETAIL_SINCE}::timestamptz)
     order by c.enriched_at asc nulls first, s.release_date desc nulls last
     limit ${opts.limit}
   `);
