@@ -79,9 +79,10 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
               + case when number_match then ${t.setTotal ? sql`case when total_match or total_near then 2 else 1 end` : sql`2`} else 0 end + case when total_match then 1 else 0 end
               + case when number_near and name_score >= 0.6 then 1.2 else 0 end + case when total_near then 0.3 else 0 end
               + case when code_match then 1 else 0 end + case when illus_match then 0.8 else 0 end
-              -- the printed HP and the ability / attack names read off the card: the same Pokémon's other cards
-              -- (Salamence GX 250 HP for a Salamence ex 320 HP) fall behind, and a card whose name was not read is found
-              + case when hp_match then 0.6 when hp_other then -0.3 else 0 end + least(move_hits, 2) * 0.5
+              -- the printed HP only tells apart cards of the name read (Salamence ex 320 HP, Salamence GX 250 HP), and
+              -- only adds: a misread digit ("220" for "320") must not push the right card back or another card forward.
+              -- Ability / attack names read off the card find a card whose name was not read.
+              + case when hp_match and name_score >= 0.5 then 0.5 else 0 end + least(move_hits, 2) * 0.5
               -- a name read clearly is worth more than a small number that is easy to misread
               + case when name_score >= 0.8 then 1.5 else 0 end) as score
     from scored sc
