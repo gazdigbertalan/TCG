@@ -219,7 +219,7 @@ export function detectAllCards(g: Gray, max = 16): Detection[] {
   let top = 0;
   const out: Detection[] = [];
   for (const d of pool.wide) {
-    if (out.length >= max || (top && d.score < top * 0.45)) break;
+    if (out.length >= max || (top && d.score < top * Number(process.env.MULTI_KEEP ?? 0.45))) break;
     if (out.some((o) => overlap(o.quad, d.quad) > 0.3)) continue;
     if (pool.isBlock(d)) continue;
     top ||= d.score;
@@ -257,7 +257,7 @@ export function cardCandidates(g: Gray, n = 60): Detection[] {
 export { overlap as quadOverlap };
 
 function cardPool(g: Gray) {
-  const raw = candidates(g, { peaks: 40, minArea: 0.012, minH: 0.06, minW: 0.05 });
+  const raw = candidates(g, { peaks: Number(process.env.MULTI_PEAKS ?? 40), minArea: 0.012, minH: 0.06, minW: 0.05 });
   if (!raw.length) return { length: 0, wide: [] as Detection[], isBlock: (_: Detection) => false };
   // judged without the single-card preference for big quads (cards on a page are small), and near-copies of one
   // quad (a pocket edge a few pixels from the card edge) collapsed, so small cards are not crowded out
