@@ -34,6 +34,9 @@ type Item = {
   named?: boolean;
   /** test log: the first lines the phone read off the card, raw */
   rawLines?: string;
+  /** what the card's text agreed with when it changed the order, and where that guess stood in the picture's list */
+  why?: string;
+  fromRank?: number;
   /** this card's own time (its share of the request plus its reading), and the whole picture's, ms */
   ms?: number;
   batchMs?: number;
@@ -128,7 +131,7 @@ export default function ScanBatchScreen() {
               const byId = new Map([...(r.added ?? []), ...m.candidates].map((c) => [c.id, c]));
               const ordered = r.changed ? r.order.map((id) => byId.get(id)!).filter(Boolean) : m.candidates;
               patch(`${key}:${j}`, {
-                m: { ...m, candidates: ordered }, read: r.read, reranked: r.changed, named: !!r.added?.length, rawLines: cardLines.slice(0, 6).join(' / '),
+                m: { ...m, candidates: ordered }, read: r.read, reranked: r.changed, named: !!r.added?.length, rawLines: cardLines.slice(0, 6).join(' / '), why: r.why, fromRank: r.fromRank,
                 ms: reqMs != null ? Math.round(reqMs / cards.length + Date.now() - t1) : undefined,
               });
             } catch { /* keep the picture's order */ }
@@ -172,6 +175,8 @@ export default function ScanBatchScreen() {
       at: new Date().toISOString(), source: 'gallery', read: it.read ?? '', confident: it.m.confident,
       similarity: it.m.similarity ?? null, via: it.m.via, ms: it.ms ?? it.m.ms, batchMs: it.batchMs, before: it.before, verdict,
       basis: it.m.via === 'text' ? 'csak szoveg' : it.named ? 'szoveg (nev) + kep (kiadas)' : it.reranked ? 'kep+szoveg' : 'kep',
+      textWhy: it.reranked ? ({ number: 'lapszam', name: 'nev', 'hp+moves': 'HP+tamadas', named: 'nev (kepes tippek kozott nem volt)' } as Record<string, string>)[it.why ?? ''] ?? it.why : undefined,
+      fromRank: it.reranked ? it.fromRank : undefined,
       candidates: it.m.candidates.slice(0, 3).map(label), note: [it.name, it.n ? `${it.k}/${it.n}. lap` : '', it.reranked ? 'a lap szövege átrendezte' : '', it.m?.debugId ? `kép: ${it.m.debugId}` : '', it.rawLines ? `olvasott: ${it.rawLines}` : ''].filter(Boolean).join(' · '),
     }).catch(() => {});
     patch(key, { verdict });

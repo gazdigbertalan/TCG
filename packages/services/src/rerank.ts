@@ -8,7 +8,7 @@ import { matchScan, type ScanCandidate } from './scan.js';
 import { similarityTo } from './visual-scan.js';
 
 
-export interface TextEvidence { numberMatch: boolean; totalMatch?: boolean; nameScore?: number }
+export interface TextEvidence { numberMatch: boolean; totalMatch?: boolean; nameScore?: number; hpMatch?: boolean; moveHits?: number }
 
 /** how strongly the text points at a card: 2 = number (with the set size, if read) and a fitting name, 1 = a clear name */
 export function textStrength(t: TextEvidence | undefined, setTotalRead: boolean): number {
@@ -16,7 +16,18 @@ export function textStrength(t: TextEvidence | undefined, setTotalRead: boolean)
   const name = t.nameScore ?? 0;
   if (t.numberMatch && (!setTotalRead || t.totalMatch) && name >= 0.3) return 2;
   if (name >= 0.8) return 1;
+  // no name read, but two of its attacks, or one with the HP: that card (not the printing)
+  if ((t.moveHits ?? 0) >= 2 || ((t.moveHits ?? 0) >= 1 && t.hpMatch)) return 1;
   return 0;
+}
+
+/** what the text read off a card agreed with: the number, the name, or its HP and attack names */
+export function textBasis(t: TextEvidence | undefined, setTotalRead: boolean): 'number' | 'name' | 'hp+moves' | '' {
+  if (!t) return '';
+  if (t.numberMatch && (!setTotalRead || t.totalMatch) && (t.nameScore ?? 0) >= 0.3) return 'number';
+  if ((t.nameScore ?? 0) >= 0.8) return 'name';
+  if ((t.moveHits ?? 0) >= 2 || ((t.moveHits ?? 0) >= 1 && t.hpMatch)) return 'hp+moves';
+  return '';
 }
 
 /**
@@ -35,7 +46,7 @@ export function rerankOrder(ids: string[], evidence: Map<string, TextEvidence>, 
   return [ids[i]!, ...ids.filter((_, k) => k !== i)];
 }
 
-export async function rerankByText(db: Db, ids: string[], lines: string[], image?: Buffer): Promise<{ order: string[]; read: string; changed: boolean; added?: ScanCandidate[] }> {
+export async function rerankByText(db: Db, ids: string[], lines: string[], image?: Buffer): Promise<{ order: string[]; read: string; changed: boolean; added?: ScanCandidate[]; why?: string; fromRank?: number }> {
   const parsed = parseScanText(lines);
   const read = [parsed.names[0], parsed.number ? `${parsed.number}${parsed.setTotal ? `/${parsed.setTotal}` : ''}` : ''].filter(Boolean).join(' · ');
   if (!ids.length || (!parsed.names.length && !parsed.number)) return { order: ids, read, changed: false };
@@ -43,7 +54,9 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
   const evidence = new Map(found.map((c) => [c.id, c] as const));
   const firstFits = await firstGuessFits(db, ids[0]!, parsed.names);
   const order = rerankOrder(ids, evidence, !!parsed.setTotal, firstFits);
-  if (order[0] !== ids[0]) return { order, read, changed: true };
+  // why the order changed and where the new first guess stood among the picture's guesses (beyond 10: only the
+  // longer list of 50 had it)
+  if (order[0] !== ids[0]) return { order, read, changed: true, why: textBasis(evidence.get(order[0]!), !!parsed.setTotal) || 'text', fromRank: ids.indexOf(order[0]!) + 1 };
   // The text names a card none of the picture's guesses is ("gldewgong" when glare in the sleeve hid it from the
   // picture match): the printings of that name come in, and the cut-out picture decides among them. Only cards
   // of the read name can come in, so the text never brings in an unrelated card.
@@ -68,7 +81,7 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
   // the named card must also look about as much like the cut-out as the picture's first guess does: a word read
   // off an attack ("aura jab") must not replace a card the picture found
   if (!added.length || sim.get(added[0]!.id)! < (sim.get(ids[0]!) ?? 0) - NAMED_SLACK) return { order, read, changed: false };
-  return { order: [...added.map((c) => c.id), ...ids.filter((id) => !added.some((c) => c.id === id))], read, changed: true, added };
+  return { order: [...added.map((c) => c.id), ...ids.filter((id) => !added.some((c) => c.id === id))], read, changed: true, added, why: 'named', fromRank: ids.indexOf(added[0]!.id) + 1 };
 }
 
 /** how much less (sum of both models' cosine) the named card may look like the cut-out than the first guess */

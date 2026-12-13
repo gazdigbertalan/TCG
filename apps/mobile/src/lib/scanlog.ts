@@ -31,6 +31,10 @@ export interface ScanLogEntry {
   batchMs?: number;
   /** the first guess before the card's text changed the order */
   before?: string;
+  /** what the text agreed with when it changed the order: lapszam, nev, HP+tamadas, nev (kepes tippek kozott nem volt) */
+  textWhy?: string;
+  /** where the new first guess stood among the picture's guesses (above 10: only the list of 50 had it; 0: not at all) */
+  fromRank?: number;
   candidates: string[];
   verdict: ScanVerdict;
   note?: string;
@@ -93,14 +97,14 @@ const sec = (ms?: number) => (ms != null ? (ms / 1000).toFixed(1).replace('.', '
 /** One row per card (missed cards too); semicolons so Excel opens it directly. */
 export function scanLogCsv(all: ScanLogEntry[]): string {
   const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const head = 'sorszam;ido;forras;kiolvasott;eredmeny;nev_elso;nev_top3;magabiztos;rossz_lapot_nyitott_volna;hasonlosag;mi_alapjan;ido_mp;koteg_mp;szoveg_hatasa;tipp1;tipp2;tipp3;szoveg_elotti_tipp1;megjegyzes';
+  const head = 'sorszam;ido;forras;kiolvasott;eredmeny;nev_elso;nev_top3;magabiztos;rossz_lapot_nyitott_volna;hasonlosag;mi_alapjan;ido_mp;koteg_mp;szoveg_hatasa;szoveg_alapja;kepes_helyezes;tipp1;tipp2;tipp3;szoveg_elotti_tipp1;megjegyzes';
   const rows = all.map((e, i) => {
     const nl = nameLevel(e), fx = textEffect(e);
     return [
       i + 1, q(e.at), e.source === 'camera' ? 'kamera' : 'galeria', q(e.read), VERDICT[e.verdict], nl.first ? 'igen' : 'nem', nl.top3 ? 'igen' : 'nem',
       e.confident ? 'igen' : 'nem', e.confident && e.verdict !== 'first' ? 'IGEN' : 'nem', e.similarity?.toFixed(3) ?? '',
       e.basis ?? (e.via === 'image' ? 'kep' : e.via === 'text' ? 'csak szoveg' : ''), sec(e.ms), sec(e.batchMs),
-      fx === 'fixed' ? 'javitotta' : fx === 'broke' ? 'elrontotta' : '',
+      fx === 'fixed' ? 'javitotta' : fx === 'broke' ? 'elrontotta' : '', q(e.textWhy), e.fromRank ?? '',
       q(e.candidates[0]), q(e.candidates[1]), q(e.candidates[2]), q(e.before !== e.candidates[0] ? e.before : ''), q(e.note),
     ].join(';');
   });
@@ -121,6 +125,8 @@ export function scanLogSummary(all: ScanLogEntry[]) {
   return `${n} lap (megtalálva ${found.length}) · pontos elsőre: ${exact1} (${pct(exact1)}) · pontos top 3: ${exact3} (${pct(exact3)})`
     + ` · név elsőre: ${nl.filter((x) => x.first).length} · név top 3: ${nl.filter((x) => x.top3).length}`
     + ` · biztos és jó: ${sureRight} · rossz lapot nyitott volna: ${sureWrong} · szöveg javította: ${fixed}, elrontotta: ${broke}`
+    + (fixed ? ` (ebből a 10. hely mögül, csak az 50-es listából: ${all.filter((e) => textEffect(e) === 'fixed' && (e.fromRank ?? 0) > 10).length}`
+      + `, HP+támadás alapján: ${all.filter((e) => textEffect(e) === 'fixed' && e.textWhy === 'HP+tamadas').length})` : '')
     + (textOnly ? ` · csak szöveg alapján (a képes felismerés nem válaszolt időben): ${textOnly}` : '');
 }
 

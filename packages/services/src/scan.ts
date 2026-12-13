@@ -16,6 +16,10 @@ export interface ScanCandidate {
   totalMatch?: boolean;
   /** how much the read name looks like this card's (0–1) */
   nameScore?: number;
+  /** the HP read off the card is this card's */
+  hpMatch?: boolean;
+  /** how many of this card's ability / attack names were read off the card */
+  moveHits?: number;
 }
 
 /** HP and ability / attack names as evidence (measured: 28 photos 23 -> 24, nothing worse, no wrong sure) */
@@ -108,6 +112,8 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
     numberMatch: !!x.number_match,
     totalMatch: !!x.total_match,
     nameScore: Number(x.name_score),
+    hpMatch: !!x.hp_match,
+    moveHits: Number(x.move_hits ?? 0),
   }));
   const [a, b] = candidates;
   // confident: number + (name or set) agree, and the runner-up is clearly behind; when a name was read it must
