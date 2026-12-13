@@ -20,6 +20,8 @@ export interface ScanCandidate {
   hpMatch?: boolean;
   /** how many of this card's ability / attack names were read off the card */
   moveHits?: number;
+  /** an attack read off the card that only cards of this name have */
+  ownMove?: boolean;
 }
 
 /** HP and ability / attack names as evidence (measured: 28 photos 23 -> 24, nothing worse, no wrong sure) */
@@ -58,11 +60,15 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
   const moveFlat = sql`trim(regexp_replace(lower(m), '[^a-z0-9]+', ' ', 'g'))`;
   // the catalog's ability / attack names the read lines hold, OCR noise and all: "sability initialization" holds
   // Initialization, "volt gyclone" is Volt Cyclone (word similarity; 6+ letters, so short words do not match by chance)
-  const moves = linesSql
-    ? (await db.execute<{ m: string }>(sql`
-        with mv as (select distinct ${moveFlat} as m from card, unnest(card.moves) m)
-        select m from mv where length(m) >= 6 and exists (select 1 from unnest(${linesSql}) l where word_similarity(m, l) >= ${MOVE_SIM})`)).rows.map((x) => String(x.m))
+  const moveRows = linesSql
+    ? (await db.execute<{ m: string; names: number }>(sql`
+        with mv as (select ${moveFlat} as m, count(distinct card.name)::int as names from card, unnest(card.moves) m group by 1)
+        select m, names from mv where length(m) >= 6 and exists (select 1 from unnest(${linesSql}) l where word_similarity(m, l) >= ${MOVE_SIM})`)).rows
     : [];
+  const moves = moveRows.map((x) => String(x.m));
+  // an attack only one card name has ("Crisis Vine": M Venusaur EX), long enough not to be read by chance
+  const ownMoves = moveRows.filter((x) => Number(x.names) === 1 && String(x.m).length >= 8).map((x) => String(x.m));
+  const ownSql = ownMoves.length ? sql`array[${sql.join(ownMoves.map((m) => sql`${m}`), sql`, `)}]::text[]` : null;
   const movesSql = moves.length ? sql`array[${sql.join(moves.map((m) => sql`${m}`), sql`, `)}]::text[]` : null;
   const moveFilter = movesSql ? sql`exists (select 1 from unnest(c.moves) m where ${moveFlat} = any(${movesSql}))` : sql`false`;
 
@@ -79,7 +85,8 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
              ${t.illustrator ? sql`(similarity(lower(coalesce(c.illustrator, '')), ${t.illustrator}) > 0.5)` : sql`false`} as illus_match,
              ${TEXT_EXTRA && t.hp ? sql`(c.hp = ${t.hp})` : sql`false`} as hp_match,
              ${TEXT_EXTRA && t.hp ? sql`(c.hp is not null and c.hp <> ${t.hp})` : sql`false`} as hp_other,
-             ${movesSql ? sql`(select count(*) from unnest(c.moves) m where ${moveFlat} = any(${movesSql}))` : sql`0`}::int as move_hits
+             ${movesSql ? sql`(select count(*) from unnest(c.moves) m where ${moveFlat} = any(${movesSql}))` : sql`0`}::int as move_hits,
+             ${ownSql ? sql`exists (select 1 from unnest(c.moves) m where ${moveFlat} = any(${ownSql}))` : sql`false`} as own_move
       from card c join card_set s on s.id = c.set_id
       where ${numberFilter} or ${nameFilter} or ${moveFilter}
     )
@@ -125,6 +132,7 @@ export async function matchScan(db: Db, t: ScanText, limit = 3): Promise<ScanMat
     nameScore: Number(x.name_score),
     hpMatch: !!x.hp_match,
     moveHits: Number(x.move_hits ?? 0),
+    ownMove: x.own_move === true,
   }));
   const [a, b] = candidates;
   // confident: number + (name or set) agree, and the runner-up is clearly behind; when a name was read it must

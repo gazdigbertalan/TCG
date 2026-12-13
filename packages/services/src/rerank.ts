@@ -8,7 +8,7 @@ import { matchScan, type ScanCandidate } from './scan.js';
 import { similarityTo } from './visual-scan.js';
 
 
-export interface TextEvidence { numberMatch: boolean; totalMatch?: boolean; nameScore?: number; hpMatch?: boolean; moveHits?: number }
+export interface TextEvidence { numberMatch: boolean; totalMatch?: boolean; nameScore?: number; hpMatch?: boolean; moveHits?: number; ownMove?: boolean }
 
 /** how strongly the text points at a card: 2 = number (with the set size, if read) and a fitting name, 1 = a clear name */
 export function textStrength(t: TextEvidence | undefined, setTotalRead: boolean): number {
@@ -16,8 +16,8 @@ export function textStrength(t: TextEvidence | undefined, setTotalRead: boolean)
   const name = t.nameScore ?? 0;
   if (t.numberMatch && (!setTotalRead || t.totalMatch) && name >= 0.3) return 2;
   if (name >= 0.8) return 1;
-  // no name read, but two of its attacks, or one with the HP: that card (not the printing)
-  if ((t.moveHits ?? 0) >= 2 || ((t.moveHits ?? 0) >= 1 && t.hpMatch)) return 1;
+  // no name read, but two of its attacks, one with the HP, or one only this card name has: that card (not the printing)
+  if ((t.moveHits ?? 0) >= 2 || ((t.moveHits ?? 0) >= 1 && t.hpMatch) || t.ownMove) return 1;
   return 0;
 }
 
@@ -26,7 +26,7 @@ export function textBasis(t: TextEvidence | undefined, setTotalRead: boolean): '
   if (!t) return '';
   if (t.numberMatch && (!setTotalRead || t.totalMatch) && (t.nameScore ?? 0) >= 0.3) return 'number';
   if ((t.nameScore ?? 0) >= 0.8) return 'name';
-  if ((t.moveHits ?? 0) >= 2 || ((t.moveHits ?? 0) >= 1 && t.hpMatch)) return 'hp+moves';
+  if ((t.moveHits ?? 0) >= 2 || ((t.moveHits ?? 0) >= 1 && t.hpMatch) || t.ownMove) return 'hp+moves';
   return '';
 }
 
@@ -67,7 +67,7 @@ export async function rerankByText(db: Db, ids: string[], lines: string[], image
   // is a candidate (Salamence, Salamence ex, Mega Salamence ex…), and the picture picks among them
   // Two ability / attack names of one card read off the cut-out ("initialization", "volt cyclone" on Iron Thorns ex)
   // when its name was not readable: that card's printings come in, and the picture picks among them
-  const byMoves = found.find((c) => (c.moveHits ?? 0) >= 2 && !ids.includes(c.id));
+  const byMoves = found.find((c) => ((c.moveHits ?? 0) >= 2 || c.ownMove) && !ids.includes(c.id));
   if (byMoves) {
     const fam = (await matchScan(db, { names: [byMoves.name] }, 40)).candidates.filter((c) => c.imageUrl && c.name === byMoves.name);
     const r = await bringIn(db, image, ids, fam.length ? fam : [byMoves]);
