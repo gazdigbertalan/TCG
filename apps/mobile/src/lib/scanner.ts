@@ -114,8 +114,7 @@ export async function cardPhoto(uri: string, frame?: ScanFrame, width?: number):
   if (!manipulator) return null;
   const { manipulateAsync, SaveFormat } = manipulator;
   try {
-    // never enlarged: a 2000 px Facebook picture stretched to 2048 px and saved twice was already enough to lose a
-    // card (Shaymin EX: right on the picture as saved, wrong on the stretched copy)
+    // never enlarged (it adds nothing), and saved as few times as possible
     const origW = await new Promise<number>((ok) => Image.getSize(uri, (w) => ok(w), () => ok(Infinity)));
     const want = Math.max(1000, width ?? 0);
     const first = await manipulateAsync(uri, origW > want ? [{ resize: { width: want } }] : [], { compress: 0.95, format: SaveFormat.JPEG });
