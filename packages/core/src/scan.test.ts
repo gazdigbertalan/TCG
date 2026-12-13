@@ -57,3 +57,14 @@ describe('parseScanText HP and lines', () => {
     expect(parseScanText(['Salamence ex', 'Wide Blast']).lines).toContain('wide blast');
   });
 });
+
+describe('parseScanText: HP glued on the name', () => {
+  it('reads the name and the HP, and the ex the logo was misread as', () => {
+    const p = parseScanText(['Iron Thornse230)', 'Future', 'Ability Initialization']);
+    expect(p.names).toContain('iron thorns ex');
+    expect(p.hp).toBe(230);
+    const q = parseScanText(['Heat Rotom ex190', 'Rewarm']);
+    expect(q.names).toContain('heat rotom ex');
+    expect(q.hp).toBe(190);
+  });
+});

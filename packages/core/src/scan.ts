@@ -112,6 +112,17 @@ export function parseScanText(lines: string[]): ScanText {
       .replace(/[^a-z0-9'&.\- ]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+    // the HP glued on the name, the "ex" logo read as a letter or two in between: "iron thornse230", "salamence x320c",
+    // "heat rotom ex190" → the name (and "iron thorns ex"), and the HP
+    let alt: string | null = null;
+    const glued = l.match(/^([a-z][a-z'. -]*[a-z])\s*(\d{2,3})[a-z]?$/);
+    if (glued && Number(glued[2]) >= 30 && Number(glued[2]) <= 400 && Number(glued[2]) % 10 === 0) {
+      out.hp ??= Number(glued[2]);
+      l = glued[1]!;
+      const logo = l.match(/^(.{3,}?)\s*(ex|x|e)$/);
+      if (logo) alt = `${logo[1]!.trim()} ex`;
+    }
+    if (alt && !out.names.includes(alt) && alt.split(' ').length <= 4) out.names.push(alt);
     // a misread "basig" / "stagee 1" in front of the name, or a line of nothing else
     const words = l.split(' ');
     while (words.length > 1 && isFurniture(words[0]!)) words.shift();
