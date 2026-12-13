@@ -52,7 +52,7 @@ export async function pickPictures(max = 30): Promise<{ uri: string; name: strin
 }
 
 /**
- * Each card of a picture of several, cut out of the full-resolution picture (its box, a little margin), as image
+ * Each card of a picture of several, cut out of the full-resolution picture (its box, no margin), as image
  * files for the on-device OCR. quads are the server's corners (0–1 of the picture); null where it cannot be made.
  */
 export async function cardCutouts(uri: string, quads: ({ x: number; y: number }[] | undefined)[]): Promise<(string | null)[]> {
@@ -64,11 +64,15 @@ export async function cardCutouts(uri: string, quads: ({ x: number; y: number }[
     const out: (string | null)[] = [];
     for (const q of quads) {
       if (!q || q.length !== 4) { out.push(null); continue; }
-      const xs = q.map((p) => p.x * full.width), ys = q.map((p) => p.y * full.height);
-      const pad = 0.03 * (Math.max(...xs) - Math.min(...xs));
-      const left = Math.max(0, Math.min(...xs) - pad), top = Math.max(0, Math.min(...ys) - pad);
-      const width = Math.min(full.width - left, Math.max(...xs) - Math.min(...xs) + 2 * pad);
-      const height = Math.min(full.height - top, Math.max(...ys) - Math.min(...ys) + 2 * pad);
+      // no margin, and a leaning box cut halfway between its outer and inner upright box: the next card in a binder
+      // must not get into the text read (its name was read as this card's)
+      const [tl, tr, br, bl] = q.map((p) => ({ x: p.x * full.width, y: p.y * full.height }));
+      const mid = (outer: number, inner: number) => (outer + inner) / 2;
+      const l = mid(Math.min(tl!.x, bl!.x), Math.max(tl!.x, bl!.x)), r = mid(Math.max(tr!.x, br!.x), Math.min(tr!.x, br!.x));
+      const t = mid(Math.min(tl!.y, tr!.y), Math.max(tl!.y, tr!.y)), b = mid(Math.max(bl!.y, br!.y), Math.min(bl!.y, br!.y));
+      const left = Math.max(0, l), top = Math.max(0, t);
+      const width = Math.min(full.width - left, r - l), height = Math.min(full.height - top, b - t);
+      if (width < 20 || height < 20) { out.push(null); continue; }
       try {
         const c = await manipulateAsync(full.uri, [{ crop: { originX: left, originY: top, width, height } }], { compress: 0.9, format: SaveFormat.JPEG });
         out.push(c.uri);

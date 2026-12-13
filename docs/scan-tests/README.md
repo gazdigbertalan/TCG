@@ -92,3 +92,7 @@ pontos kiadás elsőre 36/49 (73%), pontos top 3 40/49; biztos 7, ebből rossz 0
 2026-12-13: HP és képesség/támadásnevek a szöveges keresésben (TEXT_EXTRA). t28 (Tesseract) 23 → 24/28 (Lugia Aquapolis
 149 a Facebook-képernyőképen), t100 szöveggel változatlan, mappák (szöveggel, K=50) változatlan, rossz „biztos” 0.
 Top 50 tipp a lap szövegének (K=10 vs 50): Tesseract-szimulációval nincs különbség, rontás 0.
+
+Lapszél-igazítás (SNAP, 2026-12-13, 2048 px, név szerint; rossz „biztos” mindenhol 0):
+binder10 81→83/92, binder-set3 75→76/84, binder8 118→119/124, binder-fb 53→55/58 (pontos kiadás 45→46/58, top 3 51→53).
+Alapból bekapcsolva (`SNAP=0` kikapcsolja).

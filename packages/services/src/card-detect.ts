@@ -422,7 +422,7 @@ export function fitToNeighbours(dets: Detection[]): Detection[] {
   });
 }
 
-const SNAP = process.env.SNAP === '1';
+const SNAP = process.env.SNAP !== '0';
 
 /**
  * Each found card's sides moved onto the strongest edges near them, keeping the card's shape: a box that stopped
