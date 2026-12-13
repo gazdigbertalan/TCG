@@ -55,20 +55,20 @@ export async function cleanup(db: Db, o: { listingDays?: number; askDays?: numbe
   const fetches = (await db.execute(sql`delete from listing_fetch where fetched_at < now() - interval '7 days'`)).rowCount ?? 0;
   const usage = (await db.execute(sql`delete from api_usage where hour < now() - interval '30 days'`)).rowCount ?? 0;
 
-  // Price history: every card's newest price stays; older days only for the main price (Cardmarket trend, TCGplayer
-  // market) of cards someone collects or watches (their charts), 120 days; the rest after 14 days. Cardmarket and
-  // TCGplayer prices of 20 000 cards every day filled the database (1 GB) in a few weeks.
+  // Price history: every card's newest price stays; older days only of the main price (Cardmarket trend, TCGplayer
+  // market): 120 days for cards someone collects or watches (their charts), 7 days for the rest. Cardmarket and
+  // TCGplayer prices of 20 000 cards every day (~150 000 rows) filled the database (1 GB) in a few weeks.
   let prices = 0;
   for (;;) {
     const r = await db.execute(sql`
       delete from reference_price where ctid in (
         select rp.ctid from reference_price rp
-        where rp.as_of_date < current_date - 14
-          and exists (select 1 from reference_price n where n.card_id = rp.card_id and n.variant = rp.variant
+        where exists (select 1 from reference_price n where n.card_id = rp.card_id and n.variant = rp.variant
             and n.grade_key = rp.grade_key and n.source = rp.source and n.price_type = rp.price_type and n.as_of_date > rp.as_of_date)
           and (rp.price_type not in ('trend', 'market') or rp.as_of_date < current_date - 120
-            or not (exists (select 1 from collection_item ci where ci.card_id = rp.card_id)
-                    or exists (select 1 from watch w where w.card_id = rp.card_id)))
+            or (rp.as_of_date < current_date - 7
+                and not (exists (select 1 from collection_item ci where ci.card_id = rp.card_id)
+                         or exists (select 1 from watch w where w.card_id = rp.card_id))))
         limit 20000)`);
     prices += r.rowCount ?? 0;
     if ((r.rowCount ?? 0) < 20000) break;
