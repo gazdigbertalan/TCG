@@ -120,6 +120,13 @@
       "when": 1797161553318,
       "tag": "0016_shared_cardmarket_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797163407355,
+      "tag": "0017_shared_tcgplayer_prices",
+      "breakpoints": true
     }
   ]
 }

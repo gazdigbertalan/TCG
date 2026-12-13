@@ -151,6 +151,17 @@ export async function saveCardDetail(db: Db, source: CatalogSource, cardId: stri
     }
   }
 
+  // the same for TCGplayer: two printings with one TCGplayer product show neither's TCGplayer price
+  const tp = d.externalIds?.tcgplayer;
+  if (tp != null) {
+    const twins = await db.execute<{ id: string }>(sql`select id from card where external_ids->>'tcgplayer' = ${String(tp)} or id = ${cardId}::uuid`);
+    if (twins.rows.length > 1) {
+      prices = prices.filter((p) => p.source !== 'tcgplayer');
+      await db.execute(sql`delete from reference_price where source = 'tcgplayer'
+        and card_id = any(array[${sql.join(twins.rows.map((r) => sql`${String(r.id)}::uuid`), sql`, `)}])`);
+    }
+  }
+
   if (prices.length) {
     await db.insert(referencePrice).values(prices.map((p) => ({
       cardId,
